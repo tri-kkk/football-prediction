@@ -45,7 +45,7 @@ export interface MobileTokenPayload {
 export interface MobileSession extends MobileTokenPayload {}
 
 export interface OAuthUserInfo {
-  provider: 'google' | 'naver'
+  provider: 'google' | 'naver' | 'apple'
   providerId: string
   email: string
   name: string | null
