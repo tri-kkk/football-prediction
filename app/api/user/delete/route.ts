@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     // 2️⃣ 유저 존재 확인 + 프리미엄 관련 정보 전체 조회
     const { data: userData, error: fetchError } = await supabase
       .from('users')
-      .select('id, promo_code, trial_used, trial_started_at, tier, premium_expires_at')
+      .select('id, promo_code, trial_used, trial_started_at, tier, premium_expires_at, apple_sub')
       .eq('email', email.toLowerCase())
       .single()
 
@@ -72,6 +72,7 @@ export async function POST(request: NextRequest) {
         last_premium_expiry: userData.premium_expires_at || null, // ✅ 프리미엄 만료일
         total_payments: paymentCount || 0,              // ✅ 총 결제 횟수
         last_payment_date: lastPayment?.order_date || null, // ✅ 마지막 결제일
+        apple_sub: (userData as any).apple_sub || null, // B45: Apple sub 이력 보존 (재가입 체험 재지급 방지)
         deleted_at: new Date().toISOString(),
       }, { onConflict: 'email_hash' })
 

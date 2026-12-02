@@ -339,11 +339,69 @@ export async function handleMobileOAuthLogin(
   const now = new Date()
   const nowIso = now.toISOString()
 
+  // 🍎 0. Apple: sub(provider_id) 우선 조회 (B45)
+  //    이메일이 relay로 바뀌어도 동일 회원 유지. sub가 저장된 회원이 있으면 이메일 무시하고 로그인.
+  if (userInfo.provider === 'apple') {
+    const { data: bySub } = await supabase
+      .from('users')
+      .select('id, email, name, terms_agreed_at')
+      .eq('apple_sub', userInfo.providerId)
+      .maybeSingle()
+
+    if (bySub && bySub.terms_agreed_at) {
+      await supabase
+        .from('users')
+        .update({
+          last_login_at: nowIso,
+          last_login_ip: context.ip,
+          ...(bySub.name || !userName ? {} : { name: userName }),
+        })
+        .eq('id', bySub.id)
+
+      const { tier: effectiveTier, premiumExpiresAt } = await resolveCurrentTier(bySub.id)
+      const subEmail = (bySub.email as string) || emailLower
+      const token = await signMobileJWT({
+        userId: bySub.id,
+        email: subEmail,
+        name: bySub.name || userName,
+        avatarUrl,
+        tier: effectiveTier,
+        premiumExpiresAt,
+        termsAgreed: true,
+      })
+      capturePostHogEvent('login_completed', bySub.id, {
+        provider: 'apple',
+        email: subEmail,
+        platform: context.deviceInfo?.platform || 'mobile',
+        appVersion: context.deviceInfo?.appVersion || null,
+      })
+      return {
+        ok: true,
+        session: {
+          accessToken: token,
+          tokenType: 'Bearer',
+          expiresAt: new Date(now.getTime() + TOKEN_MAX_AGE_SEC * 1000).toISOString(),
+        },
+        user: {
+          userId: bySub.id,
+          email: subEmail,
+          name: bySub.name || userName,
+          avatarUrl,
+          tier: effectiveTier,
+          premiumExpiresAt,
+          isNewUser: false,
+          requiresConsent: false,
+          pendingPromo: null,
+        },
+      }
+    }
+  }
+
   // 1. 기존 정식 가입자
   const { data: existingUser } = await supabase
     .from('users')
     .select(
-      'id, name, tier, terms_agreed_at, premium_expires_at, trial_used, trial_started_at, promo_code'
+      'id, name, apple_sub, tier, terms_agreed_at, premium_expires_at, trial_used, trial_started_at, promo_code'
     )
     .eq('email', emailLower)
     .single()
@@ -354,6 +412,11 @@ export async function handleMobileOAuthLogin(
       last_login_ip: context.ip,
     }
     if (!existingUser.name && userName) updateData.name = userName
+    // 🍎 B45 핵심: 이메일로 기존 회원에 연결될 때 Apple sub 저장(없을 때만).
+    //    이후 relay 이메일로 들어와도 위 sub 우선조회에서 같은 회원으로 잡힌다.
+    if (userInfo.provider === 'apple' && !(existingUser as any).apple_sub) {
+      updateData.apple_sub = userInfo.providerId
+    }
     await supabase.from('users').update(updateData).eq('id', existingUser.id)
 
     // 효력 있는 tier 재계산

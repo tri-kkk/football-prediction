@@ -141,22 +141,37 @@ export async function POST(request: NextRequest) {
     const isPromoPeriod = now < PROMO_END_DATE
     const promoCode = pendingUser.pending_promo && isPromoPeriod ? pendingUser.pending_promo : null
 
-    // ✅ 탈퇴 이력 확인 (재가입 시 체험판 중복 방지)
+    // ✅ 탈퇴 이력 확인 (재가입 시 체험판 중복 방지) — 이메일 해시 + Apple sub 둘 다 (B45)
     const emailHash = crypto.createHash('sha256').update(emailLower).digest('hex')
-    const { data: deletedUser } = await supabase
-      .from('deleted_users')
-      .select('trial_used, had_trial, promo_code, subscription_tier, total_payments')  // ✅ 프리미엄 이력 전체 확인
-      .eq('email_hash', emailHash)
-      .limit(1)
-      .maybeSingle()
+    const appleSub: string | null =
+      pendingUser.provider === 'apple' ? (pendingUser.provider_id || null) : null
 
-    const hasDeleteHistory = deletedUser !== null
-    // ✅ 이전에 프리미엄을 어떤 형태로든 받은 적 있으면 차단
-    // trial_used, had_trial, subscription_tier=premium, promo_code 존재, 결제 이력 모두 체크
-    const hadTrial = deletedUser?.trial_used === true || deletedUser?.had_trial === true
-    const hadPremium = deletedUser?.subscription_tier === 'premium' || !!deletedUser?.promo_code || (deletedUser?.total_payments ?? 0) > 0
+    const [emailRes, subRes] = await Promise.all([
+      supabase
+        .from('deleted_users')
+        .select('trial_used, had_trial, promo_code, subscription_tier, total_payments')
+        .eq('email_hash', emailHash)
+        .limit(1)
+        .maybeSingle(),
+      appleSub
+        ? supabase
+            .from('deleted_users')
+            .select('trial_used, had_trial, promo_code, subscription_tier, total_payments')
+            .eq('apple_sub', appleSub)
+            .limit(1)
+            .maybeSingle()
+        : Promise.resolve({ data: null } as any),
+    ])
+    const deletedRecords = [emailRes.data, (subRes as any).data].filter(Boolean) as any[]
+
+    const hasDeleteHistory = deletedRecords.length > 0
+    // ✅ 이전에 프리미엄(체험/프로모/결제)을 받은 적 있으면 차단 — 이메일 또는 sub 중 하나라도 이력 있으면
+    const hadTrial = deletedRecords.some((d) => d?.trial_used === true || d?.had_trial === true)
+    const hadPremium = deletedRecords.some(
+      (d) => d?.subscription_tier === 'premium' || !!d?.promo_code || (d?.total_payments ?? 0) > 0
+    )
     const shouldBlockTrial = hadTrial || hadPremium
-    console.log('🔍 탈퇴 이력:', { hasDeleteHistory, hadTrial, hadPremium, shouldBlockTrial, deletedUser })
+    console.log('🔍 탈퇴 이력:', { hasDeleteHistory, hadTrial, hadPremium, shouldBlockTrial, appleSub: !!appleSub })
 
     let tier = 'premium'
     let premiumExpiresAt: string
@@ -205,6 +220,7 @@ export async function POST(request: NextRequest) {
         avatar_url: pendingUser.avatar_url,
         provider: pendingUser.provider,
         provider_id: pendingUser.provider_id,
+        apple_sub: appleSub, // B45: Apple 회원 sub 저장 (sub 우선조회 / 체험 중복방지 기준)
         signup_ip: pendingUser.signup_ip,
         signup_country: pendingUser.signup_country,
         signup_country_code: pendingUser.signup_country_code,
