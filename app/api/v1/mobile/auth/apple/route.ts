@@ -21,8 +21,9 @@ import { NextRequest } from 'next/server'
 import { headers } from 'next/headers'
 import crypto from 'crypto'
 
-import { handleMobileOAuthLogin } from '@/lib/mobile-auth'
+import { handleMobileOAuthLogin, getServerSupabase } from '@/lib/mobile-auth'
 import { ErrorCode, errorResponse, getRequestIP, successResponse } from '@/lib/mobile-api'
+import { appleSigninConfigured, exchangeAuthorizationCode } from '@/lib/apple-auth'
 
 const APPLE_ISS = 'https://appleid.apple.com'
 const APPLE_KEYS_URL = 'https://appleid.apple.com/auth/keys'
@@ -149,7 +150,7 @@ export async function POST(request: NextRequest) {
       return errorResponse(400, ErrorCode.VALIDATION_ERROR, 'Invalid JSON body')
     }
 
-    const { identityToken, fullName, email: bodyEmail, deviceInfo } = body || {}
+    const { identityToken, authorizationCode, fullName, email: bodyEmail, deviceInfo } = body || {}
 
     if (!identityToken || typeof identityToken !== 'string') {
       return errorResponse(400, ErrorCode.VALIDATION_ERROR, 'identityToken is required')
@@ -190,6 +191,33 @@ export async function POST(request: NextRequest) {
 
     if (!result.ok) {
       return errorResponse(result.status, result.code, result.message, result.extra)
+    }
+
+    // 회원탈퇴 revoke 대비: authorizationCode → refresh_token 교환 후 저장 (best-effort)
+    // 서명키(.p8) 환경변수가 설정된 경우에만 동작. 실패해도 로그인은 성공 처리.
+    if (
+      authorizationCode &&
+      typeof authorizationCode === 'string' &&
+      appleSigninConfigured()
+    ) {
+      try {
+        const tokenRes = await exchangeAuthorizationCode(authorizationCode, apple.aud)
+        if (tokenRes?.refresh_token) {
+          await getServerSupabase()
+            .from('apple_credentials')
+            .upsert(
+              {
+                email,
+                refresh_token: tokenRes.refresh_token,
+                client_id: apple.aud,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'email' }
+            )
+        }
+      } catch (e) {
+        console.warn('[Apple] refresh_token 저장 실패 (로그인은 계속):', e)
+      }
     }
 
     return successResponse({

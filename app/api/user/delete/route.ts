@@ -4,6 +4,7 @@
 import { NextResponse, NextRequest } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
+import { appleSigninConfigured, revokeToken, DEFAULT_APPLE_CLIENT_ID } from '@/lib/apple-auth'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -83,6 +84,28 @@ export async function POST(request: NextRequest) {
         tier: userData.tier,
         payments: paymentCount,
       })
+    }
+
+    // 3.5️⃣ Apple 회원: Apple 토큰 revoke (App Store 요구사항) + 자격증명 삭제
+    //   저장된 refresh_token이 있으면 Apple에 폐기 요청. 실패해도 탈퇴는 계속 진행.
+    try {
+      if (appleSigninConfigured()) {
+        const { data: appleCred } = await supabase
+          .from('apple_credentials')
+          .select('refresh_token, client_id')
+          .eq('email', email.toLowerCase())
+          .maybeSingle()
+        if (appleCred?.refresh_token) {
+          const revoked = await revokeToken(
+            appleCred.refresh_token,
+            appleCred.client_id || DEFAULT_APPLE_CLIENT_ID
+          )
+          console.log(revoked ? '✅ Apple 토큰 revoke 완료' : '⚠️ Apple revoke 실패 (계속 진행)')
+        }
+        await supabase.from('apple_credentials').delete().eq('email', email.toLowerCase())
+      }
+    } catch (e) {
+      console.warn('⚠️ Apple revoke 처리 경고 (계속 진행):', e)
     }
 
     // 4️⃣ 관련 테이블 삭제 (Foreign Key 순서)
