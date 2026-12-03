@@ -203,16 +203,20 @@ export async function POST(request: NextRequest) {
       try {
         const tokenRes = await exchangeAuthorizationCode(authorizationCode, apple.aud)
         if (tokenRes?.refresh_token) {
+          // B43-fix: apple_sub로 키잉 (이메일 가리기/계정연동 시 users.email과 토큰 email이
+          // 달라 탈퇴 revoke 조회가 빗나가던 문제 해결). user_id도 함께 보존.
           await getServerSupabase()
             .from('apple_credentials')
             .upsert(
               {
+                apple_sub: apple.sub,
+                user_id: result.user.userId,
                 email,
                 refresh_token: tokenRes.refresh_token,
                 client_id: apple.aud,
                 updated_at: new Date().toISOString(),
               },
-              { onConflict: 'email' }
+              { onConflict: 'apple_sub' }
             )
         }
       } catch (e) {

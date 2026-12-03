@@ -91,11 +91,28 @@ export async function POST(request: NextRequest) {
     //   저장된 refresh_token이 있으면 Apple에 폐기 요청. 실패해도 탈퇴는 계속 진행.
     try {
       if (appleSigninConfigured()) {
-        const { data: appleCred } = await supabase
-          .from('apple_credentials')
-          .select('refresh_token, client_id')
-          .eq('email', email.toLowerCase())
-          .maybeSingle()
+        // B43-fix: apple_sub 우선 조회 (이메일 가리기/계정연동 시 users.email ≠ 토큰 email).
+        //          레거시(이메일 키) 행 대비 email 폴백도 유지.
+        const appleSub = (userData as any).apple_sub as string | null
+        let appleCred: { refresh_token: string; client_id: string | null } | null = null
+
+        if (appleSub) {
+          const { data } = await supabase
+            .from('apple_credentials')
+            .select('refresh_token, client_id')
+            .eq('apple_sub', appleSub)
+            .maybeSingle()
+          appleCred = (data as any) || null
+        }
+        if (!appleCred) {
+          const { data } = await supabase
+            .from('apple_credentials')
+            .select('refresh_token, client_id')
+            .eq('email', email.toLowerCase())
+            .maybeSingle()
+          appleCred = (data as any) || null
+        }
+
         if (appleCred?.refresh_token) {
           const revoked = await revokeToken(
             appleCred.refresh_token,
@@ -103,6 +120,8 @@ export async function POST(request: NextRequest) {
           )
           console.log(revoked ? '✅ Apple 토큰 revoke 완료' : '⚠️ Apple revoke 실패 (계속 진행)')
         }
+        // 자격증명 정리 (sub + email 양쪽)
+        if (appleSub) await supabase.from('apple_credentials').delete().eq('apple_sub', appleSub)
         await supabase.from('apple_credentials').delete().eq('email', email.toLowerCase())
       }
     } catch (e) {
