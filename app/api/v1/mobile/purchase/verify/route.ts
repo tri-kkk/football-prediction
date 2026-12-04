@@ -154,10 +154,32 @@ export async function POST(request: NextRequest) {
         console.warn(
           `[purchase/verify] purchaseToken collision — owner ${existing.user_id} vs caller ${userId}`
         )
+        // B42: 409에도 "호출자 본인"의 구독 상태를 data로 동봉(타 계정 소유자 정보는 노출 안 함).
+        //   앱은 data.tier===premium && expiresAt 미래면 성공 처리, 아니면 성공화면 미표시.
+        const { data: caller } = await supabase
+          .from('users')
+          .select('tier, premium_expires_at')
+          .eq('id', userId)
+          .maybeSingle()
+        const { data: callerSub } = await supabase
+          .from('subscriptions')
+          .select('plan, expires_at')
+          .eq('user_id', userId)
+          .eq('status', 'active')
+          .gt('expires_at', new Date().toISOString())
+          .order('expires_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
         return errorResponse(
           409,
           ErrorCode.TOKEN_ALREADY_USED,
-          '이 구매 토큰은 다른 계정에서 이미 사용되었습니다.'
+          '이 구매 토큰은 다른 계정에서 이미 사용되었습니다.',
+          {},
+          {
+            tier: caller?.tier ?? 'free',
+            plan: callerSub?.plan ?? null,
+            expiresAt: caller?.premium_expires_at ?? callerSub?.expires_at ?? null,
+          }
         )
       }
 

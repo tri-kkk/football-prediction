@@ -31,12 +31,14 @@ export function errorResponse(
   status: number,
   code: string,
   message: string,
-  extra: Record<string, any> = {}
+  extra: Record<string, any> = {},
+  data?: Record<string, any> | null
 ) {
-  return NextResponse.json(
-    { success: false, error: { code, message, ...extra } },
-    { status }
-  )
+  // B42: 일부 에러(409 TOKEN_ALREADY_USED 등)는 구독 상태를 data로 동봉한다.
+  //   앱은 error 가 있는 본문에서 data 만 읽으므로 최상위 data 키에 넣는다.
+  const body: Record<string, any> = { success: false, error: { code, message, ...extra } }
+  if (data) body.data = data
+  return NextResponse.json(body, { status })
 }
 
 // ──────────────────────────────────────────────────────────────────
