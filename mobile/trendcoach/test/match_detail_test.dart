@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trendcoach/features/chat/application/chat_controller.dart';
 import 'package:trendcoach/features/matches/domain/match_detail.dart';
+import 'package:trendcoach/features/matches/domain/leagues.dart';
 import 'package:trendcoach/features/matches/domain/match_signal.dart';
 
 void main() {
@@ -63,10 +64,21 @@ void main() {
     expect(leagueLabel('PPL'), '프리메이라리가');
     expect(leagueLabel('FL1'), '리그1');
     expect(leagueLabel('XYZ'), 'XYZ');
-    expect(leagueFilters.map((e) => e.$1), containsAll(['FL1', 'DED', 'PPL', 'TSL', 'BSA', 'KL2']));
-    // 필터에 있는 리그는 모두 이름이 있어야 한다(코드가 그대로 노출되지 않게)
-    for (final (code, _) in leagueFilters.skip(1)) {
-      expect(leagueNames.containsKey(code), isTrue, reason: code);
+    // 목록의 코드는 겹치지 않고, 지역 묶음은 모두 한 리그 이상
+    expect(leagueCatalog.map((l) => l.code).toSet().length, leagueCatalog.length);
+    for (final r in LeagueRegion.values) {
+      expect(leagueCatalog.any((l) => l.region == r), isTrue, reason: r.name);
     }
+    expect(defaultFavoriteLeagues.every(leagueByCode.containsKey), isTrue);
+  });
+
+  test('리그 검색: 한글·짧은 이름·영문·코드, 공백·대소문자 무시', () {
+    List<String> q(String s) => leagueCatalog.where((l) => l.matches(s)).map((l) => l.code).toList();
+    expect(q('튀르키예'), ['TSL']);
+    expect(q('k리그'), ['KL1', 'KL2']);
+    expect(q('premier league'), ['PL', 'EGY']);
+    expect(q('south africa'), ['RSA']);
+    expect(q('bl2'), ['BL2']);
+    expect(q(''), hasLength(leagueCatalog.length));
   });
 }

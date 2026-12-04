@@ -1,46 +1,12 @@
 'use client';
-// app/coach/matches/page.tsx — 경기 화면: 리그 필터 + KSM 시그널 카드 목록 + 기록 추가 시트.
+// app/coach/matches/page.tsx — 경기 화면: 리그 선택(즐겨찾기 칩 + 전체 리그 시트) + KSM 시그널 카드 목록 + 기록 추가 시트.
+// 전체(ALL)를 한 번 받아 리그는 화면에서 거른다(비회원 맛보기도 리그별 1경기라 결과가 같음) → 리그 전환 즉시.
 import { useEffect, useState } from 'react';
 import { coachApi, MembershipError, AuthError, mainLoginUrl, type MatchSignal } from '@/lib/coachApi';
 import { MatchCard, BetSheet, StatStrip, Skeleton, EmptyState, LoginRequired } from '../ui';
 import { PullToRefresh } from '../PullToRefresh';
+import { LeagueChipBar, LeagueSheet, useFavoriteLeagues, countByLeague } from '../leagues';
 
-const LEAGUES: { key: string; label: string }[] = [
-  { key: 'ALL', label: '전체' },
-  { key: 'PL', label: 'EPL' },
-  { key: 'PD', label: '라리가' },
-  { key: 'BL1', label: '분데스' },
-  { key: 'SA', label: '세리에A' },
-  { key: 'FL1', label: '리그1' },
-  { key: 'DED', label: '에레디비시' },
-  { key: 'PPL', label: '프리메이라' },
-  { key: 'ELC', label: '챔피언십' },
-  { key: 'TSL', label: '튀르키예' },
-  { key: 'JPL', label: '벨기에' },
-  { key: 'SPL', label: '스코틀랜드' },
-  { key: 'ABL', label: '오스트리아' },
-  { key: 'SSL', label: '스위스' },
-  { key: 'DSL', label: '덴마크' },
-  { key: 'GSL', label: '그리스' },
-  { key: 'SB', label: '세리에B' },
-  { key: 'FL2', label: '리그2' },
-  { key: 'BL2', label: '분데스2' },
-  { key: 'SD', label: '라리가2' },
-  { key: 'MLS', label: 'MLS' },
-  { key: 'BSA', label: '브라질' },
-  { key: 'ARG', label: '아르헨티나' },
-  { key: 'LMX', label: '리가MX' },
-  { key: 'SAL', label: '사우디' },
-  { key: 'ALG', label: 'A리그' },
-  { key: 'J1', label: 'J1' },
-  { key: 'J2', label: 'J2' },
-  { key: 'KL1', label: 'K리그1' },
-  { key: 'KL2', label: 'K리그2' },
-  { key: 'CSL', label: '중국' },
-  { key: 'EGY', label: '이집트' },
-  { key: 'RSA', label: '남아공' },
-  { key: 'MAR', label: '모로코' },
-];
 
 export default function MatchesPage() {
   const [league, setLeague] = useState('ALL');
@@ -48,10 +14,12 @@ export default function MatchesPage() {
   const [state, setState] = useState<'loading' | 'ok' | 'guest' | 'auth' | 'error'>('loading');
   const [err, setErr] = useState('');
   const [sheet, setSheet] = useState<MatchSignal | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [favs, toggleFav] = useFavoriteLeagues();
 
-  const load = (lg: string, silent = false) => {
+  const load = (silent = false) => {
     if (!silent) setState('loading');
-    return coachApi.matches(lg, silent) // 당겨서 새로고침(silent)이면 캐시 무시하고 갱신
+    return coachApi.matches('ALL', silent) // 당겨서 새로고침(silent)이면 캐시 무시하고 갱신
       .then((r) => { setData(r); setState(r.member ? 'ok' : 'guest'); })
       .catch((e) => {
         if (e instanceof MembershipError) setState('guest');
@@ -59,12 +27,14 @@ export default function MatchesPage() {
         else { setErr(e.message); setState('error'); }
       });
   };
-  useEffect(() => { load(league); }, [league]);
+  useEffect(() => { load(); }, []);
+  const counts = data ? countByLeague(data.matches) : null;
+  const shown = data ? (league === 'ALL' ? data.matches : data.matches.filter((m) => m.league === league)) : [];
 
   return (
-    <PullToRefresh onRefresh={() => load(league, true)}>
+    <PullToRefresh onRefresh={() => load(true)}>
       {(() => {
-        const ms = data?.matches || [];
+        const ms = shown;
         const withGap = ms.filter((m) => m.signal?.gap);
         const avgGap = withGap.length ? withGap.reduce((s, m) => s + Math.abs(m.signal!.gap!.pp), 0) / withGap.length : null;
         const saCount = ms.filter((m) => m.signal && (m.signal.grade === 'S' || m.signal.grade === 'A')).length;
@@ -80,11 +50,7 @@ export default function MatchesPage() {
         } />;
       })()}
 
-      <div className="tc-snap tc-hidebar" style={{ display: 'flex', gap: 7, overflowX: 'auto', padding: '12px 0 4px', marginBottom: 10 }}>
-        {LEAGUES.map((l) => (
-          <button key={l.key} onClick={() => setLeague(l.key)} style={{ flex: '0 0 auto', border: `1px solid ${league === l.key ? '#383835' : 'rgba(255,255,255,.1)'}`, background: league === l.key ? '#232320' : '#1a1a19', color: league === l.key ? '#fff' : '#898781', fontWeight: 700, fontSize: 12.5, padding: '8px 14px', borderRadius: 11, cursor: 'pointer' }}>{l.label}</button>
-        ))}
-      </div>
+      <LeagueChipBar selected={league} counts={counts} favs={favs} onSelect={setLeague} onOpen={() => setPicker(true)} />
 
       {state === 'loading' && <><Skeleton /><Skeleton /><Skeleton /></>}
       {state === 'auth' && <LoginRequired href={mainLoginUrl()} />}
@@ -92,8 +58,8 @@ export default function MatchesPage() {
 
       {(state === 'ok' || state === 'guest') && data && (
         <>
-          {data.matches.map((m, i) => <MatchCard key={m.matchId} m={m} member={data.member} onAdd={setSheet} index={i} />)}
-          {!data.matches.length && (
+          {shown.map((m, i) => <MatchCard key={m.matchId} m={m} member={data.member} onAdd={setSheet} index={i} />)}
+          {!shown.length && (
             <EmptyState
               title="예정 경기가 없어요"
               sub={league === 'ALL' ? '새 일정이 올라오면 여기에 표시돼요. 잠시 후 다시 확인해 주세요.' : '이 리그는 지금 쉬어가는 중이에요. 다른 리그를 확인해 보세요.'}
@@ -102,14 +68,15 @@ export default function MatchesPage() {
                   {league !== 'ALL' && (
                     <button onClick={() => setLeague('ALL')} className="tc-press" style={{ border: '1px solid rgba(255,255,255,.12)', background: '#1a1a19', color: '#c3c2b7', fontWeight: 800, fontSize: 12.5, padding: '10px 16px', borderRadius: 11, cursor: 'pointer' }}>전체 리그 보기</button>
                   )}
-                  <button onClick={() => load(league)} className="tc-press" style={{ border: 0, background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 12.5, padding: '10px 16px', borderRadius: 11, cursor: 'pointer' }}>새로고침</button>
+                  <button onClick={() => load(true)} className="tc-press" style={{ border: 0, background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 12.5, padding: '10px 16px', borderRadius: 11, cursor: 'pointer' }}>새로고침</button>
                 </div>
               }
             />
           )}
         </>
       )}
-      {sheet && <BetSheet m={sheet} onClose={() => setSheet(null)} onSaved={() => load(league, true)} />}
+      {sheet && <BetSheet m={sheet} onClose={() => setSheet(null)} onSaved={() => load(true)} />}
+      {picker && <LeagueSheet selected={league} counts={counts} favs={favs} onToggleFav={toggleFav} onPick={(c) => { setLeague(c); setPicker(false); }} onClose={() => setPicker(false)} />}
     </PullToRefresh>
   );
 }
