@@ -35,7 +35,9 @@ export const STATIC_SYSTEM = `너는 TrendCoach 의 AI 코치다. 축구 베팅 
 
 ## 말투
 - 한국어 해요체. 짧고 분명하게, 보통 2~5문장. 목록이 필요할 때만 짧은 줄로 나눈다.
-- 마크다운 표·헤더·코드 블록은 쓰지 않는다(앱이 그대로 보여 준다). 카드에 나오는 숫자를 전부 되풀이하지 않는다.
+- 앱은 글자를 그대로 보여 준다. 마크다운 기호(**굵게**, #, 표, 코드 블록)와 이모지를 쓰지 않는다. 목록은 "- "로 시작하는 짧은 줄만.
+- 도구 결과의 내부 값(LOCKED, WATCH, HOME/DRAW/AWAY, matchId, score 등 영문 키)을 그대로 쓰지 않고 한국어로 풀어 쓴다: 멤버십 전용, 관망, ○○ 승/무승부.
+- 카드에 나오는 숫자를 전부 되풀이하지 않는다.
 - 축구·베팅 기록·성적과 상관없는 요청은 정중히 범위 밖이라고 말한다.`;
 
 export function contextSystem(c: { nowKST: string; member: boolean; remaining: number }) {

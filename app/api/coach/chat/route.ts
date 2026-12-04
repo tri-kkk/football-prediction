@@ -28,6 +28,15 @@ const MAX_TOKENS = 900;
 let _client: Anthropic | null = null;
 const client = () => (_client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }));
 
+/** 앱은 텍스트를 그대로 보여 주므로 마크다운 강조·헤더 기호를 걷어 낸다(프롬프트 규칙의 안전망). */
+function plainText(s: string): string {
+  return s
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .trim();
+}
+
 export async function POST(req: NextRequest) {
   const user = await getCoachUser(req);
   if (!user) return NextResponse.json({ error: '로그인이 필요해요' }, { status: 401 });
@@ -105,6 +114,7 @@ export async function POST(req: NextRequest) {
 
   await addTokens(user.userId, inTok, outTok);
 
+  reply = plainText(reply);
   if (!reply) {
     reply = tools.cards.length
       ? '아래 카드를 확인해 주세요.'
