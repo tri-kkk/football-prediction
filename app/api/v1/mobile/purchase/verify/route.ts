@@ -147,6 +147,11 @@ async function handleIosVerify(ctx: {
   const idemKey = tx.originalTransactionId || tx.transactionId || purchaseToken
   const expiresAt = new Date(expiresMs)
   const startTime = new Date(typeof tx.purchaseDate === 'number' ? tx.purchaseDate : Date.now())
+  // 금액: 거래 JWS의 price(1/1000 단위)·currency로 기록(판매국 10개국, Apple 자동환산).
+  //   price 없으면 한국 정가로 폴백.
+  const amount =
+    typeof tx.price === 'number' ? Math.round(tx.price / 1000) : product.price
+  const currency = tx.currency || 'KRW'
 
   // 5. 멱등성 — 같은 거래가 이미 처리됐는지
   const { data: existing } = await supabase
@@ -196,7 +201,7 @@ async function handleIosVerify(ctx: {
     order_id: idemKey,
     status: 'success',
     tid: tx.transactionId || idemKey,
-    amount: product.price,
+    amount,
     buyer_email: userEmail,
     goods_name: product.label,
     payment_method: 'APPSTORE_IAP',
@@ -215,7 +220,7 @@ async function handleIosVerify(ctx: {
     started_at: startTime.toISOString(),
     expires_at: expiresAt.toISOString(),
     payment_id: idemKey,
-    price: product.price,
+    price: amount,
     payment_method: 'APPSTORE_IAP',
     auto_renew: true, // 신규 결제는 자동갱신 ON. 해지는 ASSN V2 웹훅이 false로 전환.
   })
@@ -266,7 +271,7 @@ async function handleIosVerify(ctx: {
   await sendTelegramNotification(
     `💰 <b>매출 발생!</b>\n\n` +
       `📋 상품: ${product.label}\n` +
-      `💳 금액: ₩${product.price.toLocaleString()}\n` +
+      `💳 금액: ${currency} ${amount.toLocaleString()}\n` +
       `👤 이메일: ${userEmail}\n` +
       `🆔 거래번호: ${idemKey}\n` +
       `🕐 시간: ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}\n` +
