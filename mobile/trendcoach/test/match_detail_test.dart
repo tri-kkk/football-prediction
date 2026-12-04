@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trendcoach/features/chat/application/chat_controller.dart';
 import 'package:trendcoach/features/matches/domain/match_detail.dart';
+import 'package:trendcoach/features/matches/domain/match_signal.dart';
 
 void main() {
   test('MatchDetail: /api/coach/match/[id] 상세', () {
@@ -55,5 +56,13 @@ void main() {
     expect(s.prefill, same(p));
     expect(s.copyWith(sending: true).prefill, same(p)); // 다른 상태 변경에도 유지
     expect(s.withPrefill(null).prefill, isNull);
+  });
+
+  test('리그 이름: 에레디비시·프리메이라리가 추가, 모르는 코드는 그대로', () {
+    expect(leagueLabel('DED'), '에레디비시');
+    expect(leagueLabel('PPL'), '프리메이라리가');
+    expect(leagueLabel('FL1'), '리그1');
+    expect(leagueLabel('XYZ'), 'XYZ');
+    expect(leagueFilters.map((e) => e.$1), containsAll(['FL1', 'DED', 'PPL']));
   });
 }

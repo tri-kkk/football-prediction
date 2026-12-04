@@ -8,6 +8,7 @@ import '../../../../core/util/format.dart';
 import '../../../report/data/report_repository.dart';
 import '../../data/bets_repository.dart';
 import '../../domain/bet.dart';
+import '../../../matches/domain/match_signal.dart';
 import '../../domain/bet_draft.dart';
 
 /// 확인 카드: 채팅이 읽어 낸 경기·픽·배당·금액을 보여 주고, 틀린 칸만 고쳐 1탭 저장.
@@ -77,7 +78,7 @@ class _BetConfirmCardState extends ConsumerState<BetConfirmCard> with AutomaticK
     super.build(context);
     final d = _draft;
     final done = _saved != null;
-    final meta = [if (d.league != null) d.league!, if (d.kickoff != null) kickoffLabel(d.kickoff!)].join(' · ');
+    final meta = [if (d.league != null) leagueLabel(d.league), if (d.kickoff != null) kickoffLabel(d.kickoff!)].join(' · ');
 
     return Card(
       child: Padding(

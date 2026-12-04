@@ -11,6 +11,9 @@ export const LEAGUES: Record<string, { id: number; name: string }> = {
   PD: { id: 140, name: '라리가' },
   FL1: { id: 61, name: '리그1' },
   SA: { id: 135, name: '세리에A' },
+  // 2026-12 추가: fg_team_stats(2023~2026)·fg_patterns 확보 리그. 2부 데이터 없음 → 승격팀 환산 없이 1부 이력만.
+  DED: { id: 88, name: '에레디비시' },
+  PPL: { id: 94, name: '프리메이라리가' },
   J1: { id: 98, name: 'J1리그' },
   KL1: { id: 292, name: 'K리그1' },
 };

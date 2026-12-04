@@ -87,7 +87,7 @@ class _Detail extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${m.league} · ${kickoffLabel(m.kickoff)}${m.round != null ? ' · ${m.round}' : ''}', style: _muted),
+          Text('${leagueLabel(m.league)} · ${kickoffLabel(m.kickoff)}${m.round != null ? ' · ${m.round}' : ''}', style: _muted),
           const SizedBox(height: 6),
           Text('${m.home} vs ${m.away}',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),

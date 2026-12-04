@@ -168,6 +168,23 @@ const leagueFilters = <(String, String)>[
   ('BL1', '분데스'),
   ('SA', '세리에A'),
   ('FL1', '리그1'),
+  ('DED', '에레디비시'),
+  ('PPL', '프리메이라'),
   ('J1', 'J1'),
   ('KL1', 'K리그1'),
 ];
+
+/// 리그 코드 → 화면에 쓰는 이름(서버 lib/ksmModel.ts LEAGUES 와 같은 이름).
+const leagueNames = <String, String>{
+  'PL': '프리미어리그',
+  'PD': '라리가',
+  'BL1': '분데스리가',
+  'SA': '세리에A',
+  'FL1': '리그1',
+  'DED': '에레디비시',
+  'PPL': '프리메이라리가',
+  'J1': 'J1리그',
+  'KL1': 'K리그1',
+};
+
+String leagueLabel(String? code) => code == null ? '' : leagueNames[code] ?? code;

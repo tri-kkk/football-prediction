@@ -31,7 +31,7 @@ class MatchTile extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '${m.league} · ${kickoffLabel(m.kickoff)}',
+                      '${leagueLabel(m.league)} · ${kickoffLabel(m.kickoff)}',
                       style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),
                   ),
