@@ -2926,7 +2926,7 @@ export default function AdminDashboard() {
                       >
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-lg">
-                            {user.provider === 'google' ? '🔵' : '🟢'}
+                            {user.provider === 'google' ? '🔵' : user.provider === 'apple' ? '🍎' : '🟢'}
                           </div>
                           <div>
                             <div className="text-white font-medium flex items-center gap-2">
@@ -3524,9 +3524,15 @@ export default function AdminDashboard() {
                                 <span className={`px-2 py-1 rounded text-xs font-medium ${
                                   user.provider === 'google'
                                     ? 'bg-blue-500/20 text-blue-400'
+                                    : user.provider === 'apple'
+                                    ? 'bg-gray-500/20 text-gray-200'
                                     : 'bg-green-500/20 text-green-400'
                                 }`}>
-                                  {user.provider === 'google' ? '🔵 Google' : '🟢 Naver'}
+                                  {user.provider === 'google'
+                                    ? '🔵 Google'
+                                    : user.provider === 'apple'
+                                    ? '🍎 Apple'
+                                    : '🟢 Naver'}
                                 </span>
                               </td>
                               <td className="px-4 py-4">
