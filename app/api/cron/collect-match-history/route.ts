@@ -32,6 +32,24 @@ const LEAGUES = [
   { id: 61, code: 'FL1', name: 'Ligue 1', country: 'France', region: 'europe' },
   { id: 88, code: 'DED', name: 'Eredivisie', country: 'Netherlands', region: 'europe' },
   { id: 40, code: 'ELC', name: 'Championship', country: 'England', region: 'europe' },
+  // 2026-12 리그 확장(KSM·TrendCoach). 2023~2026 은 일괄 백필 완료, 이후 recent 모드로 매일 갱신.
+  { id: 136, code: 'SB', name: 'Serie B', country: 'Italy', region: 'europe' },
+  { id: 62, code: 'FL2', name: 'Ligue 2', country: 'France', region: 'europe' },
+  { id: 79, code: 'BL2', name: '2. Bundesliga', country: 'Germany', region: 'europe' },
+  { id: 141, code: 'PD2', name: 'Segunda Division', country: 'Spain', region: 'europe' },
+  { id: 203, code: 'TSL', name: 'Süper Lig', country: 'Turkey', region: 'europe' },
+  { id: 144, code: 'JPL', name: 'Jupiler Pro League', country: 'Belgium', region: 'europe' },
+  { id: 179, code: 'SPL', name: 'Premiership', country: 'Scotland', region: 'europe' },
+  { id: 218, code: 'ABL', name: 'Austrian Bundesliga', country: 'Austria', region: 'europe' },
+  { id: 207, code: 'SSL', name: 'Swiss Super League', country: 'Switzerland', region: 'europe' },
+  { id: 119, code: 'DSL', name: 'Danish Superliga', country: 'Denmark', region: 'europe' },
+  { id: 197, code: 'GSL', name: 'Super League 1', country: 'Greece', region: 'europe' },
+  { id: 307, code: 'SAL', name: 'Saudi Pro League', country: 'Saudi-Arabia', region: 'europe' },
+  { id: 188, code: 'ALG', name: 'A-League', country: 'Australia', region: 'europe' },
+  { id: 262, code: 'LMX', name: 'Liga MX', country: 'Mexico', region: 'europe' },
+  { id: 233, code: 'EGY', name: 'Egyptian Premier League', country: 'Egypt', region: 'europe' },
+  { id: 288, code: 'RSA', name: 'South African Premier League', country: 'South-Africa', region: 'europe' },
+  { id: 200, code: 'MAR', name: 'Botola Pro', country: 'Morocco', region: 'europe' },
 
   // 아시아 리그
   { id: 292, code: 'K1', name: 'K League 1', country: 'South Korea', region: 'asia' },
@@ -41,6 +59,9 @@ const LEAGUES = [
 
   // 아메리카 리그
   { id: 253, code: 'MLS', name: 'Major League Soccer', country: 'USA', region: 'americas' },
+  { id: 71, code: 'BSA', name: 'Brasileirao Serie A', country: 'Brazil', region: 'americas' },
+  { id: 128, code: 'ARG', name: 'Liga Profesional Argentina', country: 'Argentina', region: 'americas' },
+  { id: 169, code: 'CSL', name: 'Chinese Super League', country: 'China', region: 'asia' },
 ]
 
 // 수집할 시즌 (유럽: 2022-23 ~ 2026-27, 아시아: 2022 ~ 2026, 아메리카: 2022 ~ 2026)
@@ -734,7 +755,7 @@ export async function POST(request: NextRequest) {
           try {
             const result = await processFixture(fixture, league, currentSeason, skipOdds)
             if (result.inserted) totalCollected++
-            else if (result.skipped) totalSkipped++
+            else if (result.skipped) { totalSkipped++; continue } // 이미 있는 경기는 API 호출이 없으니 대기 생략(리그 34개 × 14일)
             else totalErrors++
           } catch (e) {
             totalErrors++

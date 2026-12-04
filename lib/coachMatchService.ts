@@ -3,6 +3,7 @@
 // matches / bets 라우트가 공유.
 
 import { supabaseAdmin } from './supabase';
+import { resolveCurrentSeason } from './currentSeason';
 import {
   LEAGUES, FINISHED, currentSeason, af, buildTeamStats, predict, devig, patternCode, recommend,
 } from './ksmModel';
@@ -138,7 +139,8 @@ async function oddsFixturesForLeague(leagueCode: string): Promise<{ fixtures: an
 async function forLeagueInner(leagueCode: string): Promise<MatchSignal[]> {
   const cfg = LEAGUES[leagueCode];
   if (!cfg) return [];
-  const season = currentSeason();
+  // 리그마다 시즌 라벨·달력이 다름(J1 2027=2026-08 시작, 브라질·중국은 단일 연도) → API-Football 의 current 시즌을 쓴다.
+  const season = await resolveCurrentSeason(cfg.id, currentSeason());
   const [fixData, stats, patMap] = await Promise.all([
     // API 실패는 폴백으로 넘김 (throw 대신 빈 응답).
     af(`/fixtures?league=${cfg.id}&season=${season}`).catch(() => ({ response: [] })),

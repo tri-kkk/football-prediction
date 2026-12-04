@@ -63,6 +63,10 @@ void main() {
     expect(leagueLabel('PPL'), '프리메이라리가');
     expect(leagueLabel('FL1'), '리그1');
     expect(leagueLabel('XYZ'), 'XYZ');
-    expect(leagueFilters.map((e) => e.$1), containsAll(['FL1', 'DED', 'PPL']));
+    expect(leagueFilters.map((e) => e.$1), containsAll(['FL1', 'DED', 'PPL', 'TSL', 'BSA', 'KL2']));
+    // 필터에 있는 리그는 모두 이름이 있어야 한다(코드가 그대로 노출되지 않게)
+    for (final (code, _) in leagueFilters.skip(1)) {
+      expect(leagueNames.containsKey(code), isTrue, reason: code);
+    }
   });
 }

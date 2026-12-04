@@ -7,6 +7,7 @@ import { checkCoachMembership } from '@/lib/checkCoachMembership';
 import { getMatchSignal } from '@/lib/coachMatchService';
 import { af, buildTeamStats, LEAGUES, currentSeason, SECOND_DIV } from '@/lib/ksmModel';
 import { supabaseAdmin } from '@/lib/supabase';
+import { resolveCurrentSeason } from '@/lib/currentSeason';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,7 @@ async function computeDetail(matchId: string) {
   if (!sig) return null;
 
   const leagueId = LEAGUES[sig.league]?.id || 0;
-  const season = currentSeason();
+  const season = await resolveCurrentSeason(leagueId, currentSeason()); // 리그별 시즌 라벨(J1 2027·단일 연도 리그)
   const [homeFix, awayFix, h2hRes, trendRes, teamStats, standRes, trRes, totoRes, homeStatRes, awayStatRes, injRes, scorersRes] = await Promise.all([
     af(`/fixtures?team=${sig.homeId}&last=5`).catch(() => ({ response: [] })),
     af(`/fixtures?team=${sig.awayId}&last=5`).catch(() => ({ response: [] })),

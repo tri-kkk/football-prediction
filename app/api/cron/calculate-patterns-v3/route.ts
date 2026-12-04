@@ -36,6 +36,40 @@ const LEAGUES = {
   ]
 }
 
+// 확장 리그(2026-12): reset 한 번에 다 돌리면 300초를 넘기므로 묶음별 별도 cron 으로 돈다.
+// mode=group 은 글로벌 패턴을 지우지 않고 누적만 한다 → 매주 reset(06:00) 뒤에 실행할 것.
+const EXTRA_GROUPS: Record<string, { id: number; code: string; name: string }[]> = {
+  a: [
+    { id: 94, code: 'PPL', name: 'Primeira Liga' },
+    { id: 144, code: 'JPL', name: 'Belgian Pro League' },
+    { id: 203, code: 'TSL', name: 'Super Lig' },
+    { id: 179, code: 'SPL', name: 'Scottish Premiership' },
+    { id: 218, code: 'ABL', name: 'Austrian Bundesliga' },
+    { id: 207, code: 'SSL', name: 'Swiss Super League' },
+    { id: 119, code: 'DSL', name: 'Danish Superliga' },
+    { id: 197, code: 'GSL', name: 'Greek Super League' },
+  ],
+  b: [
+    { id: 136, code: 'SB', name: 'Serie B' },
+    { id: 62, code: 'FL2', name: 'Ligue 2' },
+    { id: 79, code: 'BL2', name: '2. Bundesliga' },
+    { id: 141, code: 'PD2', name: 'La Liga 2' },
+    { id: 99, code: 'J2', name: 'J2 League' },
+    { id: 293, code: 'K2', name: 'K League 2' },
+    { id: 307, code: 'SAL', name: 'Saudi Pro League' },
+    { id: 188, code: 'ALG', name: 'A-League' },
+  ],
+  c: [
+    { id: 262, code: 'LMX', name: 'Liga MX' },
+    { id: 71, code: 'BSA', name: 'Brasileirao Serie A' },
+    { id: 128, code: 'ARG', name: 'Liga Profesional Argentina' },
+    { id: 169, code: 'CSL', name: 'Chinese Super League' },
+    { id: 233, code: 'EGY', name: 'Egyptian Premier League' },
+    { id: 288, code: 'RSA', name: 'South African Premiership' },
+    { id: 200, code: 'MAR', name: 'Botola Pro' },
+  ],
+}
+
 // 전체 리그 ID 배열
 const ALL_LEAGUE_IDS = [
   ...LEAGUES.europe.map(l => l.id),
@@ -560,6 +594,7 @@ export async function GET(request: NextRequest) {
       confidence: p.confidence,
     })),
     leagues: LEAGUES,
+    extraGroups: EXTRA_GROUPS,
     usage: {
       reset_and_all: 'POST { "mode": "reset" } - 전체 리셋 후 전체 계산',
       league: 'POST { "mode": "league", "leagueId": 39 } - 리그별 누적',
@@ -602,6 +637,28 @@ export async function POST(request: NextRequest) {
         duration: `${duration}s`,
       })
       
+    } else if (mode === 'group' && EXTRA_GROUPS[body.group]) {
+      // 확장 리그 묶음: 리그별 덮어쓰기 + 글로벌 누적(글로벌 삭제 없음)
+      let totalResult = { patterns: 0, updated: 0, errors: 0, skipped: 0, processed: 0 }
+      for (const l of EXTRA_GROUPS[body.group]) {
+        console.log(`📊 Processing league ${l.id} (${l.code})...`)
+        const result = await calculatePatterns(l.id, false)
+        totalResult.patterns = Math.max(totalResult.patterns, result.patterns)
+        totalResult.updated += result.updated
+        totalResult.errors += result.errors
+        totalResult.skipped += result.skipped
+        totalResult.processed += result.processed
+      }
+      const duration = Math.round((Date.now() - startTime) / 1000)
+      return NextResponse.json({
+        success: true,
+        mode: 'group',
+        group: body.group,
+        leagues: EXTRA_GROUPS[body.group].length,
+        ...totalResult,
+        duration: `${duration}s`,
+      })
+
     } else if (mode === 'league' && leagueId) {
       // 리그별 계산 (글로벌에 누적)
       const result = await calculatePatterns(leagueId, false)
@@ -620,6 +677,7 @@ export async function POST(request: NextRequest) {
         error: 'Invalid mode',
         examples: {
           reset: { mode: 'reset' },
+          group: { mode: 'group', group: 'a' },
           league: { mode: 'league', leagueId: 39 },
           kleague: { mode: 'league', leagueId: 292 },
           jleague: { mode: 'league', leagueId: 98 },

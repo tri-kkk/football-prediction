@@ -14,8 +14,34 @@ export const LEAGUES: Record<string, { id: number; name: string }> = {
   // 2026-12 추가: fg_team_stats(2023~2026)·fg_patterns 확보 리그. 2부 데이터 없음 → 승격팀 환산 없이 1부 이력만.
   DED: { id: 88, name: '에레디비시' },
   PPL: { id: 94, name: '프리메이라리가' },
+  // 2026-12 리그 확장: fg_match_history 2023~2026 백필 + fg_team_stats·fg_patterns 산출 리그.
+  // 코드는 배당(match_odds_latest.league_code)과 같게 둔다.
+  ELC: { id: 40, name: '챔피언십' },
+  SB: { id: 136, name: '세리에B' },
+  FL2: { id: 62, name: '리그2' },
+  BL2: { id: 79, name: '분데스리가2' },
+  SD: { id: 141, name: '라리가2' },
+  TSL: { id: 203, name: '쉬페르리그' },
+  JPL: { id: 144, name: '벨기에 프로리그' },
+  SPL: { id: 179, name: '스코틀랜드 프리미어십' },
+  ABL: { id: 218, name: '오스트리아 분데스리가' },
+  SSL: { id: 207, name: '스위스 슈퍼리그' },
+  DSL: { id: 119, name: '덴마크 수페르리가' },
+  GSL: { id: 197, name: '그리스 슈퍼리그' },
+  SAL: { id: 307, name: '사우디 프로리그' },
+  ALG: { id: 188, name: 'A리그' },
+  MLS: { id: 253, name: 'MLS' },
+  LMX: { id: 262, name: '리가 MX' },
+  BSA: { id: 71, name: '브라질 세리에A' },
+  ARG: { id: 128, name: '아르헨티나 리가' },
+  CSL: { id: 169, name: '중국 슈퍼리그' },
+  EGY: { id: 233, name: '이집트 프리미어리그' },
+  RSA: { id: 288, name: '남아공 프리미어리그' },
+  MAR: { id: 200, name: '모로코 보톨라' },
   J1: { id: 98, name: 'J1리그' },
+  J2: { id: 99, name: 'J2리그' },
   KL1: { id: 292, name: 'K리그1' },
+  KL2: { id: 293, name: 'K리그2' },
 };
 // 상위리그 → 2부리그 매핑. 승격팀(상위리그 표본이 얇은 팀)은 2부 데이터로 환산.
 export const SECOND_DIV: Record<number, number> = { 39: 40, 78: 79, 140: 141, 135: 136, 61: 62, 98: 99, 292: 293 };
@@ -77,7 +103,7 @@ export async function buildTeamStats(leagueId: number): Promise<Record<number, a
 }
 async function _buildTeamStatsRaw(leagueId: number): Promise<Record<number, any>> {
   const { data: rows } = await supabaseAdmin.from('fg_team_stats').select('*')
-    .eq('league_id', leagueId).in('season', ['2023', '2024', '2025', '2026']);
+    .eq('league_id', leagueId).in('season', ['2023', '2024', '2025', '2026', '2027']); // J1처럼 시즌 라벨이 다음 해인 리그 포함
   const byTeam: Record<number, any[]> = {};
   for (const r of rows || []) (byTeam[r.team_id] = byTeam[r.team_id] || []).push(r);
 

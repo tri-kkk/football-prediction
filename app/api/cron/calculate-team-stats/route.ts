@@ -612,34 +612,43 @@ async function calculateTeamStats(
   
   console.log(`💾 Saving ${teamStatsMap.size} teams to DB...`)
   
-  for (const [key, stats] of teamStatsMap) {
-    // 기존 승격팀 정보 유지
-    const { data: existing } = await supabase
+  // 기존 승격팀 정보 유지 — 팀마다 select 하던 것을 한 번에 읽는다(리그 34개 → 팀 600+ 라 300초 초과 위험).
+  const promo = new Map<string, { is_promoted: boolean; promotion_factor: number }>()
+  const seasons = [...new Set([...teamStatsMap.values()].map((st) => String(st.season)))]
+  for (let off = 0; ; off += 1000) {
+    let q = supabase
       .from('fg_team_stats')
-      .select('is_promoted, promotion_factor')
-      .eq('team_id', stats.team_id)
-      .eq('league_id', stats.league_id)
-      .eq('season', stats.season)
-      .single()
-    
-    const upsertData = {
+      .select('team_id, league_id, season, is_promoted, promotion_factor')
+      .in('season', seasons)
+      .range(off, off + 999)
+    if (leagueId) q = q.eq('league_id', leagueId)
+    const { data, error } = await q
+    if (error || !data) break
+    for (const r of data) promo.set(`${r.team_id}-${r.league_id}-${r.season}`, r)
+    if (data.length < 1000) break
+  }
+
+  const rows = [...teamStatsMap.values()].map((stats) => {
+    const existing = promo.get(`${stats.team_id}-${stats.league_id}-${stats.season}`)
+    return {
       ...stats,
       is_promoted: existing?.is_promoted || false,
       promotion_factor: existing?.promotion_factor || 1.0,
       updated_at: new Date().toISOString(),
     }
-    
+  })
+
+  // 200개씩 묶어서 upsert
+  for (let k = 0; k < rows.length; k += 200) {
+    const chunk = rows.slice(k, k + 200)
     const { error } = await supabase
       .from('fg_team_stats')
-      .upsert(upsertData, {
-        onConflict: 'team_id,league_id,season',
-      })
-    
+      .upsert(chunk, { onConflict: 'team_id,league_id,season' })
     if (error) {
-      console.error(`Error upserting ${stats.team_name}:`, error.message)
-      errors++
+      console.error(`Error upserting chunk ${k}:`, error.message)
+      errors += chunk.length
     } else {
-      updated++
+      updated += chunk.length
     }
   }
   
@@ -719,9 +728,20 @@ export async function POST(request: NextRequest) {
       result = await calculateTeamStats(leagueId, null)
     } else if (mode === 'season') {
       // season 미지정('auto'/'current' 포함) 시 현재 시즌 자동 사용
-      const targetSeason =
-        season && season !== 'auto' && season !== 'current' ? String(season) : getDefaultSeason()
-      result = await calculateTeamStats(null, targetSeason)
+      // 자동이면 유럽식 시즌(getDefaultSeason) + 단일 연도 리그(브라질·중국·K리그·MLS 등) 올해 + J1처럼 다음 해 라벨까지.
+      const auto = !(season && season !== 'auto' && season !== 'current')
+      const year = new Date().getUTCFullYear()
+      const targets = auto
+        ? [...new Set([getDefaultSeason(), String(year), String(year + 1)])]
+        : [String(season)]
+      result = { teams: 0, updated: 0, errors: 0 }
+      for (const s of targets) {
+        const r = await calculateTeamStats(null, s)
+        if (r.teams === 0) continue // 해당 라벨 경기 없음(아직 개막 전 등)
+        result.teams += r.teams
+        result.updated += r.updated
+        result.errors += r.errors
+      }
     } else {
       return NextResponse.json({
         error: 'Invalid mode',
