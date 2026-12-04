@@ -14,7 +14,8 @@ import { getCoachUser } from '@/lib/coachAuth';
 import { checkCoachMembership } from '@/lib/checkCoachMembership';
 import { sanitizeMessages } from '@/lib/coachChat/messages';
 import { runCoachChat } from '@/lib/coachChat/engine';
-import { CHAT_LIMITS, takeMessage, refundMessage, addTokens } from '@/lib/coachChat/usage';
+import { CHAT_LIMITS, takeMessage, refundMessage, addUsage } from '@/lib/coachChat/usage';
+import { PUBLIC_TOOLS, replyCacheKey, getCachedReply, putCachedReply } from '@/lib/coachChat/replyCache';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -44,7 +45,8 @@ export async function POST(req: NextRequest) {
       const r = await runCoachChat({ userId: body.evalUserId, member, history, remaining: 99 });
       return NextResponse.json({
         reply: r.reply, rawReply: r.rawReply, cards: r.cards, trace: r.trace,
-        model: r.model, tokens: { input: r.inputTokens, output: r.outputTokens },
+        model: r.model, usage: r.usage, costUsd: r.costUsd, llmCalls: r.llmCalls,
+        tokens: { input: r.usage.input + r.usage.cacheRead + r.usage.cacheWrite, output: r.usage.output },
       });
     } catch (e: any) {
       return NextResponse.json({ error: e?.message ?? 'eval failed' }, { status: 502 });
@@ -77,9 +79,22 @@ export async function POST(req: NextRequest) {
   }
   const remaining = Math.max(limit - used, 0);
 
+  // 공용 질문(첫 질문) 답변 재사용 — 같은 요금제·같은 질문이면 10분간 LLM 없이 응답
+  const firstTurn = history.length === 1;
+  const cacheKey = firstTurn ? replyCacheKey(member, history[0].content) : null;
+  if (cacheKey) {
+    const hit = await getCachedReply(cacheKey);
+    if (hit) {
+      await addUsage(user.userId, { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }, 0, true);
+      return NextResponse.json({ reply: hit.reply, cards: hit.cards, usage: { remaining, limit, plan } });
+    }
+  }
+
   try {
     const r = await runCoachChat({ userId: user.userId, member, history, remaining });
-    await addTokens(user.userId, r.inputTokens, r.outputTokens);
+    await addUsage(user.userId, r.usage, r.costUsd);
+    const publicOnly = r.trace.length > 0 && r.trace.every((t) => PUBLIC_TOOLS.has(t.name) && !t.isError);
+    if (cacheKey && publicOnly) await putCachedReply(cacheKey, r.reply, r.cards);
     return NextResponse.json({ reply: r.reply, cards: r.cards, usage: { remaining, limit, plan } });
   } catch (e: any) {
     console.error('[coach-chat] llm', e?.status, e?.message);

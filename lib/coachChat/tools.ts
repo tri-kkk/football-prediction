@@ -28,8 +28,9 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
   {
     name: 'find_matches',
     description:
-      '시작 전 경기 목록과 KSM 시그널 요약을 가져온다. 팀 이름으로 경기를 찾거나, 오늘/이번 주 볼 만한 경기를 고를 때 쓴다. ' +
-      'team 으로 못 찾으면 candidates 에 전체 경기 이름 목록이 오니 별칭(맨유=맨체스터 유나이티드 등)으로 다시 맞춰 본다.',
+      '시작 전 경기 목록과 KSM 시그널을 가져온다. 팀 이름으로 경기를 찾거나, 오늘/이번 주 볼 만한 경기를 고를 때 쓴다. ' +
+      'team 없이 부르면 추천라인 있는 상위 3경기(top)는 상세(근거·시장 확률 포함)까지 오고 화면에 경기 카드로 자동 표시된다 — top 경기에 get_match_signal 을 다시 부르지 않는다. ' +
+      'team 으로 못 찾으면 candidates 에 "matchId|홈 vs 원정|리그|시각" 목록이 오니 별칭(맨유=맨체스터 유나이티드 등)으로 다시 맞춰 본다.',
     input_schema: {
       type: 'object',
       properties: {
@@ -44,7 +45,7 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
     name: 'get_match_signal',
     description:
       '한 경기의 KSM 시그널 상세(등급·점수·추천라인·근거 문장·모델 확률·시장 확률·갭·배당)를 가져온다. ' +
-      '이 도구로 조회한 경기는 사용자 화면에 경기 카드로 함께 표시된다(최대 3개). 경기를 추천하거나 설명할 땐 반드시 이걸 먼저 호출한다.',
+      '이 도구로 조회한 경기는 사용자 화면에 경기 카드로 함께 표시된다(최대 3개). 특정 경기를 설명할 때 쓴다(find_matches 의 top 에 이미 있으면 생략).',
     input_schema: {
       type: 'object',
       properties: { match_id: { type: 'string', description: 'find_matches 결과의 matchId' } },
@@ -120,6 +121,20 @@ function compact(m: MatchSignal) {
   };
 }
 
+/** 목록의 나머지 경기: 이름·등급·추천 쪽만 */
+function brief(m: MatchSignal) {
+  const s = m.signal;
+  return {
+    matchId: m.matchId,
+    league: leagueName(m.league),
+    kickoffKST: kstLabel(m.kickoff),
+    home: m.home,
+    away: m.away,
+    grade: m.locked ? 'LOCKED' : s?.grade ?? null,
+    recommendation: m.locked ? null : s?.recommendation ?? null,
+  };
+}
+
 function detail(m: MatchSignal) {
   if (m.locked) return { ...compact(m), note: '비회원이라 이 경기의 시그널은 잠겨 있음. 멤버십에서 열린다고만 안내할 것.' };
   const s = m.signal;
@@ -156,6 +171,12 @@ export function createToolRunner(ctx: ToolContext) {
   const cardMatchIds = new Set<string>();
   let drafts = 0;
   let lastListed: MatchSignal[] = []; // 팀 지정 없이 find_matches 로 본 목록(카드 보충용)
+
+  function addMatchCard(m: MatchSignal) {
+    if (m.locked || cardMatchIds.has(m.matchId) || cardMatchIds.size >= MAX_MATCH_CARDS) return;
+    cardMatchIds.add(m.matchId);
+    cards.push({ type: 'match', match: m });
+  }
 
   const rows = memo<StatRow[]>(() => loadStatRows(ctx.userId));
   const profile = memo<CoachProfile>(() => getCoachProfile(ctx.userId));
@@ -195,7 +216,7 @@ export function createToolRunner(ctx: ToolContext) {
           return {
             found: 0,
             note: '팀 이름이 그대로 일치하는 경기가 없음. 아래 candidates 에서 별칭으로 맞는 경기를 찾고, 없거나 여러 개면 사용자에게 되물을 것.',
-            candidates: upcoming.slice(0, 80).map((m) => ({ matchId: m.matchId, league: leagueName(m.league), kickoffKST: kstLabel(m.kickoff), home: m.home, away: m.away })),
+            candidates: upcoming.slice(0, 60).map((m) => `${m.matchId}|${m.home} vs ${m.away}|${leagueName(m.league)}|${kstLabel(m.kickoff)}`),
           };
         }
         return { found: hits.length, matches: hits.slice(0, limit).map(compact) };
@@ -205,20 +226,22 @@ export function createToolRunner(ctx: ToolContext) {
       const rank = (m: MatchSignal) => (m.signal && m.signal.recommendation !== 'WATCH' ? m.signal.score : -1);
       const sorted = [...upcoming].sort((a, b) => rank(b) - rank(a));
       lastListed = sorted;
+      const top = sorted.filter((m) => !m.locked && m.signal && m.signal.recommendation !== 'WATCH').slice(0, MAX_MATCH_CARDS);
+      for (const m of top) addMatchCard(m);
+      const topIds = new Set(top.map((m) => m.matchId));
       return {
         member: ctx.member,
         total: upcoming.length,
-        matches: sorted.slice(0, limit).map(compact),
+        top: top.map(detail),
+        topNote: top.length ? 'top 은 화면에 경기 카드로 이미 표시됨' : '추천라인을 낼 수 있는 공개 경기가 없음',
+        others: sorted.filter((m) => !topIds.has(m.matchId)).slice(0, Math.max(limit - top.length, 0)).map(brief),
       };
     },
 
     async get_match_signal(input) {
       const m = await findMatch(String(input.match_id ?? ''), true);
       if (!m) return { error: '경기를 찾을 수 없음' };
-      if (!m.locked && !cardMatchIds.has(m.matchId) && cardMatchIds.size < MAX_MATCH_CARDS) {
-        cardMatchIds.add(m.matchId);
-        cards.push({ type: 'match', match: m });
-      }
+      addMatchCard(m);
       return detail(m);
     },
 

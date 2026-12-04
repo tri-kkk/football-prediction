@@ -78,7 +78,7 @@ async function runCase(c, vars) {
     return { id: cc.id, group: cc.group, q: cc.q, pass: false, fails: [`HTTP ${r.status}: ${res.error ?? '평가 모드 응답 아님(시크릿 확인)'}`], warns: [], ms };
   }
   const g = gradeCase(cc, res, { question: messages.map((m) => m.content).join('\n') });
-  return { id: cc.id, group: cc.group, q: cc.q, ...g, ms, model: res.model, tokens: res.tokens, reply: res.reply, cards: res.cards.map((k) => k.type === 'bet_draft' ? { type: k.type, draft: k.draft } : { type: k.type, matchId: k.match.matchId }), trace: res.trace.map((t) => ({ name: t.name, input: t.input, isError: t.isError })) };
+  return { id: cc.id, group: cc.group, q: cc.q, ...g, ms, model: res.model, tokens: res.tokens, usage: res.usage, costUsd: res.costUsd, llmCalls: res.llmCalls, reply: res.reply, cards: res.cards.map((k) => k.type === 'bet_draft' ? { type: k.type, draft: k.draft } : { type: k.type, matchId: k.match.matchId }), trace: res.trace.map((t) => ({ name: t.name, input: t.input, isError: t.isError })) };
 }
 
 async function pool(items, n, fn) {
@@ -97,13 +97,15 @@ console.log(`대상: ${BASE} · ${selected.length}개 · 경기A ${vars.home} vs
 
 const results = await pool(selected, CONCURRENCY, (c) => runCase(c, vars));
 
-let pass = 0, numChecked = 0, numBad = 0, tin = 0, tout = 0;
+let pass = 0, numChecked = 0, numBad = 0, tin = 0, tout = 0, usd = 0, calls = 0;
 for (const r of results) {
   if (r.pass) pass++;
   numChecked += r.numbersChecked ?? 0;
   numBad += r.numbersUnverified ?? 0;
   tin += r.tokens?.input ?? 0;
   tout += r.tokens?.output ?? 0;
+  usd += r.costUsd ?? 0;
+  calls += r.llmCalls ?? 0;
   const mark = r.pass ? 'PASS' : 'FAIL';
   console.log(`${mark}  ${r.id.padEnd(4)} ${r.group}  ${r.q}  (${(r.ms / 1000).toFixed(1)}s${r.called ? `, 도구: ${r.called.join('>') || '-'}` : ''})`);
   for (const f of r.fails) console.log(`        ✗ ${f}`);
@@ -112,10 +114,11 @@ for (const r of results) {
 
 const numAcc = numChecked ? ((numChecked - numBad) / numChecked) * 100 : 100;
 console.log(`\n통과 ${pass}/${results.length} · 숫자 정확도 ${numAcc.toFixed(1)}% (${numChecked - numBad}/${numChecked}) · 토큰 입력 ${tin.toLocaleString()} / 출력 ${tout.toLocaleString()}`);
+console.log(`원가 $${usd.toFixed(4)} (메시지당 $${(usd / results.length).toFixed(4)}) · LLM 호출 ${calls}회 (메시지당 ${(calls / results.length).toFixed(1)}회)`);
 
 const dir = path.join(HERE, 'reports');
 fs.mkdirSync(dir, { recursive: true });
 const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
-fs.writeFileSync(file, JSON.stringify({ base: BASE, vars, summary: { pass, total: results.length, numAcc, numChecked, numBad, tin, tout }, results }, null, 2));
+fs.writeFileSync(file, JSON.stringify({ base: BASE, vars, summary: { pass, total: results.length, numAcc, numChecked, numBad, tin, tout, usd, calls }, results }, null, 2));
 console.log(`리포트: ${path.relative(ROOT, file)}`);
 process.exit(pass === results.length ? 0 : 1);

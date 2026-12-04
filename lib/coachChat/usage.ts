@@ -19,7 +19,16 @@ export async function refundMessage(userId: string): Promise<void> {
   if (error) console.error('[coach-chat] refund failed', error.message);
 }
 
-export async function addTokens(userId: string, input: number, output: number): Promise<void> {
-  const { error } = await getServerSupabase().rpc('coach_chat_add_tokens', { p_user: userId, p_in: input, p_out: output });
-  if (error) console.error('[coach-chat] token log failed', error.message);
+/** 토큰(캐시 읽기·쓰기 구분)·비용·답변 재사용 여부 누적 — sql/trendcoach_008 */
+export async function addUsage(
+  userId: string,
+  u: { input: number; cacheRead: number; cacheWrite: number; output: number },
+  costUsd: number,
+  cacheHit = false,
+): Promise<void> {
+  const { error } = await getServerSupabase().rpc('coach_chat_add_usage', {
+    p_user: userId, p_in: u.input, p_cache_read: u.cacheRead, p_cache_write: u.cacheWrite,
+    p_out: u.output, p_cost: Math.round(costUsd * 1e6) / 1e6, p_cache_hit: cacheHit,
+  });
+  if (error) console.error('[coach-chat] usage log failed', error.message);
 }
