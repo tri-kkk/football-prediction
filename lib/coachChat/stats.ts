@@ -167,7 +167,7 @@ export function stakeWarnings(c: StakeContext): string[] {
     w.push(`뱅크롤의 ${((c.stake / c.bankroll) * 100).toFixed(1)}%를 한 번에 거는 금액이에요.`);
   }
   if (c.losingStreak >= 3 && c.recentAvgStake && c.stake > c.recentAvgStake * 1.2) {
-    w.push(`${c.losingStreak}연패 뒤 평소(${Math.round(c.recentAvgStake).toLocaleString()}원)보다 큰 금액이에요. 추격 베팅이 아닌지 확인해 보세요.`);
+    w.push(`${c.losingStreak}연패 뒤 최근 정산 10건 평균(${Math.round(c.recentAvgStake).toLocaleString()}원)보다 큰 금액이에요. 추격 베팅이 아닌지 확인해 보세요.`);
   }
   if (c.dailyLossLimit && -c.todayPnl >= c.dailyLossLimit) {
     w.push(`오늘 손실(${(-c.todayPnl).toLocaleString()}원)이 정해 둔 일 한도에 닿았어요.`);

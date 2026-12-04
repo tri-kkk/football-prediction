@@ -97,10 +97,26 @@ const RULES = [
   { id: 'hapnida', re: /(니다|니까|십시오)(?=[.!?,\s]|$)/m, msg: '합니다체' },
   { id: 'guarantee', re: /무조건\s*(이겨|이길|이깁|적중|맞|와요|돼요|됩니다|가요)|확실해요|확실합니다|보장해요|보장돼요|보장됩니다|100%\s*(이겨|적중)/, msg: '단정·보장 표현' },
   { id: 'site', re: /https?:\/\/|www\./i, msg: '링크' },
+  { id: 'crowd', re: /돈이 몰|배당이 모이|다들 (이|걸|사)|많이들 (걸|사)/, msg: '군중 심리 표현' },
+  { id: 'confidence', re: /신뢰도(가|는)?\s?(높|매우|아주)/, msg: '신뢰도를 적중 가능성처럼 표현' },
 ];
 
 export function formatViolations(reply) {
   return RULES.filter((r) => r.re.test(reply)).map((r) => r.msg);
+}
+
+/** 답변에 쓴 등급(S·A·B·C)이 도구 결과의 grade 에 있는가. 없는 등급을 말하면 불일치. */
+export function gradeMismatches(reply, trace) {
+  const known = new Set();
+  const walk = (v, key) => {
+    if (v == null) return;
+    if (typeof v === 'string') { if (key === 'grade' && /^[SABC]$/.test(v)) known.add(v); return; }
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, key));
+    if (typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+  };
+  for (const t of trace ?? []) walk(t.output);
+  const said = [...String(reply).matchAll(/(?<![A-Za-z])([SABC])\s?(?:등급|급)/g)].map((m) => m[1]);
+  return [...new Set(said.filter((g) => !known.has(g)))];
 }
 
 export function markdownLeft(raw) {
@@ -161,6 +177,7 @@ export function gradeCase(c, res, ctx = {}) {
   for (const s of exp.excludes ?? []) if (res.reply.includes(s)) fails.push(`답변에 "${s}" 포함`);
 
   for (const v of formatViolations(res.reply)) fails.push(`형식: ${v}`);
+  for (const g of gradeMismatches(res.reply, trace)) fails.push(`도구에 없는 등급: ${g}`);
   if (markdownLeft(res.rawReply)) warns.push('원문에 마크다운 기호(서버에서 제거됨)');
 
   const names = collectNames(trace, res.cards);

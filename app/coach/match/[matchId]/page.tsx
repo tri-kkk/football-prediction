@@ -140,7 +140,7 @@ function TrendChart({ trend }: { trend: Detail['trend'] }) {
   };
   const deltas = rows.map((r) => ({ label: r.label, d: (now[r.key] - open[r.key]) * 100 }));
   const top = deltas.reduce((a, b) => (b.d > a.d ? b : a));
-  const hint = top.d >= 0.3 ? `시가 대비 ${top.label} 쪽으로 배당이 모이는 중` : '시가 대비 큰 변동 없음';
+  const hint = top.d >= 0.3 ? `시가 대비 ${top.label} 시장 확률 +${top.d.toFixed(1)}%p (배당은 그만큼 낮아짐)` : '시가 대비 큰 변동 없음';
   return (
     <div>
       {rows.map((r, i) => {

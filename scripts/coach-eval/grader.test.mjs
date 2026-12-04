@@ -1,7 +1,7 @@
 // node --test scripts/coach-eval/grader.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractNumbers, verifyNumbers, collectCandidates, stripNames, formatViolations, gradeCase } from './grader.mjs';
+import { extractNumbers, verifyNumbers, collectCandidates, stripNames, formatViolations, gradeCase, gradeMismatches } from './grader.mjs';
 
 test('숫자 추출: 퍼센트·만원·천원·쉼표·날짜 제외', () => {
   const n = extractNumbers('12/5(토) 04:30 바이에른 68.3%, 시장 86.4% (차이 -18.1p). 3만원, 2만 5천원, 15,000원, 5천원, 1336');
@@ -54,4 +54,17 @@ test('케이스 채점: 기록 초안', () => {
   assert.equal(ok.pass, true, ok.fails.join());
   const bad = gradeCase({ expect: { draft: { pick: 'AWAY' }, forbidTools: ['find_matches'] } }, res, {});
   assert.equal(bad.fails.length, 2);
+});
+
+test('등급 일치: 도구에 없는 등급을 말하면 검출', () => {
+  const trace = [{ name: 'find_matches', input: {}, output: { top: [{ signal: { grade: 'S' } }], others: [{ grade: 'A' }] } }];
+  assert.deepEqual(gradeMismatches('바이에른은 S등급, 툴루즈는 A 등급이에요.', trace), []);
+  assert.deepEqual(gradeMismatches('바이에른은 B등급이에요.', trace), ['B']);
+  assert.deepEqual(gradeMismatches('MLS 경기예요.', trace), []);
+});
+
+test('군중·신뢰도 표현 금지', () => {
+  assert.ok(formatViolations('바이에른 쪽으로 배당이 모이는 중이에요.').includes('군중 심리 표현'));
+  assert.ok(formatViolations('신뢰도가 높아요.').includes('신뢰도를 적중 가능성처럼 표현'));
+  assert.deepEqual(formatViolations('비슷한 형세 697경기에서 51.1%예요.'), []);
 });

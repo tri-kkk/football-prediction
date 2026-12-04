@@ -100,13 +100,21 @@ class _Detail extends ConsumerWidget {
                   const SizedBox(height: 6),
                   Text(s.recommendationText, style: const TextStyle(color: AppColors.textSub, height: 1.45)),
                 ],
+                // 추천은 "유력"(이길 쪽). 시장이 더 확신하면 배당이 낮다는 사실을 함께 보여 준다(가치 추천 아님).
+                if (s != null && !s.isWatch && m.market != null &&
+                    m.market!.of(s.recommendation!) - m.model.of(s.recommendation!) >= 0.05) ...[
+                  const SizedBox(height: 6),
+                  Text('시장도 이 쪽을 유력하게 봐요 · 그만큼 배당은 낮아요', style: muted),
+                ],
                 if (s != null) ...[
                   const SizedBox(height: 8),
                   Text(
                     [
                       if (s.formType.isNotEmpty) s.formType,
-                      if (s.histRate != null) '유사 패턴 적중 ${pct(s.histRate)}',
-                      if (s.totalMatches != null) '표본 ${s.totalMatches}경기',
+                      if (s.histRate != null && s.totalMatches != null)
+                        '비슷한 형세 ${s.totalMatches}경기에서 ${pct(s.histRate)}'
+                      else if (s.histRate != null)
+                        '비슷한 형세에서 ${pct(s.histRate)}',
                     ].join(' · '),
                     style: muted,
                   ),
@@ -121,6 +129,7 @@ class _Detail extends ConsumerWidget {
               children: [
                 ProbBar(m.model),
                 const SizedBox(height: 12),
+                const _OutcomeHeader(),
                 for (final p in Pick.values) _OutcomeRow(match: m, pick: p),
               ],
             ),
@@ -153,6 +162,28 @@ class _Detail extends ConsumerWidget {
   }
 }
 
+/// 모델 vs 시장 표의 열 이름. 이견 = 모델 − 시장(마진 제거 확률).
+class _OutcomeHeader extends StatelessWidget {
+  const _OutcomeHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    const st = TextStyle(color: AppColors.textMuted, fontSize: 12);
+    return const Padding(
+      padding: EdgeInsets.only(bottom: 2),
+      child: Row(
+        children: [
+          SizedBox(width: 56),
+          Expanded(child: Text('모델', style: st)),
+          Expanded(child: Text('시장', style: st)),
+          SizedBox(width: 64, child: Text('모델−시장', textAlign: TextAlign.right, style: st)),
+          SizedBox(width: 48, child: Text('배당', textAlign: TextAlign.right, style: st)),
+        ],
+      ),
+    );
+  }
+}
+
 class _OutcomeRow extends StatelessWidget {
   const _OutcomeRow({required this.match, required this.pick});
 
@@ -171,16 +202,15 @@ class _OutcomeRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(width: 56, child: Text(pick.label)),
-          Expanded(child: Text('모델 ${pct(model)}', style: digits)),
-          Expanded(child: Text('시장 ${pct(market)}', style: digits.copyWith(color: AppColors.textMuted))),
+          Expanded(child: Text(pct(model), style: digits)),
+          Expanded(child: Text(pct(market), style: digits.copyWith(color: AppColors.textMuted))),
           SizedBox(
             width: 64,
             child: Text(
-              gapPp == null ? '-' : '${gapPp > 0 ? '+' : ''}${gapPp.toStringAsFixed(1)}p',
+              gapPp == null ? '-' : '${gapPp > 0 ? '+' : ''}${gapPp.toStringAsFixed(1)}%p',
               textAlign: TextAlign.right,
-              style: digits.copyWith(
-                color: gapPp == null || gapPp.abs() < 3 ? AppColors.textMuted : (gapPp > 0 ? AppColors.win : AppColors.loss),
-              ),
+              // 이견은 좋다/나쁘다가 아니라 차이일 뿐이라 중립색으로만 쓴다.
+              style: digits.copyWith(color: AppColors.textSub),
             ),
           ),
           SizedBox(width: 48, child: Text(odds(match.odds.of(pick)), textAlign: TextAlign.right, style: digits)),

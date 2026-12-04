@@ -115,7 +115,7 @@ export function Ring({ score, grade }: { score: number; grade: string }) {
         <circle cx={33} cy={33} r={27} fill="none" stroke={color} strokeWidth={6} strokeLinecap="round" strokeDasharray={`${dash} ${c}`} className={hot ? 'tc-grade-hot' : undefined} style={hot ? { color } : undefined} />
       </svg>
       <div className={hot ? 'tc-grade-pop' : undefined} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 66, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 25, fontWeight: 800, color, textShadow: hot ? `0 0 12px ${color}66` : undefined }}>{grade}</div>
-      <div style={{ fontSize: 10, color: '#898781', fontWeight: 700, marginTop: 6 }}>신뢰도 <b style={{ color: '#c3c2b7' }}>{Math.round(score)}%</b></div>
+      <div style={{ fontSize: 10, color: '#898781', fontWeight: 700, marginTop: 6 }}>시그널 점수 <b style={{ color: '#c3c2b7' }}>{Math.round(score)}</b></div>
     </div>
   );
 }
@@ -373,7 +373,7 @@ export function BetSheet({ m, onClose, onSaved }: { m: MatchSignal; onClose: () 
         <input value={Number(st).toLocaleString()} onChange={(e) => setStake(e.target.value)} inputMode="numeric" style={{ width: '100%', background: '#232320', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, padding: '13px 14px', color: '#fff', fontSize: 16, fontWeight: 700 }} />
         <div style={{ display: 'flex', gap: 7, marginTop: 9, marginBottom: 16 }}>{chip(unit, `1단위 ${unit.toLocaleString()}`)}{chip(unit * 2, `2단위 ${(unit * 2).toLocaleString()}`)}{chip(unit * 3, `3단위 ${(unit * 3).toLocaleString()}`)}</div>
         <div style={{ display: 'flex', justifyContent: 'space-between', background: '#232320', borderRadius: 12, padding: '13px 14px', marginBottom: 16 }}>
-          <div><div style={{ fontSize: 11, color: '#898781' }}>예상 순수익</div><div style={{ fontSize: 17, fontWeight: 800, color: '#3ecb3e', marginTop: 4 }}>{profit >= 0 ? '+' : ''}{profit.toLocaleString()}</div></div>
+          <div><div style={{ fontSize: 11, color: '#898781' }}>적중 시 순수익</div><div style={{ fontSize: 17, fontWeight: 800, color: '#e6e5df', marginTop: 4 }}>{profit >= 0 ? '+' : ''}{profit.toLocaleString()}</div></div>
           <div style={{ textAlign: 'right' }}><div style={{ fontSize: 11, color: '#898781' }}>적중 시 총 회수</div><div style={{ fontSize: 17, fontWeight: 800, marginTop: 4 }}>{total.toLocaleString()}</div></div>
         </div>
         <div style={{ fontSize: 11, color: '#c3c2b7', lineHeight: 1.55, background: 'rgba(57,135,229,.08)', border: '1px solid rgba(57,135,229,.25)', borderRadius: 10, padding: 11, marginBottom: 16 }}>
