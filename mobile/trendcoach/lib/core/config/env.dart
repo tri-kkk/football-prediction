@@ -14,7 +14,7 @@ abstract final class Env {
   /// 설정 화면에서 붙여넣어도 된다(그 값이 우선).
   static const devToken = String.fromEnvironment('DEV_TOKEN');
 
-  /// true면 채팅이 서버 대신 앱 안의 미리보기 응답기를 쓴다.
-  /// /api/coach/chat 배포 후 false로 바꾼다.
-  static const fakeChat = bool.fromEnvironment('FAKE_CHAT', defaultValue: true);
+  /// true면 채팅이 서버(/api/coach/chat) 대신 앱 안의 미리보기 응답기를 쓴다.
+  /// 서버 없이 화면만 볼 때 --dart-define=FAKE_CHAT=true.
+  static const fakeChat = bool.fromEnvironment('FAKE_CHAT');
 }

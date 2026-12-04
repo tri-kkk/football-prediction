@@ -82,6 +82,8 @@ let _meInflight: Promise<MeRes> | null = null;
 const ME_TTL = 60_000;
 export function clearMeCache() { _meCache = null; }
 
+export interface CoachProfile { unitStake: number; bankroll: number | null; dailyLossLimit: number | null; saved: boolean }
+
 export const coachApi = {
   me: (force = false): Promise<MeRes> => {
     const now = Date.now();
@@ -106,6 +108,10 @@ export const coachApi = {
     return p;
   },
   dashboard: () => req(`/api/coach/dashboard`),
+  // 뱅크롤 서버 저장(coach_profiles) — AI 코치가 단위 베팅·경고에 씀
+  profile: () => req<{ profile: CoachProfile }>(`/api/coach/profile`),
+  saveProfile: (p: Partial<Pick<CoachProfile, 'unitStake' | 'bankroll' | 'dailyLossLimit'>>) =>
+    req<{ profile: CoachProfile }>(`/api/coach/profile`, { method: 'PUT', body: JSON.stringify(p) }),
   report: () => req(`/api/coach/report`),
   bets: (status?: 'open' | 'settled') => req(`/api/coach/bets${status ? `?status=${status}` : ''}`),
   createBet: (b: { matchId: string; pick: string; stake: number; betOdds: number }) =>

@@ -94,6 +94,19 @@ export default function SettingsPage() {
     if (status !== 'authenticated') { setMember(false); setMe(null); return; }
     coachApi.dashboard().then(() => setMember(true)).catch((e) => setMember(e instanceof MembershipError ? false : null));
     coachApi.me().then(setMe).catch(() => setMe(null));
+    // 뱅크롤: 서버(coach_profiles)가 기준. 서버에 아직 없으면 이 브라우저 값을 한 번 올린다.
+    coachApi.profile().then(({ profile }) => {
+      if (profile.saved) {
+        const b = profile.bankroll ? String(profile.bankroll) : localStorage.getItem('coach_bankroll') || '500000';
+        const u = String(profile.unitStake);
+        localStorage.setItem('coach_bankroll', b); localStorage.setItem('coach_unit', u);
+        setBankroll(b); setUnit(u); setSavedBank(b); setSavedUnit(u);
+      } else {
+        const b = parseInt(localStorage.getItem('coach_bankroll') || '0', 10);
+        const u = parseInt(localStorage.getItem('coach_unit') || '0', 10);
+        if (u > 0) coachApi.saveProfile({ unitStake: u, bankroll: b > 0 ? b : null }).catch(() => {});
+      }
+    }).catch(() => { /* 비로그인·오류 시 브라우저 값 유지 */ });
   }, [status]);
 
   const norm = (v: string) => (v || '').replace(/[^0-9]/g, '');
@@ -102,7 +115,11 @@ export default function SettingsPage() {
     const b = norm(bankroll) || '0', u = norm(unit) || '0';
     localStorage.setItem('coach_bankroll', b); localStorage.setItem('coach_unit', u);
     setBankroll(b); setUnit(u); setSavedBank(b); setSavedUnit(u);
-    showToast('뱅크롤이 저장됐어요');
+    if (status !== 'authenticated') { showToast('뱅크롤이 저장됐어요'); return; }
+    const bn = parseInt(b, 10), un = parseInt(u, 10);
+    coachApi.saveProfile({ unitStake: un > 0 ? un : 15000, bankroll: bn > 0 ? bn : null })
+      .then(() => showToast('뱅크롤이 저장됐어요'))
+      .catch(() => showToast('이 기기에만 저장됐어요. AI 코치에는 다음에 다시 저장해 주세요', 'err'));
   };
   const toggleSettle = async () => {
     const v = !notifySettle;

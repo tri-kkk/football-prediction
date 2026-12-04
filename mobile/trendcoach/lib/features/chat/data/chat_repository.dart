@@ -10,7 +10,7 @@ abstract interface class ChatRepository {
   Future<ChatReply> send({required List<ChatMessage> history, required String text});
 }
 
-/// POST /api/coach/chat (백엔드 다음 단계에서 구현)
+/// POST /api/coach/chat (app/api/coach/chat/route.ts)
 ///
 /// 요청: { messages: [{ role: 'user'|'assistant', content }] }  ← 마지막이 이번 질문
 /// 응답: { reply, cards: [{ type: 'bet_draft', draft } | { type: 'match', match }],

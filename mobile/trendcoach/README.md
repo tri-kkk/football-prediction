@@ -20,7 +20,7 @@ flutter test
 |---|---|---|
 | `API_BASE_URL` | `https://www.trendsoccer.com` | 로컬 서버면 `http://10.0.2.2:3000`(안드로이드 에뮬레이터) |
 | `DEV_TOKEN` | 없음 | 소셜 로그인 전 임시 로그인. 설정 화면에서 붙여넣어도 됨 |
-| `FAKE_CHAT` | `true` | `/api/coach/chat` 배포 전까지 앱 안 미리보기 응답기 사용 |
+| `FAKE_CHAT` | `false` | `true`면 서버 대신 앱 안 미리보기 응답기 사용(서버 없이 화면 확인용) |
 
 ## 구조
 
@@ -46,7 +46,7 @@ lib/
 기능마다 `domain`(모델) → `data`(API 저장소 + Provider) → `presentation`(화면) 순서로 의존한다.
 숫자(확률·배당·ROI)는 전부 서버 값을 그대로 보여 주고 앱에서 다시 계산하지 않는다.
 
-## 채팅 API 계약 (백엔드 다음 단계)
+## 채팅 API 계약 (`app/api/coach/chat/route.ts`)
 
 `POST /api/coach/chat` — Bearer JWT 필수
 
@@ -62,8 +62,9 @@ lib/
       "league": "PL", "kickoff": "…", "pick": "AWAY", "betOdds": 2.1, "stake": 30000 } },
     { "type": "match", "match": { /* /api/coach/matches 항목과 같은 MatchSignal */ } }
   ],
-  "usage": { "remaining": 17 }   // 요금제별 일 한도 남은 횟수
+  "usage": { "remaining": 17, "limit": 50, "plan": "member" }   // 요금제별 일 한도
 }
+// 한도 초과: 429 { error, code: "CHAT_LIMIT", usage: { remaining: 0 } } → 실패 말풍선에 error 표시
 ```
 
 - 확인 카드의 저장은 채팅 API가 아니라 기존 `POST /api/coach/bets` 로 한다(서버가 시그널 스냅샷 첨부).
@@ -76,7 +77,7 @@ lib/
 
 ## 다음 단계
 
-1. 백엔드: `/api/coach/chat`, 코치 도구, `coach_profiles`(뱅크롤 서버 저장)
+1. ~~백엔드: `/api/coach/chat`, 코치 도구, `coach_profiles`~~ 완료 (설정 화면 뱅크롤 → `/api/coach/profile`)
 2. 소셜 로그인: `AuthController` 에 Google·Naver·Apple → `/api/v1/mobile/auth/*`
 3. 푸시: FCM·APNs + `/api/v1/mobile/devices`
 4. 결제: Google Play / iOS 인앱 구독

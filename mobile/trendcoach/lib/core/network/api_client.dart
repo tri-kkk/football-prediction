@@ -18,6 +18,9 @@ class ApiClient {
   Future<Map<String, dynamic>> post(String path, Object? body) =>
       _send(() => _dio.post<dynamic>(path, data: body));
 
+  Future<Map<String, dynamic>> put(String path, Object? body) =>
+      _send(() => _dio.put<dynamic>(path, data: body));
+
   Future<Map<String, dynamic>> _send(Future<Response<dynamic>> Function() call) async {
     try {
       final res = await call();

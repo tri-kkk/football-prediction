@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/config/env.dart';
+import '../../profile/presentation/bankroll_form.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -66,12 +67,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           const _Header('뱅크롤'),
-          const ListTile(
-            contentPadding: EdgeInsets.zero,
-            enabled: false,
-            title: Text('단위 베팅 · 손실 한도'),
-            subtitle: Text('서버 저장(coach_profiles) 단계에서 열려요.'),
-          ),
+          const BankrollForm(),
           const _Header('연결 정보'),
           _Row('API 서버', Env.apiBaseUrl),
           _Row('채팅', Env.fakeChat ? '미리보기 응답기' : '서버 (/api/coach/chat)'),
