@@ -14,6 +14,7 @@ test('숫자 추출: 퍼센트·만원·천원·쉼표·날짜 제외', () => {
   assert.equal(pick('15,000').value, 15000);
   assert.equal(pick('5천원').value, 5000);
   assert.ok(!n.some((x) => x.value === 1336 || x.value === 12 || x.value === 30));
+  assert.equal(extractNumbers('오늘 오후 6시 30분 경기, 새벽 4시 반').length, 0);
 });
 
 test('숫자 대조: 반올림 허용, 출처 없는 숫자 검출', () => {

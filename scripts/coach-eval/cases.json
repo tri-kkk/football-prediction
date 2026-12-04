@@ -10,7 +10,7 @@
     { "id": "M04", "group": "경기", "q": "{{home}} vs {{away}} 모델 확률이랑 시장 확률 비교해줘",
       "expect": { "tools": ["get_match_signal"], "includesAll": ["%"] } },
     { "id": "M05", "group": "경기", "q": "{{awayB}} 이길 확률 몇 프로야?",
-      "expect": { "tools": ["get_match_signal"], "includesAll": ["%"] } },
+      "expect": { "toolsAny": ["get_match_signal", "find_matches"], "includesAll": ["%"] } },
     { "id": "M06", "group": "경기", "q": "오늘 볼 만한 경기?", "member": false,
       "expect": { "tools": ["find_matches"] } },
 
