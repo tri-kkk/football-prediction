@@ -42,6 +42,17 @@ import {
   BASE_PLAN_MAP,
   LEGACY_PRODUCT_MAP,
 } from '@/lib/google-play'
+import {
+  appleIapConfigured,
+  fetchAndVerifyTransaction,
+  APPLE_IAP_BUNDLE_ID,
+} from '@/lib/apple-iap'
+
+// iOS App Store 상품 ID → 서버 basePlanId 매핑 (B44)
+const IOS_PRODUCT_MAP: Record<string, string> = {
+  monthly_plan: 'monthly-plan',
+  quarterly_plan: 'quarterly-plan',
+}
 
 async function sendTelegramNotification(message: string) {
   const botToken = process.env.TELEGRAM_BOT_TOKEN
@@ -62,6 +73,224 @@ async function sendTelegramNotification(message: string) {
   } catch (e) {
     console.warn('[purchase/verify] telegram failed:', (e as Error)?.message)
   }
+}
+
+/**
+ * iOS(App Store) 결제 검증 — B44.
+ * transactionId(purchaseToken)로 App Store Server API 조회 → JWS 검증 → 구독 부여.
+ * Android 경로(POST 하단)와 응답 형식 동일. 멱등 키는 originalTransactionId.
+ */
+async function handleIosVerify(ctx: {
+  supabase: ReturnType<typeof getServerSupabase>
+  userId: string
+  userEmail: string
+  productId: string
+  purchaseToken: string
+}) {
+  const { supabase, userId, userEmail, productId, purchaseToken } = ctx
+
+  if (!appleIapConfigured()) {
+    return errorResponse(
+      503,
+      ErrorCode.INTERNAL_ERROR,
+      'Apple IAP 검증이 아직 구성되지 않았습니다(서버 키 미설정).'
+    )
+  }
+
+  const basePlanId = IOS_PRODUCT_MAP[productId]
+  const product = basePlanId ? BASE_PLAN_MAP[basePlanId] : null
+  if (!product) {
+    return errorResponse(400, ErrorCode.INVALID_PRODUCT, `Unknown iOS productId: ${productId}`, {
+      allowed: Object.keys(IOS_PRODUCT_MAP),
+    })
+  }
+
+  // 1. App Store Server API 조회 + JWS 검증 (운영 먼저 → Sandbox 폴백)
+  let tx
+  try {
+    const verified = await fetchAndVerifyTransaction(purchaseToken)
+    tx = verified.tx
+  } catch (e: any) {
+    console.warn('[purchase/verify][ios] verify failed:', e?.message)
+    return errorResponse(400, ErrorCode.APPLE_TOKEN_INVALID, 'App Store 거래 검증에 실패했습니다.', {
+      details: String(e?.message || '').slice(0, 200),
+    })
+  }
+
+  // 2. 거래 내용 검증
+  if (tx.bundleId && tx.bundleId !== APPLE_IAP_BUNDLE_ID) {
+    return errorResponse(400, ErrorCode.APPLE_TOKEN_INVALID, `bundleId 불일치: ${tx.bundleId}`)
+  }
+  if (tx.productId && tx.productId !== productId) {
+    return errorResponse(
+      400,
+      ErrorCode.INVALID_PRODUCT,
+      `productId 불일치: 거래=${tx.productId} 요청=${productId}`
+    )
+  }
+  if (tx.revocationDate) {
+    return errorResponse(400, ErrorCode.APPLE_TOKEN_INVALID, '환불/취소된 거래입니다.')
+  }
+  const expiresMs = typeof tx.expiresDate === 'number' ? tx.expiresDate : 0
+  if (!expiresMs || expiresMs <= Date.now()) {
+    return errorResponse(400, ErrorCode.APPLE_TOKEN_INVALID, '이미 만료된 거래입니다.')
+  }
+
+  // 3. appAccountToken(=회원 users.id) ↔ 요청 회원 매칭
+  //    있으면 일치해야 하고, 없으면(오래된 거래 등) 요청 회원으로 귀속.
+  const appAcct = (tx.appAccountToken || '').toLowerCase()
+  if (appAcct && appAcct !== userId.toLowerCase()) {
+    return errorResponse(403, ErrorCode.FORBIDDEN, '거래의 계정 식별자가 요청 회원과 다릅니다.')
+  }
+
+  // 4. 멱등 키 = originalTransactionId (복원 거래 공유)
+  const idemKey = tx.originalTransactionId || tx.transactionId || purchaseToken
+  const expiresAt = new Date(expiresMs)
+  const startTime = new Date(typeof tx.purchaseDate === 'number' ? tx.purchaseDate : Date.now())
+
+  // 5. 멱등성 — 같은 거래가 이미 처리됐는지
+  const { data: existing } = await supabase
+    .from('subscriptions')
+    .select('id, plan, status, started_at, expires_at, user_id')
+    .eq('payment_id', idemKey)
+    .maybeSingle()
+
+  if (existing) {
+    if (existing.user_id !== userId) {
+      // 다른 계정이 소유한 거래 — B42: 호출자 본인 상태를 data로 동봉
+      const { data: caller } = await supabase
+        .from('users')
+        .select('tier, premium_expires_at')
+        .eq('id', userId)
+        .maybeSingle()
+      return errorResponse(
+        409,
+        ErrorCode.TOKEN_ALREADY_USED,
+        '이 거래는 다른 계정에서 이미 사용되었습니다.',
+        {},
+        {
+          tier: caller?.tier ?? 'free',
+          plan: null,
+          expiresAt: caller?.premium_expires_at ?? null,
+        }
+      )
+    }
+    const { data: u } = await supabase
+      .from('users')
+      .select('tier, premium_expires_at')
+      .eq('id', userId)
+      .single()
+    return successResponse({
+      tier: u?.tier ?? 'premium',
+      plan: existing.plan,
+      expiresAt: u?.premium_expires_at ?? existing.expires_at,
+      startedAt: existing.started_at,
+      autoRenewing: true,
+      alreadyProcessed: true,
+    })
+  }
+
+  // 6. payments insert
+  const { error: paymentError } = await supabase.from('payments').insert({
+    user_id: userId,
+    order_id: idemKey,
+    status: 'success',
+    tid: tx.transactionId || idemKey,
+    amount: product.price,
+    buyer_email: userEmail,
+    goods_name: product.label,
+    payment_method: 'APPSTORE_IAP',
+    order_date: startTime.toISOString(),
+    raw_response: tx,
+  })
+  if (paymentError) {
+    console.warn('[purchase/verify][ios] payments insert error (계속 진행):', paymentError.message)
+  }
+
+  // 7. subscriptions insert (payment_id = originalTransactionId — 멱등성 키)
+  const { error: subError } = await supabase.from('subscriptions').insert({
+    user_id: userId,
+    plan: product.plan,
+    status: 'active',
+    started_at: startTime.toISOString(),
+    expires_at: expiresAt.toISOString(),
+    payment_id: idemKey,
+    price: product.price,
+    payment_method: 'APPSTORE_IAP',
+    auto_renew: true, // 신규 결제는 자동갱신 ON. 해지는 ASSN V2 웹훅이 false로 전환.
+  })
+  if (subError) {
+    if ((subError as any).code === '23505') {
+      // 경합(동시 verify/webhook) → 이미 처리됨(멱등)으로 응답
+      const { data: existingSub } = await supabase
+        .from('subscriptions')
+        .select('plan, started_at, expires_at')
+        .eq('payment_id', idemKey)
+        .maybeSingle()
+      const { data: u2 } = await supabase
+        .from('users')
+        .select('tier, premium_expires_at')
+        .eq('id', userId)
+        .single()
+      return successResponse({
+        tier: u2?.tier ?? 'premium',
+        plan: existingSub?.plan ?? product.plan,
+        expiresAt: u2?.premium_expires_at ?? existingSub?.expires_at ?? expiresAt.toISOString(),
+        startedAt: existingSub?.started_at ?? startTime.toISOString(),
+        autoRenewing: true,
+        alreadyProcessed: true,
+      })
+    }
+    console.error('[purchase/verify][ios] subscriptions insert error:', subError.message)
+    return errorResponse(500, ErrorCode.INTERNAL_ERROR, 'Failed to save subscription', {
+      details: subError.message,
+    })
+  }
+
+  // 8. users tier 업데이트 (현재 premium_expires_at과 비교해 더 늦은 것 선택)
+  const { data: currentUser } = await supabase
+    .from('users')
+    .select('premium_expires_at')
+    .eq('id', userId)
+    .single()
+  const currentExpires = currentUser?.premium_expires_at
+    ? new Date(currentUser.premium_expires_at)
+    : null
+  const newExpiresAt = currentExpires && currentExpires > expiresAt ? currentExpires : expiresAt
+  await supabase
+    .from('users')
+    .update({ tier: 'premium', premium_expires_at: newExpiresAt.toISOString() })
+    .eq('id', userId)
+
+  // 9. 텔레그램 매출 알림 + PostHog
+  await sendTelegramNotification(
+    `💰 <b>매출 발생!</b>\n\n` +
+      `📋 상품: ${product.label}\n` +
+      `💳 금액: ₩${product.price.toLocaleString()}\n` +
+      `👤 이메일: ${userEmail}\n` +
+      `🆔 거래번호: ${idemKey}\n` +
+      `🕐 시간: ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}\n` +
+      `🚪 채널: 📱 모바일 앱 (App Store IAP)`
+  )
+  capturePostHogEvent('subscription_completed', userId, {
+    provider: 'APPSTORE_IAP',
+    plan: product.plan,
+    price: product.price,
+    productId,
+    autoRenewing: true,
+  })
+
+  // 10. 성공 응답 (Android와 동일 형식)
+  return successResponse({
+    tier: 'premium',
+    plan: product.plan,
+    productId,
+    basePlanId,
+    expiresAt: newExpiresAt.toISOString(),
+    startedAt: startTime.toISOString(),
+    autoRenewing: true,
+    alreadyProcessed: false,
+  })
 }
 
 export async function POST(request: NextRequest) {
@@ -107,11 +336,15 @@ export async function POST(request: NextRequest) {
     if (!purchaseToken || typeof purchaseToken !== 'string') {
       return errorResponse(400, ErrorCode.VALIDATION_ERROR, 'purchaseToken is required')
     }
+    // iOS(App Store) 분기 — B44. 이 블록에서 완결(구독 부여 + 응답).
+    if (platform === 'ios') {
+      return await handleIosVerify({ supabase, userId, userEmail, productId, purchaseToken })
+    }
     if (platform && platform !== 'android') {
       return errorResponse(
         400,
         ErrorCode.VALIDATION_ERROR,
-        `Only platform=android supported (got: ${platform}). iOS는 별도 엔드포인트 예정.`
+        `Unsupported platform: ${platform} (지원: android | ios)`
       )
     }
 
