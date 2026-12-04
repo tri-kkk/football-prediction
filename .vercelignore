@@ -4,3 +4,6 @@ out/
 remotion/
 shorts_sample*.mp4
 trendsoccer-*.zip
+
+# Flutter 앱(TrendCoach) — 웹 배포와 무관
+mobile/

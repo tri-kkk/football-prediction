@@ -1,0 +1,30 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/auth/auth_controller.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/util/json.dart';
+import '../domain/match_signal.dart';
+
+class MatchesRepository {
+  MatchesRepository(this._api);
+
+  final ApiClient _api;
+
+  /// GET /api/coach/matches?league=… (비로그인·비회원은 리그별 1경기만 공개)
+  Future<MatchesResult> fetch({String league = 'ALL'}) async {
+    final j = await _api.get('/api/coach/matches', query: {'league': league});
+    return MatchesResult(
+      member: j['member'] == true,
+      matches: asMapList(j['matches']).map(MatchSignal.fromJson).toList(),
+    );
+  }
+}
+
+final matchesRepositoryProvider = Provider<MatchesRepository>(
+  (ref) => MatchesRepository(ref.watch(apiClientProvider)),
+);
+
+final matchesProvider = FutureProvider.autoDispose.family<MatchesResult, String>((ref, league) async {
+  await ref.watch(authProvider.future); // 토큰 로딩 후 호출, 토큰 바뀌면 다시 불러옴
+  return ref.watch(matchesRepositoryProvider).fetch(league: league);
+});
