@@ -92,7 +92,12 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
 const kstFmt = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false,
 });
-export const kstLabel = (iso: string) => kstFmt.format(new Date(iso));
+/** '12/5(토) 04:30' */
+export const kstLabel = (iso: string) => {
+  const p = Object.fromEntries(kstFmt.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  const hour = p.hour === '24' ? '00' : p.hour;
+  return `${p.month}/${p.day}(${p.weekday}) ${hour}:${p.minute}`;
+};
 const pct = (v: number | null | undefined) => (v == null ? null : Math.round(v * 1000) / 10);
 const leagueName = (code: string) => LEAGUES[code]?.name ?? code;
 const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
@@ -150,6 +155,7 @@ export function createToolRunner(ctx: ToolContext) {
   const cards: ChatCard[] = [];
   const cardMatchIds = new Set<string>();
   let drafts = 0;
+  let lastListed: MatchSignal[] = []; // 팀 지정 없이 find_matches 로 본 목록(카드 보충용)
 
   const rows = memo<StatRow[]>(() => loadStatRows(ctx.userId));
   const profile = memo<CoachProfile>(() => getCoachProfile(ctx.userId));
@@ -198,6 +204,7 @@ export function createToolRunner(ctx: ToolContext) {
       // 팀 지정 없으면 시그널 점수 높은 순(관망·잠금은 뒤로)
       const rank = (m: MatchSignal) => (m.signal && m.signal.recommendation !== 'WATCH' ? m.signal.score : -1);
       const sorted = [...upcoming].sort((a, b) => rank(b) - rank(a));
+      lastListed = sorted;
       return {
         member: ctx.member,
         total: upcoming.length,
@@ -305,5 +312,15 @@ export function createToolRunner(ctx: ToolContext) {
     }
   }
 
-  return { run, cards };
+  /** 목록을 보여 줬는데 경기 카드가 하나도 없으면 추천라인 있는 상위 경기를 카드로 붙인다(프롬프트 규칙의 안전망). */
+  function fillMatchCards() {
+    if (cards.length) return;
+    for (const m of lastListed) {
+      if (cards.length >= MAX_MATCH_CARDS) break;
+      if (m.locked || !m.signal || m.signal.recommendation === 'WATCH') continue;
+      cards.push({ type: 'match', match: m });
+    }
+  }
+
+  return { run, cards, fillMatchCards };
 }

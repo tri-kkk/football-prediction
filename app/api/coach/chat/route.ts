@@ -115,6 +115,7 @@ export async function POST(req: NextRequest) {
   await addTokens(user.userId, inTok, outTok);
 
   reply = plainText(reply);
+  tools.fillMatchCards();
   if (!reply) {
     reply = tools.cards.length
       ? '아래 카드를 확인해 주세요.'
