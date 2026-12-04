@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/util/json.dart';
+import '../domain/match_detail.dart';
 import '../domain/match_signal.dart';
 
 class MatchesRepository {
@@ -18,7 +19,16 @@ class MatchesRepository {
       matches: asMapList(j['matches']).map(MatchSignal.fromJson).toList(),
     );
   }
+
+  /// GET /api/coach/match/[matchId] — 폼·상대 전적·순위·배당 추이 등(멤버십 전용, 아니면 402).
+  Future<MatchDetail> detail(String matchId) async =>
+      MatchDetail.fromJson(await _api.get('/api/coach/match/$matchId'));
 }
+
+final matchDetailProvider = FutureProvider.autoDispose.family<MatchDetail, String>((ref, matchId) async {
+  await ref.watch(authProvider.future);
+  return ref.watch(matchesRepositoryProvider).detail(matchId);
+});
 
 final matchesRepositoryProvider = Provider<MatchesRepository>(
   (ref) => MatchesRepository(ref.watch(apiClientProvider)),

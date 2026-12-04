@@ -19,6 +19,14 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _input = TextEditingController();
+  ChatPrefill? _filled; // 이미 입력창에 채운 질문(같은 질문을 다시 채우지 않게)
+
+  void _applyPrefill(ChatPrefill? p) {
+    if (p == null || identical(p, _filled)) return;
+    _filled = p;
+    _input.text = p.text;
+    _input.selection = TextSelection.collapsed(offset: p.text.length);
+  }
 
   @override
   void dispose() {
@@ -36,6 +44,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final chat = ref.watch(chatControllerProvider);
+    _applyPrefill(chat.prefill);
     final signedIn = ref.watch(authProvider).value != null;
     final messages = chat.messages;
     final fresh = !messages.any((m) => !m.local);
@@ -89,6 +98,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
             ),
+          if (chat.prefill case final p?)
+            _MatchContextBar(
+              prefill: p,
+              remaining: chat.remaining,
+              onBack: () => context.go('/matches/${p.matchId}'),
+              onClose: () {
+                ref.read(chatControllerProvider.notifier).clearPrefill();
+                _input.clear();
+              },
+            ),
           SafeArea(
             top: false,
             child: Padding(
@@ -118,6 +137,50 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 경기 상세에서 넘어온 질문의 맥락: 돌아가기 + 보내면 몇 회가 쓰이는지.
+class _MatchContextBar extends StatelessWidget {
+  const _MatchContextBar({required this.prefill, required this.remaining, required this.onBack, required this.onClose});
+
+  final ChatPrefill prefill;
+  final int? remaining;
+  final VoidCallback onBack;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 4, 0),
+      child: Row(
+        children: [
+          Flexible(
+            flex: 3,
+            child: ActionChip(
+              avatar: const Icon(Icons.arrow_back, size: 16),
+              label: Text('${prefill.label} · 경기로 돌아가기', overflow: TextOverflow.ellipsis),
+              onPressed: onBack,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: Text(
+              remaining == null ? '보내면 1회 사용' : '보내면 1회 사용 · $remaining회 남음',
+              textAlign: TextAlign.right,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          IconButton(
+            tooltip: '닫기',
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: onClose,
           ),
         ],
       ),

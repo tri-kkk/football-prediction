@@ -447,7 +447,7 @@ export default function MatchDetail() {
                   <span style={{ width: 46, textAlign: 'right', fontSize: 12.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: r.c === '#6b6a64' ? '#c3c2b7' : r.c === '#3987e5' ? '#79b0f0' : '#eb8a5f' }}>{r.v.toFixed(1)}%</span>
                 </div>
               ))}
-              <div style={{ fontSize: 10.5, color: '#6b6a64', marginTop: 8 }}>와이즈토토 승무패 구매 비율{d.toto.total ? ` · 총 ${d.toto.total.toLocaleString()}표` : ''}</div>
+              <div style={{ fontSize: 10.5, color: '#6b6a64', marginTop: 8 }}>와이즈토토 승무패 구매 비율 · 구매자 선택이며 적중률·모델과 무관{d.toto.total ? ` · 총 ${d.toto.total.toLocaleString()}표` : ''}</div>
             </Card>
           )}
 
