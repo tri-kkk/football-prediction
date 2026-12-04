@@ -3,13 +3,13 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { createToolRunner, TOOL_DEFS, kstLabel } from './tools';
 import { STATIC_SYSTEM, contextSystem } from './prompt';
-import { pickModel, type InMessage } from './messages';
+import type { InMessage } from './messages';
+import { parseBet, fastBetEligible, resolveMatch, fastBetReply } from './fastBet';
 import { costUsd, emptyUsage, type Usage } from './cost';
 
-const MODELS = {
-  fast: process.env.COACH_MODEL_FAST || 'claude-haiku-4-5-20251001',   // 기록 파싱
-  smart: process.env.COACH_MODEL_SMART || 'claude-sonnet-4-6',          // 추천라인 설명·성적 코칭
-};
+// 모든 LLM 답변은 한 모델(기본 Sonnet). 말로 기록의 흔한 경우는 LLM 없이 빠른 길(fastBet)로 처리한다.
+// (Haiku 라우팅은 2026-12-04 검증에서 합니다체·되묻기 실패가 잦아 중단)
+const MODEL = process.env.COACH_MODEL || process.env.COACH_MODEL_SMART || 'claude-sonnet-4-6';
 const MAX_ROUNDS = 5;      // 도구 호출 왕복 상한
 const MAX_TOKENS = 900;
 
@@ -45,13 +45,20 @@ export async function runCoachChat(opts: {
   remaining: number;
 }): Promise<ChatTurnResult> {
   const tools = createToolRunner({ userId: opts.userId, member: opts.member });
-  const model = pickModel(opts.history[opts.history.length - 1].content, MODELS);
+  const trace: TraceEntry[] = [];
+
+  // ── 빠른 길: "FC 도쿄 승 2.1에 3만원"처럼 확실한 기록 문장은 LLM 없이 확인 카드 ──
+  const fast = await tryFastBet(opts.history[opts.history.length - 1].content, tools, trace);
+  if (fast) {
+    return { reply: fast, rawReply: fast, cards: tools.cards, model: 'fast-path', usage: emptyUsage(), costUsd: 0, llmCalls: 0, trace };
+  }
+
+  const model = MODEL;
   const system: Anthropic.TextBlockParam[] = [
     { type: 'text', text: STATIC_SYSTEM, cache_control: { type: 'ephemeral' } },
     { type: 'text', text: contextSystem({ nowKST: kstLabel(new Date().toISOString()), member: opts.member, remaining: opts.remaining }) },
   ];
   const convo: Anthropic.MessageParam[] = opts.history.map((m) => ({ role: m.role, content: m.content }));
-  const trace: TraceEntry[] = [];
 
   const usage = emptyUsage();
   let llmCalls = 0;
@@ -94,6 +101,31 @@ export async function runCoachChat(opts: {
       : '질문을 이해하지 못했어요. "오늘 볼 만한 경기?"나 "맨유 승 2.1에 3만원"처럼 말해 주세요.';
   }
   return { reply, rawReply: raw, cards: tools.cards, model, usage, costUsd: costUsd(model, usage), llmCalls, trace };
+}
+
+async function tryFastBet(
+  text: string,
+  tools: ReturnType<typeof createToolRunner>,
+  trace: TraceEntry[],
+): Promise<string | null> {
+  const p = parseBet(text);
+  if (!fastBetEligible(text, p)) return null;
+  const hit = resolveMatch(text, await tools.upcoming(), p.pick);
+  if (!hit) return null;
+
+  const input = { match_id: hit.matchId, pick: hit.pick, ...(p.odds != null ? { bet_odds: p.odds } : {}), ...(p.stake != null ? { stake: p.stake } : {}) };
+  const r = await tools.run('draft_bet', input);
+  const out = safeParse(r.content) as any;
+  trace.push({ name: 'draft_bet', input, output: out, isError: r.isError });
+  if (r.isError || !out?.ok) return null; // 저장 불가·범위 밖 등은 LLM 이 설명
+  const card = tools.cards.find((c) => c.type === 'bet_draft');
+  if (!card || card.type !== 'bet_draft') return null;
+  const d = card.draft;
+  return fastBetReply({
+    home: d.home, away: d.away, pick: d.pick, betOdds: d.betOdds, stake: d.stake,
+    oddsFromUser: p.odds != null, stakeFromUnit: p.stake == null, currentOdds: out.draft?.currentOdds ?? null,
+    warnings: Array.isArray(out.warnings) ? out.warnings : [], canSave: !!out.canSave,
+  });
 }
 
 function safeParse(s: string): unknown {

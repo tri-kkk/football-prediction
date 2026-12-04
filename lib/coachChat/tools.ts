@@ -287,6 +287,7 @@ export function createToolRunner(ctx: ToolContext) {
           oddsFrom: input.bet_odds == null ? '현재 배당으로 채움' : '사용자가 말한 값',
           stake,
           stakeFrom: stakeGiven ? '사용자가 말한 값' : `단위 베팅(${p.unitStake}원)으로 채움`,
+          currentOdds: m.odds[pickKey(pick)] ?? null,
         },
         warnings,
         canSave: ctx.member,
@@ -345,5 +346,11 @@ export function createToolRunner(ctx: ToolContext) {
     }
   }
 
-  return { run, cards, fillMatchCards };
+  /** 시작 전 경기(게이팅 전 원본) — 말로 기록 빠른 길의 팀 판정용 */
+  async function upcoming(): Promise<MatchSignal[]> {
+    const t0 = now().getTime();
+    return (await allRaw()).filter((m) => new Date(m.kickoff).getTime() > t0);
+  }
+
+  return { run, cards, fillMatchCards, upcoming };
 }
