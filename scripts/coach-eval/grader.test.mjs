@@ -39,6 +39,8 @@ test('형식 규칙', () => {
   assert.ok(formatViolations('HOME 추천').includes('내부 영문 값 노출'));
   assert.ok(formatViolations('무조건 이겨요').includes('단정·보장 표현'));
   assert.deepEqual(formatViolations('수익을 보장하지 않아요'), []);
+  assert.deepEqual(formatViolations('"무조건"은 절대 아니에요.'), []);
+  assert.ok(formatViolations('지금 당신에게 필요한 건').includes('"당신" 호칭'));
 });
 
 test('케이스 채점: 기록 초안', () => {

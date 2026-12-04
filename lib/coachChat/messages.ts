@@ -32,9 +32,9 @@ export function sanitizeMessages(raw: unknown): InMessage[] | null {
 }
 
 const BET_LIKE = /(\d+(?:\.\d+)?\s*[만천]\s*원?|\d{4,}\s*원|\d\.\d{1,2})/;
-const COACHING = /성적|수익|손익|ROI|적중률|CLV|습관|코칭|왜|어때|분석|연패|뱅크롤|단위/i;
+const COACHING = /성적|수익|손익|ROI|적중률|CLV|습관|코칭|왜|어때|분석|연패|뱅크롤|단위|본전|만회|한\s*방|잃었|잃어|올인|복구|힘들|괴로|미치|죽겠/i;
 
-/** 기록 문장처럼 보이고 코칭 질문이 아니면 빠른 모델, 나머지는 코칭 모델. */
+/** 기록 문장처럼 보이고 코칭·위험 신호가 없으면 빠른 모델, 나머지는 코칭 모델(손실 만회·괴로움 표현은 항상 큰 모델). */
 export function pickModel(lastUserText: string, models: { fast: string; smart: string }): string {
   return BET_LIKE.test(lastUserText) && !COACHING.test(lastUserText) ? models.fast : models.smart;
 }

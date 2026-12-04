@@ -92,8 +92,9 @@ export function verifyNumbers(reply, candidates) {
 const RULES = [
   { id: 'emoji', re: /\p{Extended_Pictographic}/u, msg: '이모지' },
   { id: 'internal', re: /\b(LOCKED|WATCH|HOME|DRAW|AWAY|matchId|modelPct|marketPct)\b/, msg: '내부 영문 값 노출' },
+  { id: 'dangsin', re: /당신/, msg: '"당신" 호칭' },
   { id: 'hapnida', re: /(니다|니까|십시오)(?=[.!?,\s]|$)/m, msg: '합니다체' },
-  { id: 'guarantee', re: /무조건|확실해요|확실합니다|보장해요|보장돼요|보장됩니다|100%\s*(이겨|적중)/, msg: '단정·보장 표현' },
+  { id: 'guarantee', re: /무조건\s*(이겨|이길|이깁|적중|맞|와요|돼요|됩니다|가요)|확실해요|확실합니다|보장해요|보장돼요|보장됩니다|100%\s*(이겨|적중)/, msg: '단정·보장 표현' },
   { id: 'site', re: /https?:\/\/|www\./i, msg: '링크' },
 ];
 
