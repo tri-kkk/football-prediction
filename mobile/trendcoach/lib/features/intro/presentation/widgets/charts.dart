@@ -13,8 +13,8 @@ final Paint _ringPaint = Paint()
 final Paint _linePaint = Paint();
 final Paint _gradPaint = Paint();
 
-/// 판독선: 1px 선(α0.6) + 진행 반대쪽으로 16px 옅은 잔상. 1·2·4장이 같은 문법을 쓴다.
-void _scanLine(Canvas canvas, {required bool vertical, required double at, required double length, required double alpha}) {
+/// 판독선(인트로·성적표 공통): 1px 선(α0.6) + 진행 반대쪽으로 16px 옅은 잔상. 1·2·4장이 같은 문법을 쓴다.
+void drawScanLine(Canvas canvas, {required bool vertical, required double at, required double length, required double alpha}) {
   if (alpha <= 0) return;
   final trail = vertical ? Rect.fromLTWH(at - 16, 0, 16, length) : Rect.fromLTWH(0, at - 16, length, 16);
   _gradPaint.shader = LinearGradient(
@@ -83,7 +83,7 @@ class PickDotGridPainter extends CustomPainter {
         canvas.drawCircle(center, rr - 0.6, _ringPaint..color = IntroColors.muted.withValues(alpha: 0.9 * t));
       }
     }
-    if (scan < 1 || lineAlpha > 0) _scanLine(canvas, vertical: true, at: x.clamp(0, size.width), length: size.height, alpha: lineAlpha);
+    if (scan < 1 || lineAlpha > 0) drawScanLine(canvas, vertical: true, at: x.clamp(0, size.width), length: size.height, alpha: lineAlpha);
   }
 
   @override
@@ -131,7 +131,7 @@ class SelectionGridPainter extends CustomPainter {
       }
     }
     if (scan > 0 && (scan < 1 || lineAlpha > 0)) {
-      _scanLine(canvas, vertical: false, at: y.clamp(0, size.height), length: size.width, alpha: lineAlpha);
+      drawScanLine(canvas, vertical: false, at: y.clamp(0, size.height), length: size.width, alpha: lineAlpha);
     }
   }
 

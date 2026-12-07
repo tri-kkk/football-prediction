@@ -14,12 +14,23 @@ final _json = {
   'revealHours': 72,
   'validation': {
     'period': '2025년 1월 ~ 2026년 12월',
-    'baseline': [12303, 5985], 'picks': [1133, 815], 'strong': [418, 331], 'likely': [715, 484],
+    'baseline': [12303, 5985],
+    'picks': [1133, 815],
+    'strong': [418, 331],
+    'likely': [715, 484],
     'longestStreak': {'strong': 23, 'all': 15},
-    'monthly': [['2025-08', 88, 65], ['2025-09', 74, 53], ['2026-05', 78, 47], ['2026-06', 4, 3]],
+    'monthly': [
+      ['2025-08', 88, 65],
+      ['2025-09', 74, 53],
+      ['2026-05', 78, 47],
+      ['2026-06', 4, 3],
+    ],
     'months': {'qualified': 18, 'above65': 16},
     'weeks': {'qualified': 58, 'above70': 35},
-    'years': {'2025': [420, 303], '2026': [713, 512]},
+    'years': {
+      '2025': [420, 303],
+      '2026': [713, 512],
+    },
     'bands': [
       {'label': '65~72%', 'lo': 0.65, 'n': 715, 'hits': 484},
       {'label': '72~80%', 'lo': 0.72, 'n': 388, 'hits': 307},
@@ -27,8 +38,14 @@ final _json = {
   },
   'live': {
     'since': '2026-12-11T00:00:00Z',
-    'all': {'n': 12, 'hits': 9}, 'strong': {'n': 4, 'hits': 4}, 'likely': {'n': 8, 'hits': 5},
-    'streak': {'current': 3, 'longest': 5}, 'monthly': [['2026-12', 12, 9]], 'avgHoursBefore': 69,
+    'all': {'n': 12, 'hits': 9},
+    'strong': {'n': 4, 'hits': 4},
+    'likely': {'n': 8, 'hits': 5},
+    'streak': {'current': 3, 'longest': 5},
+    'monthly': [
+      ['2026-12', 12, 9],
+    ],
+    'avgHoursBefore': 69,
   },
   'tiers': {
     'strong': {'n': 416, 'hits': 330, 'rate': 0.793, 'liveN': 0, 'liveHits': 0},
@@ -40,8 +57,34 @@ final _json = {
     {'code': 'KL1', 'n': 9, 'hits': 2, 'rate': 0.22, 'group': 'ref_small', 'liveN': 0},
   ],
   'recent': [
-    {'matchId': '1', 'league': 'PD', 'kickoff': '2026-12-06T20:00:00Z', 'home': '레알 마드리드', 'away': '오사수나', 'pick': 'HOME', 'tier': 'strong', 'result': 'HOME', 'hit': true, 'score': '2-0', 'prob': 0.78, 'hoursBefore': 72},
-    {'matchId': '2', 'league': 'PL', 'kickoff': '2026-12-06T15:00:00Z', 'home': '리버풀', 'away': '리즈', 'pick': 'HOME', 'tier': 'likely', 'result': 'DRAW', 'hit': false, 'score': '1-1', 'prob': 0.68, 'hoursBefore': 71},
+    {
+      'matchId': '1',
+      'league': 'PD',
+      'kickoff': '2026-12-06T20:00:00Z',
+      'home': '레알 마드리드',
+      'away': '오사수나',
+      'pick': 'HOME',
+      'tier': 'strong',
+      'result': 'HOME',
+      'hit': true,
+      'score': '2-0',
+      'prob': 0.78,
+      'hoursBefore': 72,
+    },
+    {
+      'matchId': '2',
+      'league': 'PL',
+      'kickoff': '2026-12-06T15:00:00Z',
+      'home': '리버풀',
+      'away': '리즈',
+      'pick': 'HOME',
+      'tier': 'likely',
+      'result': 'DRAW',
+      'hit': false,
+      'score': '1-1',
+      'prob': 0.68,
+      'hoursBefore': 71,
+    },
   ],
 };
 
@@ -69,29 +112,118 @@ void main() {
     expect(TrackRecord.fromJson({}).validation.picks.n, 0, reason: '필드 없어도 터지지 않음');
   });
 
-  testWidgets('성적표: 한 줄 결론·업적·월별·확률 구간·실제 공개 기록·리그', (tester) async {
-    tester.view.physicalSize = const Size(1170, 9000);
+  Widget app(Map<String, dynamic> json, {bool member = false, bool reduce = false, double scale = 1}) => ProviderScope(
+    overrides: [
+      trackRecordProvider.overrideWith((ref) async => TrackRecord.fromJson(json)),
+      recordMemberProvider.overrideWith((ref) async => member),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.dark(),
+      home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: reduce, textScaler: TextScaler.linear(scale)),
+          child: const RecordScreen(),
+        ),
+      ),
+    ),
+  );
+
+  void screen(WidgetTester tester, Size logical) {
+    tester.view.physicalSize = logical * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(ProviderScope(
-      overrides: [trackRecordProvider.overrideWith((ref) async => TrackRecord.fromJson(_json))],
-      child: MaterialApp(theme: AppTheme.dark(), home: const RecordScreen()),
-    ));
+  }
+
+  testWidgets('성적표: 결론·선택의 차이·업적·확률대로·실제 채점·리그, 비회원에겐 하단 가입 바', (tester) async {
+    screen(tester, const Size(390, 3600));
+    await tester.pumpWidget(app(_json));
     await tester.pumpAndSettle();
-    expect(find.text('79.2%'), findsOneWidget);
-    expect(find.text('418경기 중 331경기'), findsOneWidget);
-    expect(find.text('48.6%'), findsOneWidget, reason: '다 찍기 대비');
-    expect(find.text('71.9%'), findsOneWidget);
-    expect(find.text('23경기'), findsOneWidget);
-    expect(find.text('18개월 중 16'), findsOneWidget);
+    expect(find.text('79.2'), findsWidgets, reason: '카운트업 끝나면 최종값');
+    expect(find.text('매우 유력 적중률 · 418경기 중 331경기'), findsOneWidget);
+    expect(find.text('48.6%'), findsOneWidget, reason: '다 찍기');
+    expect(find.text('71.9%'), findsOneWidget, reason: '고른 경기');
+    expect(find.text('+23.3%p'), findsOneWidget);
+    expect(find.textContaining('경기 연속 적중', findRichText: true), findsOneWidget);
     expect(find.text('말한 확률만큼 맞았어요'), findsOneWidget);
-    expect(find.text('실제 공개 기록'), findsOneWidget);
-    expect(find.text('평균 킥오프 69시간 전에 공개했어요.'), findsOneWidget);
-    expect(find.text('킥오프\n71시간 전 공개'), findsOneWidget);
+    expect(find.text('67.7%'), findsOneWidget);
+    expect(find.text('79.1%'), findsOneWidget);
+    // 실제 공개 12경기(<20)는 요약 타일 없이 채점 목록만
+    expect(find.text('지금 연속 적중'), findsNothing);
+    expect(find.text('공개한 픽 그대로 채점해요'), findsOneWidget);
     expect(find.text('유력 · 리버풀 승'), findsOneWidget);
-    expect(find.byIcon(Icons.close), findsOneWidget, reason: '틀린 픽도 보여 준다');
-    expect(find.text('주요 리그'), findsOneWidget);
-    expect(find.text('참고 리그 · 정확도 낮음'), findsOneWidget);
+    expect(find.text('실패'), findsOneWidget, reason: '틀린 픽도 보여 준다');
+    expect(find.text('71시간 전 공개'), findsOneWidget);
+    // 리그: 주요 리그 먼저, 참고 리그는 전체 보기에서
+    expect(find.text('참고 리그 · 정확도 낮음 (매우 유력만 공개)'), findsNothing);
+    await tester.tap(find.textContaining('전체 리그 보기'));
+    await tester.pumpAndSettle();
+    expect(find.text('참고 리그 · 정확도 낮음 (매우 유력만 공개)'), findsOneWidget);
+    expect(find.text('멤버십 보기'), findsOneWidget, reason: '비회원 하단 바');
+    expect(find.textContaining('확실'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('멤버에겐 가입 바 없음 · 실제 공개 20경기 이상이면 요약 타일', (tester) async {
+    screen(tester, const Size(390, 3600));
+    final json = {
+      ..._json,
+      'live': {
+        ...(_json['live'] as Map<String, dynamic>),
+        'all': {'n': 24, 'hits': 18},
+      },
+    };
+    await tester.pumpWidget(app(json, member: true));
+    await tester.pumpAndSettle();
+    expect(find.text('멤버십 보기'), findsNothing);
+    expect(find.text('지금 연속 적중'), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
+  });
+
+  testWidgets('실제 채점이 없으면 그 구역은 숨김(빈 안내 없음)', (tester) async {
+    screen(tester, const Size(390, 3600));
+    final json = {..._json, 'recent': <Object>[], 'live': <String, dynamic>{}};
+    await tester.pumpWidget(app(json));
+    await tester.pumpAndSettle();
+    expect(find.text('공개한 픽 그대로 채점해요'), findsNothing);
+    expect(find.textContaining('쌓고 있어요'), findsNothing);
+  });
+
+  testWidgets('구역은 화면에 들어올 때 재생(아래 구역은 스크롤 전엔 아직)', (tester) async {
+    screen(tester, const Size(390, 844));
+    await tester.pumpWidget(app(_json));
+    await tester.pumpAndSettle();
+    Opacity opacityOf(Finder f) => tester.widget<Opacity>(find.ancestor(of: f, matching: find.byType(Opacity)).first);
+    expect(opacityOf(find.text('말한 확률만큼 맞았어요')).opacity, 0, reason: '아직 화면 밖');
+    await tester.scrollUntilVisible(find.text('말한 확률만큼 맞았어요'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(opacityOf(find.text('말한 확률만큼 맞았어요')).opacity, 1);
+  });
+
+  for (final (name, size, scale) in [
+    ('360×640', const Size(360, 640), 1.0),
+    ('SE 글씨 1.3배', const Size(375, 667), 1.3),
+    ('360×640 글씨 2배', const Size(360, 640), 2.0),
+  ]) {
+    testWidgets('작은 화면·큰 글씨 넘침 없음: $name', (tester) async {
+      screen(tester, Size(size.width, 4200));
+      await tester.pumpWidget(app(_json, scale: scale));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('전체 리그 보기'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('모션 줄이기: 첫 프레임부터 최종 값과 가입 바', (tester) async {
+    screen(tester, const Size(390, 3600));
+    await tester.pumpWidget(app(_json, reduce: true));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('79.2'), findsWidgets);
+    expect(find.text('+23.3%p'), findsOneWidget);
+    final bar = tester.widget<AnimatedOpacity>(find.ancestor(of: find.text('멤버십 보기'), matching: find.byType(AnimatedOpacity)));
+    expect(bar.opacity, 1);
+    await tester.pumpAndSettle();
   });
 }
