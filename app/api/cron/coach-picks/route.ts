@@ -31,7 +31,7 @@ async function snapshot() {
       home: m.home, away: m.away, home_id: m.homeId, away_id: m.awayId,
       pick, pick_prob: r4(prob),
       model_home: r4(m.model.home), model_draw: r4(m.model.draw), model_away: r4(m.model.away),
-      tier: pickTier(prob), grade: m.signal?.grade ?? null, score: m.signal?.score ?? null,
+      tier: pickTier(prob, m.league), grade: m.signal?.grade ?? null, score: m.signal?.score ?? null,
       updated_at: new Date().toISOString(),
     };
   });

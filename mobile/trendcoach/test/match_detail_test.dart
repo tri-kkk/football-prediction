@@ -75,10 +75,11 @@ void main() {
   test('리그 검색: 한글·짧은 이름·영문·코드, 공백·대소문자 무시', () {
     List<String> q(String s) => leagueCatalog.where((l) => l.matches(s)).map((l) => l.code).toList();
     expect(q('튀르키예'), ['TSL']);
-    expect(q('k리그'), ['KL1', 'KL2']);
+    expect(q('k리그'), ['KL1']);
     expect(q('premier league'), ['PL', 'EGY']);
     expect(q('south africa'), ['RSA']);
-    expect(q('bl2'), ['BL2']);
+    expect(q('bl1'), ['BL1']);
+    expect(q('리그2'), isEmpty, reason: '2부는 코치에서 뺌');
     expect(q(''), hasLength(leagueCatalog.length));
   });
 }

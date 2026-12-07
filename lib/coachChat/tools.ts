@@ -6,6 +6,7 @@ import { getMatchesWithSignals, getMatchSignal, type MatchSignal } from '../coac
 import { gateMatches } from '../coachGate';
 import { getCoachProfile, type CoachProfile } from '../coachProfile';
 import { LEAGUES } from '../ksmModel';
+import { SECOND_TIER } from '../coachTier';
 import { loadStatRows, memo } from './data';
 import {
   summarize, streaks, todayFigures, recentAvgStake, stakeWarnings,
@@ -34,7 +35,7 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
     input_schema: {
       type: 'object',
       properties: {
-        league: { type: 'string', enum: ['ALL', ...Object.keys(LEAGUES)], description: '리그 코드. 모르면 ALL' },
+        league: { type: 'string', enum: ['ALL', ...Object.keys(LEAGUES).filter((c) => !SECOND_TIER.has(c))], description: '리그 코드. 모르면 ALL' },
         team: { type: 'string', description: '팀 이름(한글/영문 일부). 없으면 전체' },
         within_hours: { type: 'integer', description: '지금부터 몇 시간 안 경기만. 오늘=24, 이번 주=168. 기본 168' },
         limit: { type: 'integer', description: '최대 개수(기본 12, 최대 30)' },

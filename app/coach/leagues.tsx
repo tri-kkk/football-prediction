@@ -5,11 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDragToClose } from './useDragToClose';
 
-type Region = 'big5' | 'europe' | 'second' | 'asia' | 'americas' | 'africa';
+type Region = 'big5' | 'europe' | 'asia' | 'americas' | 'africa';
 export const REGIONS: { key: Region; label: string }[] = [
   { key: 'big5', label: '유럽 빅5' },
   { key: 'europe', label: '유럽 기타' },
-  { key: 'second', label: '유럽 2부' },
   { key: 'asia', label: '아시아·오세아니아' },
   { key: 'americas', label: '미주' },
   { key: 'africa', label: '아프리카' },
@@ -33,15 +32,8 @@ export const LEAGUE_CATALOG: LeagueInfo[] = [
   L('SSL', '스위스', '스위스 슈퍼리그', 'Swiss Super League', '🇨🇭', 'europe'),
   L('DSL', '덴마크', '덴마크 수페르리가', 'Danish Superliga', '🇩🇰', 'europe'),
   L('GSL', '그리스', '그리스 슈퍼리그', 'Greek Super League', '🇬🇷', 'europe'),
-  L('ELC', '챔피언십', '챔피언십', 'Championship', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'second'),
-  L('SB', '세리에B', '세리에B', 'Serie B', '🇮🇹', 'second'),
-  L('FL2', '리그2', '리그2', 'Ligue 2', '🇫🇷', 'second'),
-  L('BL2', '분데스2', '분데스리가2', '2. Bundesliga', '🇩🇪', 'second'),
-  L('SD', '라리가2', '라리가2', 'La Liga 2', '🇪🇸', 'second'),
   L('KL1', 'K리그1', 'K리그1', 'K League 1', '🇰🇷', 'asia'),
-  L('KL2', 'K리그2', 'K리그2', 'K League 2', '🇰🇷', 'asia'),
   L('J1', 'J1', 'J1리그', 'J1 League', '🇯🇵', 'asia'),
-  L('J2', 'J2', 'J2리그', 'J2 League', '🇯🇵', 'asia'),
   L('CSL', '중국', '중국 슈퍼리그', 'Chinese Super League', '🇨🇳', 'asia'),
   L('SAL', '사우디', '사우디 프로리그', 'Saudi Pro League', '🇸🇦', 'asia'),
   L('ALG', 'A리그', 'A리그', 'A-League', '🇦🇺', 'asia'),

@@ -11,6 +11,7 @@ import {
   signalGrade, formType, ksmCodeToPattern, modelMarketGap, gapStrength, argmaxPick, pickKey,
   type Pick, type Grade, type Probs,
 } from './coachSignal';
+import { SECOND_TIER } from './coachTier';
 
 export interface MatchSignal {
   matchId: string; league: string; kickoff: string; home: string; away: string;
@@ -179,7 +180,8 @@ async function forLeagueInner(leagueCode: string): Promise<MatchSignal[]> {
 }
 
 async function computeMatchesWithSignals(leagueCode: string): Promise<MatchSignal[]> {
-  const codes = leagueCode === 'ALL' ? Object.keys(LEAGUES) : [leagueCode];
+  // 2부 리그는 코치에서 뺀다(데이터 수집은 계속 — 승격팀 보정용).
+  const codes = (leagueCode === 'ALL' ? Object.keys(LEAGUES) : [leagueCode]).filter((c) => !SECOND_TIER.has(c));
   // allSettled: 리그 하나가 실패해도 나머지 리그는 정상 노출 (전체 500 방지).
   const settled = await Promise.allSettled(codes.map((c) => forLeague(c)));
   const lists = settled.map((r) => (r.status === 'fulfilled' ? r.value : []));
