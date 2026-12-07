@@ -1,26 +1,41 @@
 // lib/coachTier.ts
 // 공개 단계: 모델이 가장 높게 본 쪽의 확률로 나눈다(배당·시장과 무관).
 // 기준은 시즌 분리 백테스트(2025·2026 시즌)로 정함 — claude/COACH_PICK_BACKTEST_20261207.md
-//   유럽 1부 14 + 아시아 주요 5개 리그 기준
-//   strong(매우 유력) ≥ 0.72 → 적중 약 80%, 주 3경기 안팎
-//   likely(유력)      ≥ 0.65 → 0.65~0.72 구간 적중 약 68%, 주 7경기 안팎
+//   strong(매우 유력) ≥ 0.72 → 적중 약 80%
+//   likely(유력)      ≥ 0.65 → 0.65~0.72 구간 적중 약 64~68%
+// 리그 구분(정확도 기준, 지역 아님):
+//   main          주요 리그 — 픽 확률 65% 이상 픽의 적중률 ≥ 65%, 표본 ≥ 30 → 매우 유력 + 유력 공개
+//   ref_low       참고 리그(정확도 낮음) — 표본 ≥ 30 인데 65% 미만 → 매우 유력만 공개
+//   ref_small     참고 리그(표본 적음) — 표본 < 30 → 매우 유력만 공개
+// 표본 = 백테스트 + 실제 채점 기록(coach_picks, 픽 확률 65% 이상). 기록이 쌓이면 자동으로 다시 나뉜다.
 // 값을 바꿔도 coach_picks.pick_prob 가 남아 있어 과거 기록을 새 기준으로 다시 셀 수 있다.
 export type Tier = 'strong' | 'likely';
+export type LeagueGroup = 'main' | 'ref_low' | 'ref_small';
 export const TIER_STRONG = 0.72;
 export const TIER_LIKELY = 0.65;
+export const GROUP_MIN_SAMPLE = 30;
+export const GROUP_MIN_RATE = 0.65;
 
 /** 2부 리그 — 데이터는 계속 모으지만(승격팀 보정용) 코치 화면·픽에서는 뺀다. */
 export const SECOND_TIER = new Set(['ELC', 'SB', 'FL2', 'BL2', 'SD', 'J2', 'KL2']);
 
-/** 픽(매우 유력·유력)을 공개하는 리그: 유럽 1부 + 아시아 주요 리그. */
-export const PICK_LEAGUES = new Set([
-  'PL', 'PD', 'BL1', 'SA', 'FL1', 'DED', 'PPL', 'TSL', 'JPL', 'SPL', 'ABL', 'SSL', 'DSL', 'GSL',
-  'KL1', 'J1', 'SAL', 'CSL', 'ALG',
-]);
+/** 백테스트 기준값: 리그별 [픽 확률 65% 이상 경기 수, 적중 수] (2025·2026 시즌, 경기 이전 데이터만 사용). */
+export const BACKTEST_BASE: Record<string, [number, number]> = {
+  PL: [55, 36], PD: [81, 57], BL1: [59, 45], SA: [77, 59], FL1: [69, 47], DED: [77, 52], PPL: [77, 58],
+  TSL: [62, 42], JPL: [50, 36], SPL: [51, 40], ABL: [21, 13], SSL: [13, 11], DSL: [18, 10], GSL: [45, 34],
+  KL1: [9, 2], J1: [25, 16], SAL: [80, 68], CSL: [99, 65], ALG: [5, 2],
+  MLS: [122, 73], LMX: [64, 44], BSA: [116, 74], ARG: [134, 79], EGY: [28, 22], RSA: [73, 49], MAR: [30, 16],
+};
 
-export function pickTier(pickProb: number, league: string): Tier | null {
-  if (!PICK_LEAGUES.has(league)) return null;
+export function leagueGroup(n: number, hits: number): LeagueGroup {
+  if (n < GROUP_MIN_SAMPLE) return 'ref_small';
+  return hits / n >= GROUP_MIN_RATE ? 'main' : 'ref_low';
+}
+
+/** 공개 단계. 2부 리그는 공개 안 함, 참고 리그는 매우 유력만. */
+export function pickTier(pickProb: number, league: string, group: LeagueGroup): Tier | null {
+  if (SECOND_TIER.has(league)) return null;
   if (pickProb >= TIER_STRONG) return 'strong';
-  if (pickProb >= TIER_LIKELY) return 'likely';
+  if (pickProb >= TIER_LIKELY && group === 'main') return 'likely';
   return null;
 }

@@ -9,6 +9,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { getMatchesWithSignals } from '@/lib/coachMatchService';
 import { argmaxPick, pickKey } from '@/lib/coachSignal';
 import { pickTier } from '@/lib/coachTier';
+import { loadLeagueRecords, groupOf } from '@/lib/coachLeagueGroups';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -23,7 +24,9 @@ async function snapshot() {
   const matches = (await getMatchesWithSignals('ALL')).filter(
     (m) => new Date(m.kickoff).getTime() > now && m.model && m.model.home + m.model.draw + m.model.away > 0,
   );
+  const records = await loadLeagueRecords();
   const rows = matches.map((m) => {
+    const group = groupOf(records, m.league);
     const pick = argmaxPick(m.model);
     const prob = m.model[pickKey(pick)];
     return {
@@ -31,7 +34,7 @@ async function snapshot() {
       home: m.home, away: m.away, home_id: m.homeId, away_id: m.awayId,
       pick, pick_prob: r4(prob),
       model_home: r4(m.model.home), model_draw: r4(m.model.draw), model_away: r4(m.model.away),
-      tier: pickTier(prob, m.league), grade: m.signal?.grade ?? null, score: m.signal?.score ?? null,
+      tier: pickTier(prob, m.league, group), league_group: group, grade: m.signal?.grade ?? null, score: m.signal?.score ?? null,
       updated_at: new Date().toISOString(),
     };
   });
