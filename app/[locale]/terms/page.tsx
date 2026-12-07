@@ -146,7 +146,15 @@ function TermsV2_0({ isKo }: { isKo: boolean }) {
         <h2 className="text-2xl font-bold mb-4 text-white">
           {isKo ? '4. 이용권 구매 및 결제' : '4. Access Pass Purchase and Payment'}
         </h2>
-        
+
+        <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-4 mb-4">
+          <p className="text-gray-300">
+            {isKo
+              ? '4.1~4.4는 웹사이트(trendsoccer.com)에서 구매하는 이용권에 적용됩니다. 앱에서 구매하는 구독은 4.5를 따릅니다.'
+              : 'Sections 4.1–4.4 apply to access passes purchased on the website (trendsoccer.com). Subscriptions purchased in the app are governed by Section 4.5.'}
+          </p>
+        </div>
+
         <h3 className="text-xl font-semibold mb-3 text-emerald-400">
           {isKo ? '4.1 이용권 종류' : '4.1 Access Pass Types'}
         </h3>
