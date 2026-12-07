@@ -52,7 +52,21 @@ export interface Signal {
   histRate: number | null; totalMatches: number | null; confidence: string | null;
   patternCode: string; ksmCode: string; gap: Gap | null;
 }
+export type PickTier = 'strong' | 'likely';
+export type LeagueGroup = 'main' | 'ref_low' | 'ref_small';
+export interface PublicPick {
+  side: 'HOME' | 'DRAW' | 'AWAY' | null; prob: number | null; tier: PickTier | null; group: LeagueGroup;
+  tierN: number | null; tierRate: number | null;
+}
+export interface TrackRecord {
+  backtestPeriod: string;
+  thresholds: { strong: number; likely: number };
+  tiers: Record<PickTier, { n: number; hits: number; rate: number | null; liveN: number; liveHits: number }>;
+  leagues: { code: string; n: number; hits: number; rate: number | null; group: LeagueGroup; liveN: number }[];
+  recent: { matchId: string; league: string; kickoff: string; home: string; away: string; pick: string; tier: PickTier; result: string; hit: boolean | null; score: string | null }[];
+}
 export interface MatchSignal {
+  pick?: PublicPick | null;
   matchId: string; league: string; kickoff: string; home: string; away: string;
   homeId?: number; awayId?: number; round?: string;
   model: { home: number; draw: number; away: number };
@@ -108,6 +122,7 @@ export const coachApi = {
     return p;
   },
   dashboard: () => req(`/api/coach/dashboard`),
+  trackRecord: (): Promise<TrackRecord> => req<TrackRecord>(`/api/coach/track-record`),
   // 뱅크롤 서버 저장(coach_profiles) — AI 코치가 단위 베팅·경고에 씀
   profile: () => req<{ profile: CoachProfile }>(`/api/coach/profile`),
   saveProfile: (p: Partial<Pick<CoachProfile, 'unitStake' | 'bankroll' | 'dailyLossLimit'>>) =>

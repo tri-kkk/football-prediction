@@ -11,7 +11,8 @@ import {
   signalGrade, formType, ksmCodeToPattern, modelMarketGap, gapStrength, argmaxPick, pickKey,
   type Pick, type Grade, type Probs,
 } from './coachSignal';
-import { SECOND_TIER } from './coachTier';
+import { SECOND_TIER, pickTier, type Tier, type LeagueGroup } from './coachTier';
+import { loadRecords } from './coachLeagueGroups';
 
 export interface MatchSignal {
   matchId: string; league: string; kickoff: string; home: string; away: string;
@@ -25,6 +26,11 @@ export interface MatchSignal {
     histRate: number | null; totalMatches: number | null; confidence: string | null;
     patternCode: string; ksmCode: string;
     gap: { outcome: Pick; pp: number; strength: number } | null;
+  } | null;
+  /** 공개 픽(배당 무관, 모델이 가장 높게 본 쪽). tier=null 이면 공개 기준 미달. 비회원 잠금 경기는 side·prob 가 null. */
+  pick?: {
+    side: Pick | null; prob: number | null; tier: Tier | null; group: LeagueGroup;
+    tierN: number | null; tierRate: number | null; // 이 단계 적중 기록(백테스트 + 실제)
   } | null;
   teaser?: boolean; locked?: boolean;
 }
@@ -179,6 +185,21 @@ async function forLeagueInner(leagueCode: string): Promise<MatchSignal[]> {
     .sort((x: MatchSignal, y: MatchSignal) => new Date(x.kickoff).getTime() - new Date(y.kickoff).getTime());
 }
 
+// 공개 픽 붙이기: 모델 확률 단계 + 리그 정확도 구분 + 단계 적중 기록.
+async function attachPicks(matches: MatchSignal[]): Promise<void> {
+  let rec: Awaited<ReturnType<typeof loadRecords>> | null = null;
+  try { rec = await loadRecords(); } catch { rec = null; }
+  for (const m of matches) {
+    if (!m.model || m.model.home + m.model.draw + m.model.away <= 0) { m.pick = null; continue; }
+    const side = argmaxPick(m.model);
+    const prob = m.model[pickKey(side)];
+    const group: LeagueGroup = rec?.leagues[m.league]?.group ?? 'ref_small';
+    const tier = pickTier(prob, m.league, group);
+    const tr = tier && rec ? rec.tiers[tier] : null;
+    m.pick = { side, prob, tier, group, tierN: tr?.n ?? null, tierRate: tr?.rate ?? null };
+  }
+}
+
 async function computeMatchesWithSignals(leagueCode: string): Promise<MatchSignal[]> {
   // 2부 리그는 코치에서 뺀다(데이터 수집은 계속 — 승격팀 보정용).
   const codes = (leagueCode === 'ALL' ? Object.keys(LEAGUES) : [leagueCode]).filter((c) => !SECOND_TIER.has(c));
@@ -186,6 +207,7 @@ async function computeMatchesWithSignals(leagueCode: string): Promise<MatchSigna
   const settled = await Promise.allSettled(codes.map((c) => forLeague(c)));
   const lists = settled.map((r) => (r.status === 'fulfilled' ? r.value : []));
   const merged = lists.flat().sort((x, y) => new Date(x.kickoff).getTime() - new Date(y.kickoff).getTime());
+  await attachPicks(merged);
   return applyKoreanNames(merged);
 }
 

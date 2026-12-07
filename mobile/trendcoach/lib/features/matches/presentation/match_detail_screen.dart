@@ -1,20 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
-import '../../../core/domain/pick.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/grade_chip.dart';
 import '../../bets/domain/bet_draft.dart';
 import '../../bets/presentation/widgets/bet_confirm_card.dart';
 import '../../chat/application/chat_controller.dart';
 import '../data/matches_repository.dart';
 import '../domain/match_detail.dart';
 import '../domain/match_signal.dart';
+import 'widgets/pick_line.dart';
 import 'widgets/prob_bar.dart';
 
 /// 경기 상세: 요약 · 전력 · 시장 탭 + 하단 고정 행동 바.
@@ -104,17 +102,16 @@ class _Detail extends ConsumerWidget {
 
     final detail = ref.watch(matchDetailProvider(m.matchId));
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Column(
         children: [
           header,
-          const TabBar(tabs: [Tab(text: '요약'), Tab(text: '전력'), Tab(text: '시장')]),
+          const TabBar(tabs: [Tab(text: '요약'), Tab(text: '전력')]),
           Expanded(
             child: TabBarView(
               children: [
                 _SummaryTab(match: m, detail: detail),
                 _StrengthTab(detail: detail, onRetry: () => ref.invalidate(matchDetailProvider(m.matchId))),
-                _MarketTab(match: m, detail: detail),
               ],
             ),
           ),
@@ -139,50 +136,13 @@ class _SummaryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = match;
-    final s = m.signal;
     final d = detail.value;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         _Section(
-          title: 'KSM 추천라인',
-          trailing: s == null ? null : GradeChip(s.grade),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                s == null
-                    ? '시그널 계산 전이에요.'
-                    : s.isWatch
-                        ? '관망 — 이 경기는 추천라인을 내지 않아요.'
-                        : s.recommendation!.teamLabel(m.home, m.away),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-              if (s != null && s.recommendationText.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(s.recommendationText, style: const TextStyle(color: AppColors.textSub, height: 1.45)),
-              ],
-              // 추천은 "유력"(이길 쪽). 시장이 더 확신하면 배당이 낮다는 사실을 함께 보여 준다(가치 추천 아님).
-              if (s != null && !s.isWatch && m.market != null &&
-                  m.market!.of(s.recommendation!) - m.model.of(s.recommendation!) >= 0.05) ...[
-                const SizedBox(height: 6),
-                const Text('시장도 이 쪽을 유력하게 봐요 · 그만큼 배당은 낮아요', style: _muted),
-              ],
-              if (s != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  [
-                    if (s.formType.isNotEmpty) s.formType,
-                    if (s.histRate != null && s.totalMatches != null)
-                      '비슷한 형세 ${s.totalMatches}경기에서 ${pct(s.histRate)}'
-                    else if (s.histRate != null)
-                      '비슷한 형세에서 ${pct(s.histRate)}',
-                  ].join(' · '),
-                  style: _muted,
-                ),
-              ],
-            ],
-          ),
+          title: '트렌드코치 픽',
+          child: PickLine(match: m, large: true),
         ),
         const SizedBox(height: 12),
         _Section(
@@ -225,7 +185,7 @@ class _SummaryTab extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 14),
-        const Text('추천라인은 확률에 근거한 참고 정보예요. 수익을 보장하지 않아요.', style: _muted, textAlign: TextAlign.center),
+        const Text('픽은 모델 확률에 근거한 참고 정보예요. 결과를 보장하지 않아요.', style: _muted, textAlign: TextAlign.center),
       ],
     );
   }
@@ -355,105 +315,6 @@ class _StrengthTab extends StatelessWidget {
       d == null ? '-' : '${d.year}.${d.month.toString().padLeft(2, '0')}.${d.day.toString().padLeft(2, '0')}';
 }
 
-// ── 시장 ──
-
-class _MarketTab extends StatelessWidget {
-  const _MarketTab({required this.match, required this.detail});
-
-  final MatchSignal match;
-  final AsyncValue<MatchDetail> detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = match;
-    final d = detail.value;
-    final range = d?.trendRange;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      children: [
-        _Section(
-          title: '모델 vs 시장',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ProbBar(m.model),
-              const SizedBox(height: 12),
-              const _OutcomeHeader(),
-              for (final p in Pick.values) _OutcomeRow(match: m, pick: p),
-              const SizedBox(height: 8),
-              const Text(
-                '시장 확률은 배당에서 마진을 비례로 뺀 값이에요. 모델−시장은 좋고 나쁨이 아니라 차이예요.',
-                style: _muted,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        _Section(
-          title: '배당 추이',
-          child: range == null
-              ? (d == null ? _DetailState(detail: detail, compact: true) : const Text('배당 변동 기록이 아직 부족해요.', style: _muted))
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (label, o, n) in [
-                      ('홈승', range.open.h, range.now.h),
-                      ('무승부', range.open.d, range.now.d),
-                      ('원정승', range.open.a, range.now.a),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(children: [
-                          SizedBox(width: 56, child: Text(label)),
-                          Expanded(child: Text('시가 ${pct(o)} → ${pct(n)}', style: _digits)),
-                          Text(_delta(n - o), style: _digits.copyWith(color: AppColors.textSub)),
-                        ]),
-                      ),
-                    const SizedBox(height: 6),
-                    Text(
-                      [
-                        '기록 ${d!.trend.length}회',
-                        if (range.open.t != null && range.now.t != null)
-                          '${kickoffLabel(range.open.t!)} → ${kickoffLabel(range.now.t!)}',
-                        '시장 확률이 오르면 그만큼 배당은 낮아져요.',
-                      ].join(' · '),
-                      style: _muted,
-                    ),
-                  ],
-                ),
-        ),
-        if (d?.toto case final t?) ...[
-          const SizedBox(height: 12),
-          _Section(
-            title: '국내 구매 비율 (와이즈토토)',
-            trailing: t.total > 0 ? Text('총 ${NumberFormat('#,###').format(t.total)}표', style: _muted) : null,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('구매자 선택 비율이에요. 적중률·모델과 무관해요.', style: _muted),
-                const SizedBox(height: 8),
-                // 서버 값은 0~100(%)
-                Text(
-                  '홈 ${t.home.toStringAsFixed(1)}% · 무 ${t.draw.toStringAsFixed(1)}% · 원정 ${t.away.toStringAsFixed(1)}%',
-                  style: _digits,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  static String _delta(double v) {
-    final pp = v * 100;
-    return '${pp > 0 ? '+' : ''}${pp.toStringAsFixed(1)}%p';
-  }
-}
-
-// ── 공통 ──
-
-/// 상세 API 상태: 로딩 / 멤버십 전용 / 오류.
 class _DetailState extends StatelessWidget {
   const _DetailState({required this.detail, this.onRetry, this.compact = false});
 
@@ -472,7 +333,7 @@ class _DetailState extends StatelessWidget {
     }
     final member = err is ApiException && err.isMembershipRequired;
     if (compact) {
-      return Text(member ? '폼·상대 전적·배당 추이는 멤버십에서 볼 수 있어요.' : '상세 정보를 불러오지 못했어요.', style: _muted);
+      return Text(member ? '폼·상대 전적·순위는 멤버십에서 볼 수 있어요.' : '상세 정보를 불러오지 못했어요.', style: _muted);
     }
     if (member) {
       return const Center(
@@ -603,63 +464,6 @@ class _CompareRow extends StatelessWidget {
         Text(label, style: _muted),
         Expanded(child: Text(away, textAlign: TextAlign.right, style: _digits.copyWith(fontWeight: FontWeight.w700))),
       ]),
-    );
-  }
-}
-
-/// 모델 vs 시장 표의 열 이름. 이견 = 모델 − 시장(마진 제거 확률).
-class _OutcomeHeader extends StatelessWidget {
-  const _OutcomeHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    const st = TextStyle(color: AppColors.textMuted, fontSize: 12);
-    return const Padding(
-      padding: EdgeInsets.only(bottom: 2),
-      child: Row(
-        children: [
-          SizedBox(width: 56),
-          Expanded(child: Text('모델', style: st)),
-          Expanded(child: Text('시장', style: st)),
-          SizedBox(width: 64, child: Text('모델−시장', textAlign: TextAlign.right, style: st)),
-          SizedBox(width: 48, child: Text('배당', textAlign: TextAlign.right, style: st)),
-        ],
-      ),
-    );
-  }
-}
-
-class _OutcomeRow extends StatelessWidget {
-  const _OutcomeRow({required this.match, required this.pick});
-
-  final MatchSignal match;
-  final Pick pick;
-
-  @override
-  Widget build(BuildContext context) {
-    final model = match.model.of(pick);
-    final market = match.market?.of(pick);
-    final gapPp = market == null ? null : (model - market) * 100;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          SizedBox(width: 56, child: Text(pick.label)),
-          Expanded(child: Text(pct(model), style: _digits)),
-          Expanded(child: Text(pct(market), style: _digits.copyWith(color: AppColors.textMuted))),
-          SizedBox(
-            width: 64,
-            child: Text(
-              gapPp == null ? '-' : '${gapPp > 0 ? '+' : ''}${gapPp.toStringAsFixed(1)}%p',
-              textAlign: TextAlign.right,
-              // 이견은 좋다/나쁘다가 아니라 차이일 뿐이라 중립색으로만 쓴다.
-              style: _digits.copyWith(color: AppColors.textSub),
-            ),
-          ),
-          SizedBox(width: 48, child: Text(odds(match.odds.of(pick)), textAlign: TextAlign.right, style: _digits)),
-        ],
-      ),
     );
   }
 }

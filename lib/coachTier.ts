@@ -27,6 +27,12 @@ export const BACKTEST_BASE: Record<string, [number, number]> = {
   MLS: [122, 73], LMX: [64, 44], BSA: [116, 74], ARG: [134, 79], EGY: [28, 22], RSA: [73, 49], MAR: [30, 16],
 };
 
+/** 단계별 백테스트 기준값 [경기 수, 적중 수] — 매우 유력은 2부 외 전 리그, 유력은 주요 리그만(위 공개 규칙 그대로). */
+export const TIER_BASE: Record<Tier, [number, number]> = { strong: [416, 330], likely: [715, 484] };
+export const BACKTEST_PERIOD = '2025년 1월 ~ 2026년 12월';
+export const TIER_KO: Record<Tier, string> = { strong: '매우 유력', likely: '유력' };
+export const GROUP_KO: Record<LeagueGroup, string> = { main: '주요 리그', ref_low: '참고 리그 · 정확도 낮음', ref_small: '참고 리그 · 표본 적음' };
+
 export function leagueGroup(n: number, hits: number): LeagueGroup {
   if (n < GROUP_MIN_SAMPLE) return 'ref_small';
   return hits / n >= GROUP_MIN_RATE ? 'main' : 'ref_low';

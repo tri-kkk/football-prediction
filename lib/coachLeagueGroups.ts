@@ -1,37 +1,63 @@
 // lib/coachLeagueGroups.ts
-// 리그별 정확도 구분(주요/참고) — 백테스트 기준값 + 실제 채점 기록(coach_picks)을 합쳐 계산. 서버 전용.
+// 픽 성적 집계 — 백테스트 기준값 + 실제 채점 기록(coach_picks). 서버 전용.
+//   leagues: 리그별 정확도 구분(주요/참고). 픽 확률 65% 이상 경기 전부(공개 여부 무관)로 센다.
+//   tiers:   단계별(매우 유력·유력) 적중률. 실제로 그 단계로 공개된 픽만 센다.
 import { supabaseAdmin } from './supabase';
-import { BACKTEST_BASE, TIER_LIKELY, leagueGroup, type LeagueGroup } from './coachTier';
+import { BACKTEST_BASE, TIER_BASE, TIER_LIKELY, leagueGroup, type LeagueGroup, type Tier } from './coachTier';
 
 export interface LeagueRecord { n: number; hits: number; rate: number | null; group: LeagueGroup; liveN: number }
+export interface TierRecord { n: number; hits: number; rate: number | null; liveN: number; liveHits: number }
+export interface Records { leagues: Record<string, LeagueRecord>; tiers: Record<Tier, TierRecord> }
 
-let _cache: { t: number; data: Record<string, LeagueRecord> } | null = null;
+let _cache: { t: number; data: Records } | null = null;
 const TTL = 10 * 60_000;
 
-export async function loadLeagueRecords(): Promise<Record<string, LeagueRecord>> {
-  if (_cache && Date.now() - _cache.t < TTL) return _cache.data;
-  const live: Record<string, [number, number]> = {};
+async function settledRows(): Promise<{ league: string; tier: Tier | null; pick_prob: number; hit: boolean }[]> {
+  const out: any[] = [];
   for (let off = 0; ; off += 1000) {
     const { data, error } = await supabaseAdmin
-      .from('coach_picks').select('league,hit')
+      .from('coach_picks').select('league,tier,pick_prob,hit')
       .gte('pick_prob', TIER_LIKELY).not('hit', 'is', null)
       .range(off, off + 999);
     if (error || !data) break;
-    for (const r of data) {
-      const v = (live[r.league] ??= [0, 0]);
-      v[0] += 1; if (r.hit) v[1] += 1;
-    }
+    out.push(...data);
     if (data.length < 1000) break;
   }
-  const out: Record<string, LeagueRecord> = {};
-  for (const lg of new Set([...Object.keys(BACKTEST_BASE), ...Object.keys(live)])) {
-    const [bn, bh] = BACKTEST_BASE[lg] ?? [0, 0];
-    const [ln, lh] = live[lg] ?? [0, 0];
-    const n = bn + ln, hits = bh + lh;
-    out[lg] = { n, hits, rate: n ? hits / n : null, group: leagueGroup(n, hits), liveN: ln };
-  }
-  _cache = { t: Date.now(), data: out };
   return out;
+}
+
+export async function loadRecords(): Promise<Records> {
+  if (_cache && Date.now() - _cache.t < TTL) return _cache.data;
+  const rows = await settledRows();
+  const liveL: Record<string, [number, number]> = {};
+  const liveT: Record<Tier, [number, number]> = { strong: [0, 0], likely: [0, 0] };
+  for (const r of rows) {
+    const v = (liveL[r.league] ??= [0, 0]);
+    v[0] += 1; if (r.hit) v[1] += 1;
+    if (r.tier) { liveT[r.tier][0] += 1; if (r.hit) liveT[r.tier][1] += 1; }
+  }
+  const leagues: Record<string, LeagueRecord> = {};
+  for (const lg of new Set([...Object.keys(BACKTEST_BASE), ...Object.keys(liveL)])) {
+    const [bn, bh] = BACKTEST_BASE[lg] ?? [0, 0];
+    const [ln, lh] = liveL[lg] ?? [0, 0];
+    const n = bn + ln, hits = bh + lh;
+    leagues[lg] = { n, hits, rate: n ? hits / n : null, group: leagueGroup(n, hits), liveN: ln };
+  }
+  const tiers = {} as Record<Tier, TierRecord>;
+  for (const t of ['strong', 'likely'] as Tier[]) {
+    const [bn, bh] = TIER_BASE[t];
+    const [ln, lh] = liveT[t];
+    const n = bn + ln, hits = bh + lh;
+    tiers[t] = { n, hits, rate: n ? hits / n : null, liveN: ln, liveHits: lh };
+  }
+  const data = { leagues, tiers };
+  _cache = { t: Date.now(), data };
+  return data;
+}
+
+/** 리그별 구분만(크론 스냅샷용). */
+export async function loadLeagueRecords(): Promise<Record<string, LeagueRecord>> {
+  return (await loadRecords()).leagues;
 }
 
 export const groupOf = (records: Record<string, LeagueRecord>, league: string): LeagueGroup =>

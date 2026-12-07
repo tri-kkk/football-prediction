@@ -232,12 +232,38 @@ export function Emblem({ id, name, size = 26 }: { id?: number; name: string; siz
   return <img src={`https://media.api-sports.io/football/teams/${id}.png`} alt="" width={size} height={size} loading="lazy" onError={() => setErr(true)} style={{ objectFit: 'contain', flex: '0 0 auto' }} />;
 }
 
+export const TIER_KO: Record<string, string> = { strong: '매우 유력', likely: '유력' };
+export const GROUP_KO: Record<string, string> = { main: '주요 리그', ref_low: '참고 리그 · 정확도 낮음', ref_small: '참고 리그 · 표본 적음' };
+const sideLabel = (side: string, m: { home: string; away: string }) => (side === 'HOME' ? `${m.home} 승` : side === 'AWAY' ? `${m.away} 승` : '무승부');
+
+/** 공개 픽 한 줄: 단계 배지 + 어느 쪽 + 모델 확률, 그 아래 이 단계 적중 기록과 참고 리그 라벨. */
+export function PickLine({ m }: { m: MatchSignal }) {
+  const p = m.pick;
+  if (!p || !p.tier || !p.side || p.prob == null) {
+    return <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #2c2c2a', fontSize: 12, color: '#898781' }}>공개 기준 미달 — 픽 없음</div>;
+  }
+  const strong = p.tier === 'strong';
+  return (
+    <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #2c2c2a' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 11.5, fontWeight: 800, padding: '4px 9px', borderRadius: 7, background: strong ? '#3987e5' : 'rgba(57,135,229,.16)', color: strong ? '#fff' : '#9cc4f4' }}>{TIER_KO[p.tier]}</span>
+        <span style={{ fontSize: 15, fontWeight: 800, color: '#eef3f9' }}>{sideLabel(p.side, m)}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: '#9cc4f4', marginLeft: 'auto', fontVariantNumeric: 'tabular-nums' }}>{pct(p.prob)}</span>
+      </div>
+      <div style={{ fontSize: 11.5, color: '#898781', marginTop: 7, lineHeight: 1.5 }}>
+        {p.tierRate != null && p.tierN != null && <>이 단계 과거 <b style={{ color: '#c3c2b7' }}>{p.tierN.toLocaleString()}경기</b> 중 <b style={{ color: '#c3c2b7' }}>{pct(p.tierRate)}</b> 적중</>}
+        {p.group !== 'main' && <span style={{ display: 'inline-block', marginLeft: 6, padding: '1px 7px', borderRadius: 6, border: '1px solid rgba(229,169,58,.35)', color: '#e5a93a', fontWeight: 700 }}>{GROUP_KO[p.group]}</span>}
+      </div>
+    </div>
+  );
+}
+
 export function MatchCard({ m, member, onAdd, featured, index }: { m: MatchSignal; member: boolean; onAdd: (m: MatchSignal) => void; featured?: boolean; index?: number }) {
   const s = m.signal;
   const hasOdds = m.odds.home != null && m.odds.draw != null && m.odds.away != null;
   const cart = useSlipCart();
   const inCart = cart.has(m.matchId);
-  const recPick = s && s.recommendation !== 'WATCH' ? s.recommendation : 'HOME';
+  const recPick = m.pick?.side ?? (s && s.recommendation !== 'WATCH' ? s.recommendation : 'HOME');
   const addToSlip = () => {
     haptic();
     inCart ? cart.remove(m.matchId)
@@ -284,35 +310,25 @@ export function MatchCard({ m, member, onAdd, featured, index }: { m: MatchSigna
             <span style={{ color: '#b8b7b0' }}>무 {pct(m.model.draw)}</span>
             <span style={{ color: '#eb8a5f' }}>원정 {pct(m.model.away)}</span>
           </div>
-          <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 800, padding: '4px 10px', borderRadius: 7, background: 'rgba(57,135,229,.14)', color: '#9cc4f4', marginTop: 12 }}>형세 · {s.formType}</span>
-          <div style={{ display: 'flex', gap: 13, alignItems: 'center', marginTop: 11, paddingTop: 13, borderTop: '1px solid #2c2c2a' }}>
-            <Ring score={s.score} grade={s.grade} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 7, color: s.recommendation === 'WATCH' ? '#898781' : '#79b0f0' }}>{s.recommendation === 'WATCH' ? '관망' : s.recommendationText}</div>
-              <div style={{ fontSize: 11, color: '#898781', marginBottom: 5 }}>강약 홈 {s.strengths.home}·무 {s.strengths.draw}·원정 {s.strengths.away}</div>
-              {s.totalMatches != null && s.histRate != null && <div style={{ fontSize: 11, color: '#898781', marginBottom: 5 }}>과거 이 형세 <b style={{ color: '#c3c2b7' }}>{s.totalMatches}경기</b> → <b style={{ color: '#c3c2b7' }}>{pct(s.histRate)}</b></div>}
-              {s.gap && <div style={{ fontSize: 11, color: '#898781' }}>이견 <Dots n={s.gap.strength} /> {Math.abs(s.gap.pp) >= 7 ? '강함' : Math.abs(s.gap.pp) >= 3 ? '보통' : '낮음'}</div>}
-            </div>
-          </div>
+          <PickLine m={m} />
           {member ? (
             hasOdds ? (
               <>
                 <div style={{ display: 'flex', gap: 8, marginTop: 13 }}>
                   <Link href={`/coach/match/${m.matchId}`} style={{ flex: 1, textAlign: 'center', border: '1px solid #383835', background: '#232320', color: '#fff', fontWeight: 800, fontSize: 12.5, padding: 11, borderRadius: 11, textDecoration: 'none' }}>세부 데이터</Link>
-                  <button onClick={() => { haptic(); onAdd(m); }} style={{ flex: 1, border: 0, background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 12.5, padding: 11, borderRadius: 11, cursor: 'pointer' }}>＋ 기록 추가</button>
+                  <button onClick={addToSlip} style={{ flex: 1, border: `1px solid ${inCart ? 'rgba(57,135,229,.5)' : 'transparent'}`, background: inCart ? 'rgba(57,135,229,.14)' : '#3987e5', color: inCart ? '#9cc4f4' : '#fff', fontWeight: 800, fontSize: 12.5, padding: 11, borderRadius: 11, cursor: 'pointer' }}>
+                    {inCart ? '조합에 담김 ✓' : '＋ 조합 담기'}
+                  </button>
                 </div>
-                <button onClick={addToSlip} style={{ width: '100%', marginTop: 8, border: `1px solid ${inCart ? 'rgba(12,163,12,.5)' : 'rgba(255,255,255,.12)'}`, background: inCart ? 'rgba(12,163,12,.14)' : 'transparent', color: inCart ? '#4bd14b' : '#c3c2b7', fontWeight: 700, fontSize: 12.5, padding: 10, borderRadius: 11, cursor: 'pointer' }}>
-                  {inCart ? '조합에 담김 ✓ (빼기)' : '＋ 조합 담기'}
-                </button>
               </>
             ) : (
               <div style={{ display: 'flex', gap: 8, marginTop: 13, alignItems: 'stretch' }}>
                 <Link href={`/coach/match/${m.matchId}`} style={{ flex: 1, textAlign: 'center', border: '1px solid #383835', background: '#232320', color: '#fff', fontWeight: 800, fontSize: 12.5, padding: 11, borderRadius: 11, textDecoration: 'none' }}>세부 데이터</Link>
-                <div style={{ flex: 1, textAlign: 'center', border: '1px dashed rgba(255,255,255,.14)', color: '#898781', fontWeight: 700, fontSize: 12, padding: 11, borderRadius: 11 }}>배당 대기중</div>
+                <div style={{ flex: 1, textAlign: 'center', border: '1px dashed rgba(255,255,255,.14)', color: '#898781', fontWeight: 700, fontSize: 12, padding: 11, borderRadius: 11 }}>조합 준비 중</div>
               </div>
             )
           ) : (
-            <a href="/coach/pricing" style={{ display: 'block', textAlign: 'center', marginTop: 13, background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 12.5, padding: 11, borderRadius: 11, textDecoration: 'none' }}>멤버쉽 시작하고 기록하기</a>
+            <a href="/coach/pricing" style={{ display: 'block', textAlign: 'center', marginTop: 13, background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 12.5, padding: 11, borderRadius: 11, textDecoration: 'none' }}>멤버십으로 모든 픽 보기</a>
           )}
         </>
       )}
@@ -320,7 +336,7 @@ export function MatchCard({ m, member, onAdd, featured, index }: { m: MatchSigna
       {m.locked && (
         <div style={{ position: 'absolute', inset: 0, background: 'rgba(20,20,19,.6)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, color: '#aebccd' }}>
           <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-          <span style={{ fontSize: 12, fontWeight: 800 }}>멤버쉽 전용</span>
+          <span style={{ fontSize: 12, fontWeight: 800 }}>{m.pick?.tier ? `${TIER_KO[m.pick.tier]} · 멤버십 전용` : '멤버십 전용'}</span>
         </div>
       )}
     </div>

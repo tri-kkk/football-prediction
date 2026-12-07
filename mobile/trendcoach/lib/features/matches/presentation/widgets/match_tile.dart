@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/util/format.dart';
-import '../../../../core/widgets/grade_chip.dart';
 import '../../domain/match_signal.dart';
+import 'pick_line.dart';
 import 'prob_bar.dart';
 
-/// 경기 목록·채팅 경기 카드 공용 타일.
+/// 경기 목록·채팅 경기 카드 공용 타일. 배당은 보여 주지 않는다.
 class MatchTile extends StatelessWidget {
   const MatchTile({super.key, required this.match});
 
@@ -16,7 +16,6 @@ class MatchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = match;
-    final s = m.signal;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -35,13 +34,7 @@ class MatchTile extends StatelessWidget {
                       style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),
                   ),
-                  if (m.teaser)
-                    const Padding(
-                      padding: EdgeInsets.only(right: 6),
-                      child: Text('무료 공개', style: TextStyle(color: AppColors.accent, fontSize: 11.5)),
-                    ),
-                  if (s != null) GradeChip(s.grade),
-                  if (m.locked) const Icon(Icons.lock_outline, size: 16, color: AppColors.textMuted),
+                  if (m.teaser) const Text('무료 공개', style: TextStyle(color: AppColors.accent, fontSize: 11.5)),
                 ],
               ),
               const SizedBox(height: 6),
@@ -50,27 +43,12 @@ class MatchTile extends StatelessWidget {
                 const SizedBox(height: 10),
                 ProbBar(m.model),
               ],
-              const SizedBox(height: 8),
-              Text(
-                _lineText(m),
-                style: TextStyle(
-                  fontSize: 13,
-                  color: s == null || s.isWatch ? AppColors.textMuted : AppColors.text,
-                ),
-              ),
+              const SizedBox(height: 10),
+              PickLine(match: m),
             ],
           ),
         ),
       ),
     );
-  }
-
-  static String _lineText(MatchSignal m) {
-    final s = m.signal;
-    if (m.locked) return '멤버십 전용 시그널';
-    if (s == null) return '시그널 계산 전';
-    if (s.isWatch) return '관망 — 추천라인 없음';
-    final p = s.recommendation!;
-    return '추천라인 ${p.teamLabel(m.home, m.away)} · 모델 ${pct(m.model.of(p))}';
   }
 }

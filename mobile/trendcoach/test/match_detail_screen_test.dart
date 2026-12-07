@@ -21,6 +21,7 @@ MatchSignal _match() => MatchSignal.fromJson({
       'market': {'home': 0.831, 'draw': 0.105, 'away': 0.064},
       'odds': {'home': 1.14, 'draw': 9.04, 'away': 14.65},
       'signal': {'grade': 'S', 'score': 88, 'recommendation': 'HOME', 'recommendationText': '홈 승 유력', 'formType': '홈 우세형', 'histRate': 0.511, 'totalMatches': 697},
+      'pick': {'side': 'HOME', 'prob': 0.683, 'tier': 'likely', 'group': 'main', 'tierN': 715, 'tierRate': 0.677},
     });
 
 Widget _app(Override detail) => ProviderScope(
@@ -31,7 +32,7 @@ Widget _app(Override detail) => ProviderScope(
 void main() {
   setUpAll(() => initializeDateFormatting('ko'));
 
-  testWidgets('요약·전력·시장 탭과 하단 고정 버튼', (tester) async {
+  testWidgets('요약·전력 탭, 픽 카드, 배당 없음, 하단 고정 버튼', (tester) async {
     tester.view.physicalSize = const Size(1170, 4200); // 390×1400 — 탭 내용이 한 화면에 들어오게
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -51,8 +52,12 @@ void main() {
     await tester.pumpWidget(_app(matchDetailProvider('9').overrideWith((ref) async => detail)));
     await tester.pumpAndSettle();
 
-    expect(find.text('시장도 이 쪽을 유력하게 봐요 · 그만큼 배당은 낮아요'), findsOneWidget);
-    expect(find.text('홈 우세형 · 비슷한 형세 697경기에서 51.1%'), findsOneWidget, reason: '형세·적중률 줄');
+    expect(find.text('트렌드코치 픽'), findsOneWidget);
+    expect(find.text('유력'), findsOneWidget);
+    expect(find.text('바이에른 뮌헨 승'), findsOneWidget);
+    expect(find.text('이 단계 과거 715경기 중 68% 적중'), findsOneWidget);
+    expect(find.textContaining('배당'), findsNothing, reason: '배당은 보여 주지 않는다');
+    expect(find.text('시장'), findsNothing, reason: '시장 탭 없음');
     expect(find.text('기록하기'), findsOneWidget);
     expect(find.text('코치에게 묻기'), findsOneWidget);
 
@@ -61,11 +66,6 @@ void main() {
     expect(find.text('최근 5경기 폼'), findsOneWidget);
     expect(find.text('기록하기'), findsOneWidget, reason: '탭을 바꿔도 하단 버튼 유지');
 
-    await tester.tap(find.text('시장'));
-    await tester.pumpAndSettle();
-    expect(find.text('-14.8%p'), findsOneWidget);
-    expect(find.text('+3.7%p'), findsOneWidget);
-    expect(find.text('구매자 선택 비율이에요. 적중률·모델과 무관해요.'), findsOneWidget);
   });
 
   testWidgets('작은 화면(360×740)에서도 넘치지 않는다', (tester) async {
@@ -87,7 +87,7 @@ void main() {
     });
     await tester.pumpWidget(_app(matchDetailProvider('9').overrideWith((ref) async => detail)));
     await tester.pumpAndSettle();
-    for (final tab in ['전력', '시장', '요약']) {
+    for (final tab in ['전력', '요약']) {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
     }
@@ -99,7 +99,7 @@ void main() {
       (ref) async => throw const ApiException('멤버쉽 전용', statusCode: 402),
     )));
     await tester.pumpAndSettle();
-    expect(find.text('폼·상대 전적·배당 추이는 멤버십에서 볼 수 있어요.'), findsOneWidget);
+    expect(find.text('폼·상대 전적·순위는 멤버십에서 볼 수 있어요.'), findsOneWidget);
     await tester.tap(find.text('전력'));
     await tester.pumpAndSettle();
     expect(find.textContaining('멤버십에서 볼 수 있어요'), findsOneWidget);

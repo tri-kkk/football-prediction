@@ -6,6 +6,7 @@ import '../features/chat/presentation/chat_screen.dart';
 import '../features/matches/domain/match_signal.dart';
 import '../features/matches/presentation/match_detail_screen.dart';
 import '../features/matches/presentation/matches_screen.dart';
+import '../features/record/presentation/record_screen.dart';
 import '../features/report/presentation/report_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'home_shell.dart';
@@ -46,6 +47,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: '/record', builder: (_, _) => const RecordScreen()),
     ],
   );
 });

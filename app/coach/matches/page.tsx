@@ -28,24 +28,25 @@ export default function MatchesPage() {
       });
   };
   useEffect(() => { load(); }, []);
-  const counts = data ? countByLeague(data.matches) : null;
-  const shown = data ? (league === 'ALL' ? data.matches : data.matches.filter((m) => m.league === league)) : [];
+  // 공개 픽(매우 유력·유력)만 보여 준다. 매우 유력 먼저, 같은 단계는 시작 시간순.
+  const picks = data ? data.matches.filter((m) => m.pick?.tier) : [];
+  const counts = data ? countByLeague(picks) : null;
+  const shown = (league === 'ALL' ? picks : picks.filter((m) => m.league === league))
+    .slice().sort((a, b) => (a.pick!.tier === b.pick!.tier ? 0 : a.pick!.tier === 'strong' ? -1 : 1) || new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime());
 
   return (
     <PullToRefresh onRefresh={() => load(true)}>
       {(() => {
-        const ms = shown;
-        const withGap = ms.filter((m) => m.signal?.gap);
-        const avgGap = withGap.length ? withGap.reduce((s, m) => s + Math.abs(m.signal!.gap!.pp), 0) / withGap.length : null;
-        const saCount = ms.filter((m) => m.signal && (m.signal.grade === 'S' || m.signal.grade === 'A')).length;
-        return <StatStrip title="다가오는 경기" stats={[
-          { k: '경기', v: `${ms.length}` },
-          { k: 'S·A 시그널', v: `${saCount}`, tone: 'blue' },
-          { k: '평균 이견', v: avgGap != null ? `${avgGap.toFixed(1)}%p` : '—' },
+        const strong = shown.filter((m) => m.pick?.tier === 'strong').length;
+        return <StatStrip title="다가오는 유력 경기" stats={[
+          { k: '공개 픽', v: `${shown.length}` },
+          { k: '매우 유력', v: `${strong}`, tone: 'blue' },
+          { k: '유력', v: `${shown.length - strong}` },
         ]} help={
           <div style={{ fontSize: 11.5, color: '#aebccd', lineHeight: 1.6, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div><b style={{ color: '#9cc4f4' }}>S·A 시그널</b> · 시그널 점수 상위 등급(S·A) 경기 수예요. 등급은 맞힐 확률이 아니라 시그널 강도예요.</div>
-            <div><b style={{ color: '#e6e5df' }}>평균 이견</b> · KSM 모델과 시장(배당)이 본 확률 차이의 절대값 평균(%p)이에요. 이견이 크다고 유리한 건 아니에요. 모델이 맞을 수도, 시장이 맞을 수도 있어요.</div>
+            <div><b style={{ color: '#9cc4f4' }}>매우 유력</b> · 모델이 한쪽 승리를 72% 이상으로 본 경기예요.</div>
+            <div><b style={{ color: '#e6e5df' }}>유력</b> · 65~72%로 본 경기예요. 정확도가 낮거나 표본이 적은 참고 리그에서는 매우 유력만 공개해요.</div>
+            <div>배당과 상관없이 이길 쪽만 골라요. 지나간 픽 결과는 <a href="/coach/record" style={{ color: '#9cc4f4' }}>성적표</a>에서 모두 볼 수 있어요.</div>
           </div>
         } />;
       })()}
@@ -61,8 +62,8 @@ export default function MatchesPage() {
           {shown.map((m, i) => <MatchCard key={m.matchId} m={m} member={data.member} onAdd={setSheet} index={i} />)}
           {!shown.length && (
             <EmptyState
-              title="예정 경기가 없어요"
-              sub={league === 'ALL' ? '새 일정이 올라오면 여기에 표시돼요. 잠시 후 다시 확인해 주세요.' : '이 리그는 지금 쉬어가는 중이에요. 다른 리그를 확인해 보세요.'}
+              title="공개할 유력 경기가 아직 없어요"
+              sub={league === 'ALL' ? '유력 경기는 주로 주말에 몰려요. 일정이 올라오면 여기에 표시돼요.' : '이 리그에는 지금 공개 기준을 넘는 경기가 없어요. 다른 리그를 확인해 보세요.'}
               action={
                 <div style={{ display: 'flex', gap: 8 }}>
                   {league !== 'ALL' && (

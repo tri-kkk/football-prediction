@@ -110,6 +110,7 @@ class MatchSignal {
     this.signal,
     this.teaser = false,
     this.locked = false,
+    this.pick,
   });
 
   final String matchId;
@@ -131,6 +132,9 @@ class MatchSignal {
   /// 비회원이라 시그널이 가려진 경기.
   final bool locked;
 
+  /// 공개 픽. null 이면 모델 계산 전.
+  final PublicPick? pick;
+
   bool get started => kickoff.isBefore(DateTime.now());
 
   factory MatchSignal.fromJson(Map<String, dynamic> j) => MatchSignal(
@@ -148,8 +152,43 @@ class MatchSignal {
     signal: j['signal'] is Map<String, dynamic> ? Signal.fromJson(j['signal'] as Map<String, dynamic>) : null,
     teaser: j['teaser'] == true,
     locked: j['locked'] == true,
+    pick: j['pick'] is Map<String, dynamic> ? PublicPick.fromJson(j['pick'] as Map<String, dynamic>) : null,
   );
 }
+
+/// 공개 픽(배당 무관, 모델이 가장 높게 본 쪽). 서버 lib/coachMatchService.ts MatchSignal.pick 과 1:1.
+/// tier: 'strong'(매우 유력) | 'likely'(유력) | null(공개 기준 미달). 비회원 잠금 경기는 side·prob 가 null.
+class PublicPick {
+  const PublicPick({this.side, this.prob, this.tier, required this.group, this.tierN, this.tierRate});
+
+  final Pick? side;
+  final double? prob;
+  final String? tier;
+
+  /// 'main' | 'ref_low' | 'ref_small'
+  final String group;
+  final int? tierN;
+  final double? tierRate;
+
+  bool get isPublic => tier != null;
+  bool get isStrong => tier == 'strong';
+  bool get isReference => group != 'main';
+
+  String get tierLabel => tierLabels[tier] ?? '';
+  String get groupLabel => groupLabels[group] ?? '';
+
+  factory PublicPick.fromJson(Map<String, dynamic> j) => PublicPick(
+        side: Pick.fromCode(j['side']),
+        prob: asDouble(j['prob']),
+        tier: asString(j['tier']),
+        group: asString(j['group']) ?? 'ref_small',
+        tierN: asInt(j['tierN']),
+        tierRate: asDouble(j['tierRate']),
+      );
+}
+
+const tierLabels = {'strong': '매우 유력', 'likely': '유력'};
+const groupLabels = {'main': '주요 리그', 'ref_low': '참고 리그 · 정확도 낮음', 'ref_small': '참고 리그 · 표본 적음'};
 
 class MatchesResult {
   const MatchesResult({required this.member, required this.matches});

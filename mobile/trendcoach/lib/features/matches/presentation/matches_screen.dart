@@ -11,6 +11,16 @@ import '../domain/match_signal.dart';
 import 'widgets/league_picker_sheet.dart';
 import 'widgets/match_tile.dart';
 
+/// 공개 픽만, 매우 유력 먼저 → 같은 단계는 시작 시간순.
+List<MatchSignal> publicPicks(List<MatchSignal> matches) {
+  final out = matches.where((m) => m.pick?.isPublic ?? false).toList();
+  out.sort((a, b) {
+    final t = (b.pick!.isStrong ? 1 : 0) - (a.pick!.isStrong ? 1 : 0);
+    return t != 0 ? t : a.kickoff.compareTo(b.kickoff);
+  });
+  return out;
+}
+
 /// 리그별 경기 수(전체 목록에서 센다).
 Map<String, int> leagueCounts(List<MatchSignal> matches) {
   final c = <String, int>{};
@@ -36,12 +46,19 @@ class _MatchesScreenState extends ConsumerState<MatchesScreen> {
   Widget build(BuildContext context) {
     // 전체를 한 번 받아 리그는 앱에서 거른다(비회원 맛보기도 리그별 1경기라 결과가 같음) → 리그 전환이 즉시.
     final value = ref.watch(matchesProvider('ALL'));
-    final counts = leagueCounts(value.value?.matches ?? const []);
+    // 공개 픽(매우 유력·유력)만 보여 준다.
+    final picks = publicPicks(value.value?.matches ?? const []);
+    final counts = leagueCounts(picks);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('경기'),
-        actions: [IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings'))],
+        title: const Text('유력 경기'),
+        actions: [
+          IconButton(
+            tooltip: '성적표',
+            icon: const Icon(Icons.fact_check_outlined),
+            onPressed: () => context.push('/record'),
+          ),IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings'))],
       ),
       body: Column(
         children: [
@@ -60,11 +77,14 @@ class _MatchesScreenState extends ConsumerState<MatchesScreen> {
               child: AsyncView(
                 value: value,
                 onRetry: () => ref.invalidate(matchesProvider('ALL')),
-                data: (r) => _MatchList(
-                  member: r.member,
-                  matches: _league == 'ALL' ? r.matches : r.matches.where((m) => m.league == _league).toList(),
-                  league: _league,
-                ),
+                data: (r) {
+                  final all = publicPicks(r.matches);
+                  return _MatchList(
+                    member: r.member,
+                    matches: _league == 'ALL' ? all : all.where((m) => m.league == _league).toList(),
+                    league: _league,
+                  );
+                },
               ),
             ),
           ),
@@ -244,7 +264,7 @@ class _MatchList extends StatelessWidget {
         children: [
           const SizedBox(height: 120),
           Center(
-            child: Text('$name예정된 경기가 없어요.', style: const TextStyle(color: AppColors.textMuted)),
+            child: Text('$name공개 기준을 넘는 유력 경기가 아직 없어요.', style: const TextStyle(color: AppColors.textMuted)),
           ),
         ],
       );
@@ -256,7 +276,7 @@ class _MatchList extends StatelessWidget {
       itemBuilder: (_, i) {
         if (!member && i == 0) {
           return const Text(
-            '비회원은 리그별 최고 등급 1경기만 시그널이 공개돼요.',
+            '비회원은 리그별 1경기만 픽이 공개돼요. 나머지는 단계만 보여요.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
           );
         }

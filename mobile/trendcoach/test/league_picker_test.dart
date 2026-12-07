@@ -20,13 +20,22 @@ MatchSignal _m(String id, String league, String home, String away) => MatchSigna
       'market': {'home': 0.5, 'draw': 0.25, 'away': 0.25},
       'odds': {'home': 1.9, 'draw': 3.4, 'away': 4.1},
       'signal': {'grade': 'B', 'score': 60, 'recommendation': 'HOME', 'recommendationText': '홈 승 유력', 'formType': '홈 우세형'},
+      'pick': {'side': 'HOME', 'prob': 0.7, 'tier': 'likely', 'group': 'main', 'tierN': 715, 'tierRate': 0.677},
     });
 
 final _all = MatchesResult(member: true, matches: [
   _m('1', 'PL', '아스널', '첼시'),
   _m('2', 'PL', '리버풀', '에버턴'),
   _m('3', 'TSL', '갈라타사라이', '리제스포르'),
+  _noPick('4', 'PL', '번리', '울버햄튼'),
 ]);
+
+// 공개 기준 미달 경기 — 목록·경기 수에서 빠져야 한다.
+MatchSignal _noPick(String id, String league, String home, String away) => MatchSignal.fromJson({
+      'matchId': id, 'league': league, 'kickoff': DateTime.now().add(const Duration(days: 1)).toIso8601String(),
+      'home': home, 'away': away, 'model': {'home': 0.4, 'draw': 0.3, 'away': 0.3},
+      'pick': {'side': 'HOME', 'prob': 0.4, 'tier': null, 'group': 'main'},
+    });
 
 Widget _app() => ProviderScope(
       overrides: [
@@ -52,7 +61,8 @@ void main() {
     expect(find.text('전체 3'), findsOneWidget);
     expect(find.byKey(const ValueKey('chip-PL')), findsOneWidget);
     expect(find.byKey(const ValueKey('chip-TSL')), findsNothing);
-    expect(find.text('갈라타사라이 vs 리제스포르'), findsOneWidget, reason: '전체에는 모든 리그 경기');
+    expect(find.text('갈라타사라이 vs 리제스포르'), findsOneWidget, reason: '전체에는 모든 리그 픽');
+    expect(find.text('번리 vs 울버햄튼'), findsNothing, reason: '공개 기준 미달 경기는 안 보임');
 
     // 시트 열기 → 지역 묶음과 경기 수
     await tester.tap(find.byKey(const ValueKey('league-picker')));
@@ -86,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('chip-PD')));
     await tester.pumpAndSettle();
-    expect(find.text('라리가에 예정된 경기가 없어요.'), findsOneWidget);
+    expect(find.text('라리가에 공개 기준을 넘는 유력 경기가 아직 없어요.'), findsOneWidget);
   });
 
   testWidgets('즐겨찾기 밖 리그를 고르면 임시 칩으로 보이고, 저장된 즐겨찾기를 불러온다', (tester) async {
