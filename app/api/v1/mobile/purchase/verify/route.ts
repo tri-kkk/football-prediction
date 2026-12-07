@@ -45,6 +45,7 @@ import {
 import {
   appleIapConfigured,
   fetchAndVerifyTransaction,
+  fetchCurrentEntitlement,
   APPLE_IAP_BUNDLE_ID,
 } from '@/lib/apple-iap'
 
@@ -131,10 +132,6 @@ async function handleIosVerify(ctx: {
   if (tx.revocationDate) {
     return errorResponse(400, ErrorCode.APPLE_TOKEN_INVALID, '환불/취소된 거래입니다.')
   }
-  const expiresMs = typeof tx.expiresDate === 'number' ? tx.expiresDate : 0
-  if (!expiresMs || expiresMs <= Date.now()) {
-    return errorResponse(400, ErrorCode.APPLE_TOKEN_INVALID, '이미 만료된 거래입니다.')
-  }
 
   // 3. appAccountToken(=회원 users.id) ↔ 요청 회원 매칭
   //    있으면 일치해야 하고, 없으면(오래된 거래 등) 요청 회원으로 귀속.
@@ -143,15 +140,29 @@ async function handleIosVerify(ctx: {
     return errorResponse(403, ErrorCode.FORBIDDEN, '거래의 계정 식별자가 요청 회원과 다릅니다.')
   }
 
-  // 4. 멱등 키 = originalTransactionId (복원 거래 공유)
-  const idemKey = tx.originalTransactionId || tx.transactionId || purchaseToken
-  const expiresAt = new Date(expiresMs)
-  const startTime = new Date(typeof tx.purchaseDate === 'number' ? tx.purchaseDate : Date.now())
-  // 금액: 거래 JWS의 price(1/1000 단위)·currency로 기록(판매국 10개국, Apple 자동환산).
-  //   price 없으면 한국 정가로 폴백.
+  // 4. 현재 유효 기간 조회 — Sandbox는 구독이 ~5분마다 자동 갱신돼 앱이 넘긴 단일 거래의
+  //    expiresDate가 이미 과거일 수 있다. getAllSubscriptionStatuses로 "최신 거래"를 받아
+  //    그 만료일로 부여한다. (단일 거래 만료로 하드 400 하지 않음 — 심사관 신규 결제도 즉시 통과)
+  let effTx = tx
+  try {
+    const ent = await fetchCurrentEntitlement(purchaseToken)
+    if (ent.latestTx && typeof ent.latestTx.expiresDate === 'number') effTx = ent.latestTx
+  } catch (e) {
+    console.warn('[purchase/verify][ios] 구독상태 조회 실패 — 넘어온 거래 기준:', (e as Error)?.message)
+  }
+
+  // 5. 멱등 키 = originalTransactionId (복원·갱신 공유), 만료는 최신 거래 기준
+  const idemKey =
+    effTx.originalTransactionId || tx.originalTransactionId || tx.transactionId || purchaseToken
+  const expiresMs = typeof effTx.expiresDate === 'number' ? effTx.expiresDate : 0
+  const expiresAt = new Date(expiresMs || Date.now())
+  const startTime = new Date(
+    typeof effTx.purchaseDate === 'number' ? effTx.purchaseDate : Date.now()
+  )
+  // 금액: 거래 JWS의 price(1/1000 단위)·currency로 기록(판매국 10개국, Apple 자동환산). 없으면 한국 정가.
   const amount =
-    typeof tx.price === 'number' ? Math.round(tx.price / 1000) : product.price
-  const currency = tx.currency || 'KRW'
+    typeof effTx.price === 'number' ? Math.round(effTx.price / 1000) : product.price
+  const currency = effTx.currency || 'KRW'
 
   // 5. 멱등성 — 같은 거래가 이미 처리됐는지
   const { data: existing } = await supabase

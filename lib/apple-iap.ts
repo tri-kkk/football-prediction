@@ -109,6 +109,55 @@ export async function fetchAndVerifyTransaction(
   throw lastErr || new Error('transaction not found in production or sandbox')
 }
 
+export interface CurrentEntitlement {
+  env: Environment
+  latestTx?: JWSTransactionDecodedPayload
+  renewalInfo?: JWSRenewalInfoDecodedPayload
+  status?: number // Apple Status: 1 active, 2 expired, 3 billing retry, 4 grace, 5 revoked
+}
+
+/**
+ * 구독의 "현재 유효 상태"를 조회한다(getAllSubscriptionStatuses).
+ * Sandbox는 구독이 ~5분마다 자동 갱신돼, 앱이 넘긴 단일 거래의 expiresDate가 이미 과거일 수 있다.
+ * 그래서 넘어온 거래로 상태를 조회해 **가장 최신(만료일 최대) 거래**를 돌려준다.
+ * 운영 먼저 → 실패 시 Sandbox 폴백.
+ */
+export async function fetchCurrentEntitlement(
+  transactionId: string
+): Promise<CurrentEntitlement> {
+  let lastErr: any = null
+  for (const env of [Environment.PRODUCTION, Environment.SANDBOX]) {
+    try {
+      const res = await makeClient(env).getAllSubscriptionStatuses(transactionId)
+      const verifier = makeVerifier(env)
+      let best:
+        | { tx: JWSTransactionDecodedPayload; renewal?: JWSRenewalInfoDecodedPayload; status?: number }
+        | null = null
+      for (const grp of res.data || []) {
+        for (const lt of grp.lastTransactions || []) {
+          if (!lt.signedTransactionInfo) continue
+          const tx = await verifier.verifyAndDecodeTransaction(lt.signedTransactionInfo)
+          const renewal = lt.signedRenewalInfo
+            ? await verifier.verifyAndDecodeRenewalInfo(lt.signedRenewalInfo)
+            : undefined
+          const exp = typeof tx.expiresDate === 'number' ? tx.expiresDate : 0
+          const bestExp =
+            best && typeof best.tx.expiresDate === 'number' ? best.tx.expiresDate : -1
+          if (!best || exp > bestExp) {
+            best = { tx, renewal, status: typeof lt.status === 'number' ? lt.status : undefined }
+          }
+        }
+      }
+      return { env, latestTx: best?.tx, renewalInfo: best?.renewal, status: best?.status }
+    } catch (e) {
+      lastErr = e
+      if (env === Environment.PRODUCTION) continue
+      throw e
+    }
+  }
+  throw lastErr || new Error('subscription status not found')
+}
+
 export interface VerifiedNotification {
   env: Environment
   payload: ResponseBodyV2DecodedPayload
