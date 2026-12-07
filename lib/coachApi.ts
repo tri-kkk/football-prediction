@@ -58,15 +58,37 @@ export interface PublicPick {
   side: 'HOME' | 'DRAW' | 'AWAY' | null; prob: number | null; tier: PickTier | null; group: LeagueGroup;
   tierN: number | null; tierRate: number | null;
 }
+export type NH = [n: number, hits: number];
 export interface TrackRecord {
   backtestPeriod: string;
   thresholds: { strong: number; likely: number };
+  revealHours: number;
+  /** 검증 기록(백테스트) — 실제 공개 기록과 섞지 않는다 */
+  validation: {
+    period: string; baseline: NH; picks: NH; strong: NH; likely: NH;
+    longestStreak: { strong: number; all: number };
+    monthly: [string, number, number][];
+    months: { qualified: number; above65: number };
+    weeks: { qualified: number; above70: number };
+    years: Record<string, NH>;
+    bands: { label: string; lo: number; n: number; hits: number }[];
+  };
+  /** 실제 공개 기록(킥오프 72시간 전 공개·고정된 픽) */
+  live: {
+    since: string | null;
+    all: { n: number; hits: number }; strong: { n: number; hits: number }; likely: { n: number; hits: number };
+    streak: { current: number; longest: number };
+    monthly: [string, number, number][];
+    avgHoursBefore: number | null;
+  };
   tiers: Record<PickTier, { n: number; hits: number; rate: number | null; liveN: number; liveHits: number }>;
   leagues: { code: string; n: number; hits: number; rate: number | null; group: LeagueGroup; liveN: number }[];
-  recent: { matchId: string; league: string; kickoff: string; home: string; away: string; pick: string; tier: PickTier; result: string; hit: boolean | null; score: string | null }[];
+  recent: { matchId: string; league: string; kickoff: string; home: string; away: string; pick: string; prob: number; tier: PickTier; revealedAt: string; hoursBefore: number; result: string; hit: boolean | null; score: string | null }[];
 }
 export interface MatchSignal {
   pick?: PublicPick | null;
+  /** 멤버 공개(고정) 시각 */
+  revealedAt?: string | null;
   matchId: string; league: string; kickoff: string; home: string; away: string;
   homeId?: number; awayId?: number; round?: string;
   model: { home: number; draw: number; away: number };
@@ -79,7 +101,7 @@ export interface SlipLegInput { matchId: string; pick: string; betOdds: number }
 
 // 경기 목록 클라 캐시: 홈↔경기 이동/리그 전환 시 60초 내 재요청은 즉시 반환.
 // 같은 리그 동시 요청은 dedup. force=true(당겨서 새로고침)면 캐시 무시하고 갱신.
-type MatchesRes = { league: string; member: boolean; count: number; matches: MatchSignal[] };
+type MatchesRes = { league: string; member: boolean; locked?: boolean; revealHours?: number; nextRevealAt?: string | null; count: number; matches: MatchSignal[] };
 const _matchCache = new Map<string, { t: number; data: MatchesRes }>();
 const _matchInflight = new Map<string, Promise<MatchesRes>>();
 const MATCHES_TTL = 60_000;

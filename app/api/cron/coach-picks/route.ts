@@ -1,14 +1,14 @@
 // app/api/cron/coach-picks/route.ts
 // POST (Supabase Cron)
-//   { "mode": "snapshot" } — 시작 전 경기의 픽을 coach_picks 에 기록·갱신. 킥오프가 지난 행은 건드리지 않으므로
-//                            마지막 스냅샷(킥오프 직전) = 공개된 픽으로 남는다.
-//   { "mode": "settle" }   — 끝난 경기를 API-Football 결과(90분 기준)로 채점.
+//   { "mode": "snapshot" } — 시작 전 경기의 픽을 coach_picks 에 기록·갱신(현재 모델 값).
+//                            킥오프 72시간 안에 들어온 공개 단계 경기는 처음 한 번 revealed_* 로 고정(멤버 공개).
+//   { "mode": "settle" }   — 끝난 경기를 API-Football 결과(90분 기준)로 채점. hit = 마지막 모델 픽, revealed_hit = 공개 고정 픽.
 //   mode 없음 = 둘 다.
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getMatchesWithSignals } from '@/lib/coachMatchService';
 import { argmaxPick, pickKey } from '@/lib/coachSignal';
-import { pickTier } from '@/lib/coachTier';
+import { pickTier, REVEAL_HOURS } from '@/lib/coachTier';
 import { loadLeagueRecords, groupOf } from '@/lib/coachLeagueGroups';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +45,30 @@ async function snapshot() {
     if (error) throw new Error(`snapshot upsert: ${error.message}`);
     saved += chunk.length;
   }
-  return { upcoming: matches.length, saved, tiers: { strong: rows.filter((r) => r.tier === 'strong').length, likely: rows.filter((r) => r.tier === 'likely').length } };
+  const revealed = await reveal(rows, now);
+  return { upcoming: matches.length, saved, revealed, tiers: { strong: rows.filter((r) => r.tier === 'strong').length, likely: rows.filter((r) => r.tier === 'likely').length } };
+}
+
+/** 킥오프 72시간 안 + 공개 단계 + 아직 미공개 → 지금 값으로 고정 공개. 한 번 공개되면 다시 바꾸지 않는다. */
+async function reveal(rows: { match_id: string; kickoff: string; tier: string | null; pick: string; pick_prob: number; model_home: number; model_draw: number; model_away: number }[], now: number) {
+  const horizon = now + REVEAL_HOURS * 3600_000;
+  const due = rows.filter((r) => r.tier && new Date(r.kickoff).getTime() <= horizon);
+  if (!due.length) return 0;
+  const { data: already, error } = await supabaseAdmin
+    .from('coach_picks').select('match_id').in('match_id', due.map((r) => r.match_id)).not('revealed_at', 'is', null);
+  if (error) throw new Error(`reveal select: ${error.message}`);
+  const done = new Set((already || []).map((r) => String(r.match_id)));
+  const at = new Date(now).toISOString();
+  let n = 0;
+  for (const r of due) {
+    if (done.has(r.match_id)) continue;
+    const { error: e } = await supabaseAdmin.from('coach_picks').update({
+      revealed_at: at, revealed_pick: r.pick, revealed_prob: r.pick_prob, revealed_tier: r.tier,
+      revealed_model: { home: r.model_home, draw: r.model_draw, away: r.model_away },
+    }).eq('match_id', r.match_id).is('revealed_at', null);
+    if (!e) n++;
+  }
+  return n;
 }
 
 // 1X2 는 90분 결과 — 연장·승부차기 경기는 score.fulltime 을 쓴다.
@@ -64,10 +87,11 @@ async function settle() {
   if (!key) throw new Error('API_FOOTBALL_KEY 없음');
   const cutoff = new Date(Date.now() - 135 * 60_000).toISOString(); // 킥오프 2시간 15분 뒤부터
   const { data: open, error } = await supabaseAdmin
-    .from('coach_picks').select('match_id,pick').is('settled_at', null).lt('kickoff', cutoff)
+    .from('coach_picks').select('match_id,pick,revealed_pick').is('settled_at', null).lt('kickoff', cutoff)
     .order('kickoff', { ascending: true }).limit(400);
   if (error) throw new Error(`settle select: ${error.message}`);
   const pickOf = new Map((open || []).map((r) => [r.match_id, r.pick]));
+  const revOf = new Map((open || []).map((r) => [r.match_id, r.revealed_pick as string | null]));
   const ids = [...pickOf.keys()];
   let settled = 0, voided = 0, pending = 0;
   for (let i = 0; i < ids.length; i += 20) { // ids= 최대 20개
@@ -84,6 +108,7 @@ async function settle() {
       const upd = {
         result: o.result, home_score: o.hs, away_score: o.as,
         hit: o.result === 'VOID' ? null : o.result === pickOf.get(id),
+        revealed_hit: o.result === 'VOID' || !revOf.get(id) ? null : o.result === revOf.get(id),
         settled_at: new Date().toISOString(),
       };
       const { error: e2 } = await supabaseAdmin.from('coach_picks').update(upd).eq('match_id', id);

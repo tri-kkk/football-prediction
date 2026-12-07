@@ -191,10 +191,17 @@ const tierLabels = {'strong': '매우 유력', 'likely': '유력'};
 const groupLabels = {'main': '주요 리그', 'ref_low': '참고 리그 · 정확도 낮음', 'ref_small': '참고 리그 · 표본 적음'};
 
 class MatchesResult {
-  const MatchesResult({required this.member, required this.matches});
+  const MatchesResult({required this.member, required this.matches, this.revealHours = 72, this.nextRevealAt});
 
+  /// false 면 다가오는 픽 0경기(회원제 잠금) — 성적표만 볼 수 있다.
   final bool member;
   final List<MatchSignal> matches;
+
+  /// 멤버 공개 시점(킥오프 몇 시간 전)
+  final int revealHours;
+
+  /// 지금 공개된 경기가 없을 때 다음 공개 예정 시각
+  final DateTime? nextRevealAt;
 }
 
 /// 리그 코드 → 화면에 쓰는 이름. 목록·지역 묶음은 leagues.dart 의 leagueCatalog.

@@ -11,12 +11,14 @@ class MatchesRepository {
 
   final ApiClient _api;
 
-  /// GET /api/coach/matches?league=… (비로그인·비회원은 리그별 1경기만 공개)
+  /// GET /api/coach/matches?league=… 회원: 킥오프 72시간 전 공개·고정된 픽. 비로그인·비회원: 0경기(member=false).
   Future<MatchesResult> fetch({String league = 'ALL'}) async {
     final j = await _api.get('/api/coach/matches', query: {'league': league});
     return MatchesResult(
       member: j['member'] == true,
       matches: asMapList(j['matches']).map(MatchSignal.fromJson).toList(),
+      revealHours: asInt(j['revealHours']) ?? 72,
+      nextRevealAt: asDate(j['nextRevealAt']),
     );
   }
 

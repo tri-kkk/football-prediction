@@ -32,6 +32,9 @@ export interface MatchSignal {
     side: Pick | null; prob: number | null; tier: Tier | null; group: LeagueGroup;
     tierN: number | null; tierRate: number | null; // 이 단계 적중 기록(백테스트 + 실제)
   } | null;
+  /** 멤버에게 공개(고정)된 시각. 없으면 아직 공개 전(revealAt 에 열림). lib/coachReveal.ts 가 채운다. */
+  revealedAt?: string | null;
+  revealAt?: string | null;
   teaser?: boolean; locked?: boolean;
 }
 

@@ -96,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('chip-PD')));
     await tester.pumpAndSettle();
-    expect(find.text('라리가에 공개 기준을 넘는 유력 경기가 아직 없어요.'), findsOneWidget);
+    expect(find.text('라리가에는 지금 공개된 경기가 없어요.'), findsOneWidget);
   });
 
   testWidgets('즐겨찾기 밖 리그를 고르면 임시 칩으로 보이고, 저장된 즐겨찾기를 불러온다', (tester) async {

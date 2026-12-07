@@ -14,6 +14,8 @@ export type LeagueGroup = 'main' | 'ref_low' | 'ref_small';
 export const TIER_STRONG = 0.72;
 export const TIER_LIKELY = 0.65;
 export const GROUP_MIN_SAMPLE = 30;
+/** 멤버 공개 시점: 킥오프 72시간 전부터(그 뒤 처음 기준을 넘으면 그때). 공개 순간의 픽으로 고정한다. */
+export const REVEAL_HOURS = 72;
 export const GROUP_MIN_RATE = 0.65;
 
 /** 2부 리그 — 데이터는 계속 모으지만(승격팀 보정용) 코치 화면·픽에서는 뺀다. */
@@ -28,7 +30,7 @@ export const BACKTEST_BASE: Record<string, [number, number]> = {
 };
 
 /** 단계별 백테스트 기준값 [경기 수, 적중 수] — 매우 유력은 2부 외 전 리그, 유력은 주요 리그만(위 공개 규칙 그대로). */
-export const TIER_BASE: Record<Tier, [number, number]> = { strong: [416, 330], likely: [715, 484] };
+export const TIER_BASE: Record<Tier, [number, number]> = { strong: [418, 331], likely: [715, 484] }; // = coachBacktestStats
 export const BACKTEST_PERIOD = '2025년 1월 ~ 2026년 12월';
 export const TIER_KO: Record<Tier, string> = { strong: '매우 유력', likely: '유력' };
 export const GROUP_KO: Record<LeagueGroup, string> = { main: '주요 리그', ref_low: '참고 리그 · 정확도 낮음', ref_small: '참고 리그 · 표본 적음' };

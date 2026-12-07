@@ -1,15 +1,13 @@
 // app/api/coach/slips/route.ts
 // POST: 내 픽 저장(1경기 = 단일 픽, 2경기 이상 = 조합) / GET: 내 픽 목록. 멤버십 전용.
-// 금액·배당은 받지 않는다. 담는 순간의 모델 확률·공개 단계를 서버가 스냅샷(조작 방지).
+// 금액·배당은 받지 않는다. 공개(고정)된 픽만 담을 수 있고, 확률·단계는 고정 값을 서버가 기록(조작 방지).
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/mobile-auth';
 import { getCoachUser } from '@/lib/coachAuth';
 import { checkCoachMembership } from '@/lib/checkCoachMembership';
-import { getMatchSignal } from '@/lib/coachMatchService';
+import { getPublishedMatch } from '@/lib/coachReveal';
 import { combinedProb } from '@/lib/coachSlip';
-import { pickKey, type Pick } from '@/lib/coachSignal';
-import { pickTier } from '@/lib/coachTier';
-import { loadRecords } from '@/lib/coachLeagueGroups';
+import type { Pick } from '@/lib/coachSignal';
 
 const PICKS: Pick[] = ['HOME', 'DRAW', 'AWAY'];
 interface LegIn { matchId: string; pick: Pick }
@@ -31,19 +29,18 @@ export async function POST(req: NextRequest) {
     if (!PICKS.includes(l.pick)) return NextResponse.json({ error: 'pick은 HOME/DRAW/AWAY' }, { status: 400 });
   }
 
-  const rec = await loadRecords().catch(() => null);
   const legRows: any[] = [];
   for (const l of legs) {
-    const sig = await getMatchSignal(l.matchId);
+    const sig = await getPublishedMatch(l.matchId);
     if (!sig) return NextResponse.json({ error: `경기 없음: ${l.matchId}` }, { status: 404 });
     if (new Date(sig.kickoff).getTime() < Date.now()) return NextResponse.json({ error: `이미 시작된 경기 포함: ${sig.home} vs ${sig.away}` }, { status: 409 });
-    const hasModel = sig.model && sig.model.home + sig.model.draw + sig.model.away > 0;
-    const prob = hasModel ? sig.model[pickKey(l.pick)] : null;
-    const group = rec?.leagues[sig.league]?.group ?? 'ref_small';
+    const p = sig.pick;
+    if (!p?.tier || !p.side || p.prob == null) return NextResponse.json({ error: `아직 공개 전인 경기예요: ${sig.home} vs ${sig.away}` }, { status: 409 });
+    if (p.side !== l.pick) return NextResponse.json({ error: `공개된 픽과 다른 쪽은 담을 수 없어요: ${sig.home} vs ${sig.away}` }, { status: 400 });
     legRows.push({
       match_id: l.matchId, pick: l.pick, bet_odds: null,
-      model_prob: prob != null ? Math.round(prob * 10000) / 10000 : null,
-      tier: prob != null ? pickTier(prob, sig.league, group) : null,
+      model_prob: Math.round(p.prob * 10000) / 10000,
+      tier: p.tier,
       league: sig.league ?? null, home_team: sig.home ?? null, away_team: sig.away ?? null,
       kickoff: sig.kickoff ?? null, round: sig.round ?? null, signal_grade: sig.signal?.grade ?? null,
     });

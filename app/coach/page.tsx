@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { coachApi, MembershipError, AuthError, mainLoginUrl, type MatchSignal, type TrackRecord } from '@/lib/coachApi';
-import { MatchCard, Skeleton, HeaderBand, LoginRequired } from './ui';
+import { MatchCard, Skeleton, HeaderBand, LoginRequired, revealStr } from './ui';
 import { PullToRefresh } from './PullToRefresh';
 import { ExitGate } from './ExitGate';
 
@@ -36,7 +36,7 @@ function Hero() {
       <div style={{ fontSize: 23, fontWeight: 800, lineHeight: 1.28, letterSpacing: -.5, margin: '2px 0 10px', maxWidth: 270 }}>감이 아니라 <b style={{ color: '#5aa0f0' }}>데이터로</b><br />유력 경기를 고르세요</div>
       <div style={{ fontSize: 12.5, color: '#aebccd', lineHeight: 1.62, marginBottom: 20, maxWidth: 236 }}>배당과 상관없이, 데이터가 유력하다고 보는 경기만 골라 드려요</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 22 }}>
-        {[['매우 유력 · 유력 경기만 선별', false], ['등급별 적중률 공개', false], ['리그별 성적표 · 최근 결과', false]].map(([t, uniq], i) => (
+        {[['경기 72시간 전 유력 경기 공개', false], ['공개한 픽 그대로 채점', false], ['틀린 픽까지 성적표에 공개', false]].map(([t, uniq], i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600, maxWidth: 290 }}>
             <span style={{ width: 24, height: 24, flex: '0 0 auto', borderRadius: 7, background: 'rgba(57,135,229,.16)', display: 'grid', placeItems: 'center', color: '#5aa0f0', fontWeight: 800, fontSize: 12 }}>✓</span>
             {t as string}{uniq && <span style={{ fontSize: 9, fontWeight: 800, background: 'rgba(12,163,12,.2)', color: '#54d854', padding: '2px 6px', borderRadius: 5, letterSpacing: .2 }}>국내 유일</span>}
@@ -73,7 +73,7 @@ function Kpi({ label, value, sub, tone, empty, hero, onInfo, infoActive }: { lab
 const sect = (t: string, color = '#898781') => <div style={{ fontSize: 12, fontWeight: 700, color, margin: '18px 2px 10px', letterSpacing: .6 }}>{t}</div>;
 
 export default function CoachHome() {
-  const [data, setData] = useState<{ member: boolean; matches: MatchSignal[] } | null>(null);
+  const [data, setData] = useState<{ member: boolean; matches: MatchSignal[]; nextRevealAt?: string | null; revealHours?: number } | null>(null);
   const [mine, setMine] = useState<PickSummary | null>(null);
   const [rec, setRec] = useState<TrackRecord | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'guest' | 'auth' | 'error'>('loading');
@@ -107,6 +107,18 @@ export default function CoachHome() {
       {state === 'error' && <p style={{ color: '#e66767', marginTop: 40, textAlign: 'center' }}>{err}</p>}
 
       {state === 'guest' && <Hero />}
+      {state === 'guest' && rec && (
+        <a href="/coach/record" className="tc-press" style={{ display: 'flex', alignItems: 'center', gap: 14, background: '#1a1a19', border: '1px solid rgba(255,255,255,.1)', borderRadius: 16, padding: '14px 15px', textDecoration: 'none', color: 'inherit', marginBottom: 12 }}>
+          <div style={{ flex: '0 0 auto', textAlign: 'center' }}>
+            <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: -.6, color: '#79b0f0', fontVariantNumeric: 'tabular-nums' }}>{(rec.validation.strong[1] / rec.validation.strong[0] * 100).toFixed(1)}%</div>
+            <div style={{ fontSize: 10.5, color: '#898781', marginTop: 2 }}>매우 유력 적중률</div>
+          </div>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: '#c3c2b7', lineHeight: 1.55 }}>
+            {rec.validation.strong[0].toLocaleString()}경기 검증 · 최장 {rec.validation.longestStreak.strong}경기 연속 적중
+            <div style={{ color: '#9cc4f4', fontWeight: 800, marginTop: 4 }}>성적표 보기 →</div>
+          </div>
+        </a>
+      )}
 
       {state === 'ok' && (
         <>
@@ -130,11 +142,14 @@ export default function CoachHome() {
         </>
       )}
 
-      {(state === 'ok' || state === 'guest') && featured && (
+      {state === 'ok' && !featured && data && (
+        <div style={{ fontSize: 12, color: '#898781', textAlign: 'center', margin: '18px 0 6px', lineHeight: 1.6 }}>
+          지금 공개된 유력 경기가 없어요.{data.nextRevealAt ? <><br />다음 공개 예정 {revealStr(data.nextRevealAt)}</> : null}
+        </div>
+      )}
+      {state === 'ok' && featured && (
         <>
-          {state === 'guest'
-            ? sect('오늘의 유력 경기 · 맛보기', '#4bd14b')
-            : sect('오늘의 유력 경기')}
+          {sect('지금 가장 유력한 경기')}
           <MatchCard m={featured} member={!!data?.member} featured />
           <Link href="/coach/matches" style={{ display: 'block', textAlign: 'center', border: '1px solid rgba(255,255,255,.1)', background: '#1a1a19', color: '#c3c2b7', fontWeight: 700, fontSize: 12.5, padding: 11, borderRadius: 12, textDecoration: 'none', marginBottom: 4 }}>유력 경기 전체 보기 →</Link>
         </>

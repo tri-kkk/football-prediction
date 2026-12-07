@@ -1,10 +1,11 @@
 // lib/coachChat/tools.ts
 // AI 코치 도구(픽 전용). LLM 은 숫자를 만들지 않고, 이 도구들이 DB·예측 모델에서 가져온 값만 인용한다.
 // 배당·시장 확률·금액은 도구 결과에 아예 넣지 않는다(앱이 배당을 보여 주지 않으므로 코치도 말하지 않게).
-// 확률·단계는 경기 화면과 같은 단일 진실원(getMatchesWithSignals → attachPicks)을 쓴다.
+// 확률·단계는 경기 화면과 같은 공개 고정 값(lib/coachReveal.ts → coach_picks.revealed_*)을 쓴다. 비회원은 다가오는 픽 0경기.
 import type Anthropic from '@anthropic-ai/sdk';
-import { getMatchesWithSignals, getMatchSignal, type MatchSignal } from '../coachMatchService';
-import { gateMatches, publicView } from '../coachGate';
+import type { MatchSignal } from '../coachMatchService';
+import { publicView } from '../coachGate';
+import { getPublishedMatches, getPublishedMatch } from '../coachReveal';
 import { LEAGUES } from '../ksmModel';
 import { SECOND_TIER, TIER_KO, GROUP_KO, BACKTEST_PERIOD, type Tier } from '../coachTier';
 import { loadRecords } from '../coachLeagueGroups';
@@ -152,18 +153,20 @@ export function createToolRunner(ctx: ToolContext) {
     cards.push({ type: 'match', match: publicView(m) });
   }
 
-  const allGated = memo(async () => gateMatches(await getMatchesWithSignals('ALL'), ctx.member));
+  // 회원: 공개(고정)된 픽만. 비회원: 다가오는 픽 0경기(성적표만).
+  const allGated = memo(async () => (ctx.member ? getPublishedMatches() : []));
   const records = memo(() => loadRecords());
 
   async function findMatch(matchId: string): Promise<MatchSignal | null> {
+    if (!ctx.member) return null;
     const hit = (await allGated()).find((m) => m.matchId === String(matchId));
     if (hit) return hit;
-    const one = await getMatchSignal(String(matchId)); // 목록 밖(지원 리그 외 등)
-    return one ? gateMatches([one], ctx.member)[0] : null;
+    return getPublishedMatch(String(matchId)); // 목록 밖·공개 전(픽 비어 있음)
   }
 
   const handlers: Record<string, (input: any) => Promise<unknown>> = {
     async find_matches(input) {
+      if (!ctx.member) return { member: false, note: '다가오는 경기 픽은 멤버십 전용. 성적표(get_track_record)는 누구나 볼 수 있다고 안내할 것.' };
       const league = typeof input.league === 'string' ? input.league : 'ALL';
       const within = Math.min(Math.max(Number(input.within_hours) || 168, 1), 24 * 14);
       const limit = Math.min(Math.max(Number(input.limit) || 12, 1), 30);
@@ -211,7 +214,8 @@ export function createToolRunner(ctx: ToolContext) {
 
     async get_match_pick(input) {
       const m = await findMatch(String(input.match_id ?? ''));
-      if (!m) return { error: '경기를 찾을 수 없음' };
+      if (!m) return ctx.member ? { error: '경기를 찾을 수 없음' } : { member: false, note: '경기 픽은 멤버십 전용.' };
+      if (!m.pick?.tier) return { ...compact(m), note: m.revealAt ? `아직 공개 전. ${kstLabel(m.revealAt)}에 공개 기준을 넘으면 열린다고 안내할 것.` : '공개 기준 미달' };
       addMatchCard(m);
       const rec = await records();
       const lr = rec.leagues[m.league];

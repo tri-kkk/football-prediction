@@ -267,7 +267,7 @@ export function MatchCard({ m, member, onAdd, featured, index }: { m: MatchSigna
     haptic();
     inCart ? cart.remove(m.matchId)
       : cart.add({ matchId: m.matchId, home: m.home, away: m.away, league: m.league, kickoff: m.kickoff, pick: recPick as any,
-          prob: m.model ? (m.model as any)[recPick === 'HOME' ? 'home' : recPick === 'DRAW' ? 'draw' : 'away'] ?? null : null,
+          prob: m.pick?.prob ?? null,
           tier: m.pick?.tier ?? null });
   };
   // 카드 stagger 등장: 인덱스별 지연(최대 6장까지만 단계적, 이후 동일).
@@ -343,3 +343,25 @@ export function MatchCard({ m, member, onAdd, featured, index }: { m: MatchSigna
     </div>
   );
 }
+
+/** 회원제 잠금: 비회원에게 다가오는 픽 대신 보여 주는 안내(성적표 · 멤버십). */
+export function PicksLocked({ revealHours = 72, compact }: { revealHours?: number; compact?: boolean }) {
+  return (
+    <div className="tc-fade" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(160deg,#1f2b3d,#15191f 70%)', border: '1px solid rgba(57,135,229,.3)', borderRadius: 18, padding: compact ? 18 : 24, margin: '12px 0', textAlign: 'center' }}>
+      <div style={{ width: 46, height: 46, borderRadius: 14, margin: '0 auto 12px', display: 'grid', placeItems: 'center', background: 'rgba(57,135,229,.16)', color: '#79b0f0' }}>
+        <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+      </div>
+      <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: -.3 }}>유력 경기는 멤버에게만 공개돼요</div>
+      <p style={{ fontSize: 12.5, color: '#aebccd', lineHeight: 1.65, margin: '8px auto 16px', maxWidth: 290 }}>
+        경기 시작 {revealHours}시간 전에 매우 유력·유력 경기를 공개하고, 공개한 픽 그대로 채점해요. 지난 결과는 누구나 성적표에서 볼 수 있어요.
+      </p>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+        <a href="/coach/record" className="tc-press" style={{ border: '1px solid rgba(255,255,255,.14)', background: 'rgba(255,255,255,.04)', color: '#e6e5df', fontWeight: 800, fontSize: 13, padding: '11px 18px', borderRadius: 11, textDecoration: 'none' }}>성적표 보기</a>
+        <a href="/coach/pricing" className="tc-press" style={{ background: 'linear-gradient(180deg,#4491ea,#2f74d0)', color: '#fff', fontWeight: 800, fontSize: 13, padding: '11px 18px', borderRadius: 11, textDecoration: 'none' }}>멤버십 시작하기</a>
+      </div>
+    </div>
+  );
+}
+
+/** '12/8(화) 20:40' 형식(사용자 기기 시간대) */
+export const revealStr = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
