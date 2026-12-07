@@ -25,3 +25,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # 인트로·성적표 숫자용 Inter(OFL). 숫자·라틴·₩만 남긴 서브셋(각 21KB). 고정폭 숫자(tnum) 포함.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Medium.otf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.otf
+          weight: 600

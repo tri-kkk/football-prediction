@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/chat/presentation/chat_screen.dart';
+import '../features/intro/application/intro_gate.dart';
+import '../features/intro/presentation/intro_screen.dart';
 import '../features/matches/domain/match_signal.dart';
 import '../features/matches/presentation/match_detail_screen.dart';
 import '../features/matches/presentation/matches_screen.dart';
@@ -46,6 +49,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      // 첫 실행 인트로(?mode=full) · 비회원 재방문/잠긴 곳 탭 시 멤버십 장만(?mode=paywall)
+      GoRoute(
+        path: '/intro',
+        pageBuilder: (context, state) => CustomTransitionPage(
+          fullscreenDialog: true,
+          transitionDuration: const Duration(milliseconds: 360),
+          transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOutCubic), child: child),
+          child: IntroScreen(
+            mode: state.uri.queryParameters['mode'] == 'paywall' ? IntroMode.paywall : IntroMode.full,
+            onClose: () => context.canPop() ? context.pop() : context.go('/chat'),
+            onRecord: () => context.go('/record'),
+            onLogin: () => context.push('/settings'),
+          ),
+        ),
+      ),
     ],
   );
 });
