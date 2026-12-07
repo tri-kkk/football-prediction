@@ -242,7 +242,7 @@ async function handleIosVerify(ctx: {
     amount,
     buyer_email: userEmail,
     goods_name: product.label,
-    payment_method: 'APPSTORE_IAP',
+    payment_method: 'APPLE_IAP', // varchar(10) — 'APPSTORE_IAP'(12자)는 오버플로우
     order_date: startTime.toISOString(),
     raw_response: tx,
   })
@@ -259,7 +259,7 @@ async function handleIosVerify(ctx: {
     expires_at: expiresAt.toISOString(),
     payment_id: idemKey,
     price: amount,
-    payment_method: 'APPSTORE_IAP',
+    payment_method: 'APPLE_IAP', // varchar(10)
     auto_renew: true, // 신규 결제는 자동갱신 ON. 해지는 ASSN V2 웹훅이 false로 전환.
   })
   if (subError) {
@@ -316,7 +316,7 @@ async function handleIosVerify(ctx: {
       `🚪 채널: 📱 모바일 앱 (App Store IAP)`
   )
   capturePostHogEvent('subscription_completed', userId, {
-    provider: 'APPSTORE_IAP',
+    provider: 'APPLE_IAP',
     plan: product.plan,
     price: product.price,
     productId,

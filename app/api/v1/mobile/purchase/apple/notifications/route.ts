@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
             expires_at: expiresAtIso,
             payment_id: origTxId,
             price: product.price,
-            payment_method: 'APPSTORE_IAP',
+            payment_method: 'APPLE_IAP', // varchar(10)
             auto_renew: autoRenewFromInfo ?? true,
           })
           if (!error) await bumpUser(supabase, userId, expiresAtIso)
