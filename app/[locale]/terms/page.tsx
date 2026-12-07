@@ -5,7 +5,8 @@ import { useLanguage } from '../../contexts/LanguageContext'
 
 // 버전 히스토리
 const VERSIONS = [
-  { id: 'v2.0', date: '2026-02-06', label_ko: '2026년 2월 6일 (현재)', label_en: 'February 6, 2026 (Current)' },
+  { id: 'v2.1', date: '2026-12-07', label_ko: '2026년 12월 7일 (현재)', label_en: 'December 7, 2026 (Current)' },
+  { id: 'v2.0', date: '2026-02-06', label_ko: '2026년 2월 6일', label_en: 'February 6, 2026' },
   { id: 'v1.1', date: '2025-01-14', label_ko: '2025년 1월 14일', label_en: 'January 14, 2025' },
   { id: 'v1.0', date: '2025-11-06', label_ko: '2025년 11월 6일', label_en: 'November 6, 2025' },
 ]
@@ -13,7 +14,7 @@ const VERSIONS = [
 export default function TermsPage() {
   const { language } = useLanguage()
   const isKo = language === 'ko'
-  const [selectedVersion, setSelectedVersion] = useState('v2.0')
+  const [selectedVersion, setSelectedVersion] = useState('v2.1')
 
   return (
     <div className="min-h-screen bg-[#0f0f0f] text-white py-12">
@@ -45,7 +46,7 @@ export default function TermsPage() {
 
         {/* Content */}
         <div className="prose prose-invert max-w-none">
-          {selectedVersion === 'v2.0' ? (
+          {selectedVersion === 'v2.1' || selectedVersion === 'v2.0' ? (
             <TermsV2_0 isKo={isKo} />
           ) : selectedVersion === 'v1.1' ? (
             <TermsV1_1 isKo={isKo} />
@@ -92,7 +93,7 @@ function TermsV2_0({ isKo }: { isKo: boolean }) {
           {isKo ? '2.1 회원가입' : '2.1 Registration'}
         </h3>
         <ul className="list-disc list-inside text-gray-300 space-y-2 ml-4 mb-4">
-          <li>{isKo ? '회원가입은 Google 또는 Naver 소셜 로그인을 통해 진행됩니다' : 'Registration is done through Google or Naver social login'}</li>
+          <li>{isKo ? '회원가입은 Google, Apple 또는 Naver 소셜 로그인을 통해 진행됩니다' : 'Registration is done through Google, Apple, or Naver social login'}</li>
           <li>{isKo ? '회원가입 시 이용약관 및 개인정보처리방침에 동의해야 합니다' : 'You must agree to the Terms of Service and Privacy Policy when registering'}</li>
           <li>{isKo ? '허위 정보로 가입 시 서비스 이용이 제한될 수 있습니다' : 'Service may be restricted if you register with false information'}</li>
         </ul>
@@ -181,6 +182,17 @@ function TermsV2_0({ isKo }: { isKo: boolean }) {
           <li>{isKo ? '신용카드, 체크카드 결제를 지원합니다' : 'Credit card and debit card payments are supported'}</li>
           <li>{isKo ? '결제 정보는 PG사에서 안전하게 관리되며, 회사가 카드번호 등 민감 정보를 직접 저장하지 않습니다' : 'Payment information is securely managed by the PG, and the Company does not directly store sensitive information such as card numbers'}</li>
         </ul>
+
+        <h3 className="text-xl font-semibold mb-3 text-emerald-400 mt-6">
+          {isKo ? '4.5 앱 내 결제 (구독)' : '4.5 In-App Purchase (Subscription)'}
+        </h3>
+        <ul className="list-disc list-inside text-gray-300 space-y-2 ml-4">
+          <li>{isKo ? '앱에서 구매하는 프리미엄 구독(1개월·3개월)은 Google Play 또는 App Store를 통한 자동 갱신 구독입니다' : 'Premium subscriptions (1-month / 3-month) purchased in the app are auto-renewing subscriptions through Google Play or the App Store'}</li>
+          <li>{isKo ? '구독은 해지하기 전까지 같은 기간·요금으로 자동 갱신되며, 요금은 각 스토어 계정의 결제 수단으로 청구됩니다' : 'Subscriptions automatically renew at the same period and price until cancelled, and are charged to the payment method of your store account'}</li>
+          <li>{isKo ? '다음 갱신일 24시간 전까지 해지하지 않으면 자동으로 갱신됩니다' : 'The subscription renews automatically unless cancelled at least 24 hours before the next renewal date'}</li>
+          <li>{isKo ? '해지는 각 스토어의 구독 관리(Google Play: 구독 / App Store: 설정 > Apple 계정 > 구독)에서 할 수 있으며, 해지해도 이미 결제한 기간이 끝날 때까지 이용할 수 있습니다' : 'You can cancel in the subscription management of each store (Google Play: Subscriptions / App Store: Settings > Apple Account > Subscriptions). After cancellation, you can continue using the service until the end of the already-paid period'}</li>
+          <li>{isKo ? '앱 내 결제의 환불은 각 스토어(Google·Apple)의 환불 정책과 절차를 따릅니다' : 'Refunds for in-app purchases follow the refund policy and procedures of each store (Google / Apple)'}</li>
+        </ul>
       </section>
 
       {/* 5. 환불 정책 */}
@@ -192,7 +204,8 @@ function TermsV2_0({ isKo }: { isKo: boolean }) {
           <li>{isKo ? '이용권은 구매 즉시 효력이 발생하는 디지털 서비스입니다' : 'Access passes are digital services that take effect immediately upon purchase'}</li>
           <li>{isKo ? '결제 후 서비스를 이용하지 않은 경우, 구매일로부터 7일 이내에 환불을 요청할 수 있습니다' : 'If you have not used the service, you may request a refund within 7 days of purchase'}</li>
           <li>{isKo ? '서비스 이용 이력이 있는 경우 환불이 제한될 수 있습니다' : 'Refunds may be limited if you have a service usage history'}</li>
-          <li>{isKo ? '환불은 고객센터 이메일을 통해 요청할 수 있습니다' : 'Refund requests can be made through customer service email'}</li>
+          <li>{isKo ? '웹 결제(SeedPay)의 환불은 고객센터 이메일을 통해 요청할 수 있습니다' : 'Refunds for web (SeedPay) payments can be requested through customer service email'}</li>
+          <li>{isKo ? '앱 내 결제(Google Play·App Store)의 환불은 각 스토어의 환불 정책·절차를 따르며, 위 7일 기준은 웹 결제(SeedPay)에만 적용됩니다' : 'Refunds for in-app purchases (Google Play / App Store) follow the refund policy of each store; the 7-day standard above applies only to web (SeedPay) payments'}</li>
         </ul>
         <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-4">
           <p className="text-gray-300">

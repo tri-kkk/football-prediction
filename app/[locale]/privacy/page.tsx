@@ -5,7 +5,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 
 // 버전 히스토리
 const VERSIONS = [
-  { id: 'v2.1', date: '2026-10-01', label_ko: '2026년 10월 1일 (현재)', label_en: 'October 1, 2026 (Current)' },
+  { id: 'v2.1', date: '2026-12-07', label_ko: '2026년 12월 7일 (현재)', label_en: 'December 7, 2026 (Current)' },
   { id: 'v2.0', date: '2026-02-06', label_ko: '2026년 2월 6일', label_en: 'February 6, 2026' },
   { id: 'v1.1', date: '2025-01-14', label_ko: '2025년 1월 14일', label_en: 'January 14, 2025' },
   { id: 'v1.0', date: '2025-11-06', label_ko: '2025년 11월 6일', label_en: 'November 6, 2025' },
@@ -79,8 +79,8 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
       {isKo && (
       <div className="bg-[#1a1a1a] rounded-2xl p-8 border border-gray-800 space-y-8">
         <div className="border-b border-gray-700 pb-4">
-          <h2 className="text-2xl font-bold text-white">모바일 앱(Android) 서비스 추가 조항</h2>
-          <p className="text-gray-400 text-sm mt-2">본 조항은 TrendSoccer 모바일 앱에 적용됩니다. (iOS 출시 시 동일 조항을 적용하고 iOS 항목을 보강합니다.) 시행일: 2026-10-01</p>
+          <h2 className="text-2xl font-bold text-white">모바일 앱(Android·iOS) 서비스 추가 조항</h2>
+          <p className="text-gray-400 text-sm mt-2">본 조항은 TrendSoccer 모바일 앱(Android·iOS)에 적용됩니다. 시행일: 2026-12-07</p>
         </div>
 
         {/* 앱-1 */}
@@ -90,17 +90,18 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
           <p className="text-gray-300 font-semibold mt-3">1) 회원가입 및 로그인 시 (필수)</p>
           <ul className="list-disc list-inside text-gray-300 space-y-1 ml-4">
             <li>Google 또는 네이버 계정 로그인: 이름, 이메일 주소, 로그인 서비스의 회원 식별값</li>
+            <li>Apple 로그인(Sign in with Apple): 이메일 주소(이용자 선택 시 Apple이 제공하는 가린 이메일 포함), 이름(이용자가 공유한 경우), Apple 사용자 식별자</li>
           </ul>
           <p className="text-gray-300 font-semibold mt-3">2) 앱 이용 과정에서 자동으로 수집되는 정보</p>
           <ul className="list-disc list-inside text-gray-300 space-y-1 ml-4">
             <li>기기 정보: 광고식별자(ADID), 앱 인스턴스 식별값, 기기 모델, 운영체제 버전, 앱 버전</li>
-            <li>앱 이용 기록: 화면 방문 및 기능 이용 기록, 경기 리포트 열람 기록, 가입 방식(Google·네이버)</li>
+            <li>앱 이용 기록: 화면 방문 및 기능 이용 기록, 경기 리포트 열람 기록, 가입 방식(Google·Apple·네이버)</li>
             <li>구매 기록: 구독 상품 정보, 결제 금액, 결제 통화</li>
             <li>접속 정보: IP 주소 및 이를 통해 추정되는 대략적인 위치(국가·도시 단위)</li>
             <li>앱 성능 정보: 앱 실행 시간, 비정상 종료율 등 진단 정보, 앱 비정상 종료 시의 오류 기록(비정상 종료 로그·오류 발생 위치·기기 모델·OS 버전·앱 설치 식별값)</li>
             <li>알림 수신용 토큰(푸시 알림 수신에 동의한 경우)</li>
           </ul>
-          <p className="text-gray-400 text-sm mt-3">회사는 결제 수단 정보(카드 번호 등)를 수집하지 않습니다. 인앱 결제는 Google Play 결제 시스템에서 처리됩니다.</p>
+          <p className="text-gray-400 text-sm mt-3">회사는 결제 수단 정보(카드 번호 등)를 수집하지 않습니다. 인앱 결제는 Google Play 또는 App Store 결제 시스템에서 처리되며, 회사는 스토어 거래 ID·구매 상품·결제/만료 일시만 전달받습니다.</p>
         </section>
 
         {/* 앱-2 */}
@@ -112,6 +113,7 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
             <li><strong>Google LLC (Firebase Crashlytics)</strong> — 이전국가: 미국 / 이전항목: 비정상 종료 로그, 오류 발생 위치, 기기 모델, OS 버전, 앱 설치 식별값 / 목적: 앱 오류 분석 및 안정성 개선 / 보유·이용 기간: 수집일로부터 90일</li>
             <li><strong>Google LLC (AdMob)</strong> — 이전국가: 미국 / 이전항목: 광고식별자, IP 주소, 앱 이용 기록, 진단 정보 / 목적: 광고 게재, 광고 성과 측정, 부정 이용 방지 / 보유·이용 기간: 회원 탈퇴 또는 위탁 계약 종료 시까지</li>
             <li><strong>Google LLC (Google Play 결제, Google 로그인)</strong> — 이전국가: 미국 / 이전항목: 구매 기록, Google 계정 식별값 / 목적: 인앱 결제 처리, 로그인 인증 / 보유·이용 기간: 관련 법령에 따른 보존 기간까지</li>
+            <li><strong>Apple Inc. (App Store 결제, Apple로 로그인)</strong> — 이전국가: 미국 / 이전항목: 스토어 거래 ID·구매 기록, Apple 사용자 식별자, 이메일 주소 / 목적: 인앱 결제 검증, 로그인 인증 / 보유·이용 기간: 관련 법령에 따른 보존 기간까지</li>
             <li><strong>Meta Platforms, Inc.</strong> — 이전국가: 미국 / 이전항목: 광고식별자, 기기 정보, 앱 이용 기록(가입 방식, 리포트 열람), 구매 기록(금액, 통화) / 목적: 광고 성과 측정 및 마케팅 / 보유·이용 기간: 회원 탈퇴 또는 위탁 계약 종료 시까지</li>
             <li><strong>Supabase, Inc.</strong> — 이전국가: 호주(시드니 리전 서버) / 이전항목: 이름, 이메일 주소, 로그인 서비스 식별값, 구독·구매 정보 / 목적: 회원 정보 저장 및 인증 처리 / 보유·이용 기간: 회원 탈퇴 후 30일까지(법령상 보존 항목은 해당 기간까지)</li>
           </ul>
@@ -119,6 +121,7 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
           <p className="text-gray-300 font-semibold mt-4">이전받는 자의 개인정보 보호 문의처</p>
           <ul className="list-disc list-inside text-gray-300 space-y-1 ml-4">
             <li>Google LLC: <a href="https://policies.google.com/privacy" className="text-emerald-400 hover:text-blue-300">https://policies.google.com/privacy</a></li>
+            <li>Apple Inc.: <a href="https://www.apple.com/legal/privacy/" className="text-emerald-400 hover:text-blue-300">https://www.apple.com/legal/privacy/</a></li>
             <li>Meta Platforms, Inc.: <a href="https://www.facebook.com/privacy/policy" className="text-emerald-400 hover:text-blue-300">https://www.facebook.com/privacy/policy</a></li>
             <li>Supabase, Inc.: <a href="https://supabase.com/privacy" className="text-emerald-400 hover:text-blue-300">https://supabase.com/privacy</a></li>
           </ul>
@@ -126,7 +129,7 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
           <p className="text-gray-300 font-semibold mt-4">국외 이전 거부 방법 및 효과</p>
           <ul className="list-disc list-inside text-gray-300 space-y-1 ml-4">
             <li>이용자는 회원 탈퇴 또는 고객센터(trikilab2025@gmail.com)를 통해 국외 이전을 거부할 수 있습니다.</li>
-            <li>Google 로그인, 회원 정보 저장(Supabase), 인앱 결제는 서비스 제공에 필수이므로, 거부할 경우 앱 이용이 제한됩니다.</li>
+            <li>Google·Apple 로그인, 회원 정보 저장(Supabase), 인앱 결제는 서비스 제공에 필수이므로, 거부할 경우 앱 이용이 제한됩니다.</li>
             <li>광고 목적의 이전(AdMob, Meta)은 「앱-3」의 방법으로 광고식별자 사용을 중지해 거부할 수 있으며, 이 경우에도 앱의 기본 기능은 이용할 수 있습니다.</li>
           </ul>
           <p className="text-gray-400 text-sm mt-3">국내 처리위탁: 네이버㈜ — 네이버 계정 로그인 인증 (국외 이전 없음)</p>
@@ -159,8 +162,8 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
       {!isKo && (
       <div className="bg-[#1a1a1a] rounded-2xl p-8 border border-gray-800 space-y-8">
         <div className="border-b border-gray-700 pb-4">
-          <h2 className="text-2xl font-bold text-white">Mobile App (Android) — Additional Provisions</h2>
-          <p className="text-gray-400 text-sm mt-2">These provisions apply to the TrendSoccer mobile app (the same provisions will apply to iOS at launch). Effective: 2026-10-01</p>
+          <h2 className="text-2xl font-bold text-white">Mobile App (Android & iOS) — Additional Provisions</h2>
+          <p className="text-gray-400 text-sm mt-2">These provisions apply to the TrendSoccer mobile app (Android and iOS). Effective: 2026-12-07</p>
         </div>
 
         {/* App-1 */}
@@ -170,17 +173,18 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
           <p className="text-gray-300 font-semibold mt-3">1) When you sign up or log in (required)</p>
           <ul className="list-disc list-inside text-gray-300 space-y-1 ml-4">
             <li>Google or Naver account login: name, email address, and the account identifier issued by the login service</li>
+            <li>Sign in with Apple: email address (including the private relay email provided by Apple if you choose to hide it), name (if you share it), and the Apple user identifier</li>
           </ul>
           <p className="text-gray-300 font-semibold mt-3">2) Information collected automatically while you use the App</p>
           <ul className="list-disc list-inside text-gray-300 space-y-1 ml-4">
             <li>Device information: advertising ID (ADID), app instance ID, device model, operating system version, app version</li>
-            <li>App usage records: screens visited and features used, match reports viewed, sign-up method (Google or Naver)</li>
+            <li>App usage records: screens visited and features used, match reports viewed, sign-up method (Google, Apple, or Naver)</li>
             <li>Purchase records: subscription product, payment amount, payment currency</li>
             <li>Connection information: IP address and the approximate location (country/city level) inferred from it</li>
             <li>App performance information: app launch time, crash rate and other diagnostics, and error records when the App crashes (crash logs, error location, device model, OS version, app installation ID)</li>
             <li>Push notification token (only if you allow push notifications)</li>
           </ul>
-          <p className="text-gray-400 text-sm mt-3">We do not collect payment card numbers or other payment instrument details. In-app purchases are processed by the Google Play billing system.</p>
+          <p className="text-gray-400 text-sm mt-3">We do not collect payment card numbers or other payment instrument details. In-app purchases are processed by the Google Play or App Store billing system, and we receive only the store transaction ID, the purchased product, and the payment/expiration dates.</p>
         </section>
 
         {/* App-2 */}
@@ -192,6 +196,7 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
             <li><strong>Google LLC (Firebase Crashlytics)</strong> — Country: United States / Items: crash logs, error location, device model, OS version, app installation ID / Purpose: analyzing app errors and improving stability / Retention: 90 days from collection</li>
             <li><strong>Google LLC (AdMob)</strong> — Country: United States / Items: advertising ID, IP address, app usage records, diagnostics / Purpose: serving ads, measuring ad performance, preventing fraud / Retention: until account deletion or termination of the service agreement</li>
             <li><strong>Google LLC (Google Play Billing, Google Sign-In)</strong> — Country: United States / Items: purchase records, Google account identifier / Purpose: processing in-app payments, login authentication / Retention: for the period required by applicable law</li>
+            <li><strong>Apple Inc. (App Store Billing, Sign in with Apple)</strong> — Country: United States / Items: store transaction ID and purchase records, Apple user identifier, email address / Purpose: verifying in-app payments, login authentication / Retention: for the period required by applicable law</li>
             <li><strong>Meta Platforms, Inc.</strong> — Country: United States / Items: advertising ID, device information, app usage records (sign-up method, report views), purchase records (amount, currency) / Purpose: measuring ad performance and marketing / Retention: until account deletion or termination of the service agreement</li>
             <li><strong>Supabase, Inc.</strong> — Country: Australia (Sydney region servers) / Items: name, email address, login service identifier, subscription and purchase information / Purpose: storing member information and processing authentication / Retention: up to 30 days after account deletion (items that must be retained by law are kept for the legally required period)</li>
           </ul>
@@ -199,6 +204,7 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
           <p className="text-gray-300 font-semibold mt-4">Privacy contacts of the recipients</p>
           <ul className="list-disc list-inside text-gray-300 space-y-1 ml-4">
             <li>Google LLC: <a href="https://policies.google.com/privacy" className="text-emerald-400 hover:text-blue-300">https://policies.google.com/privacy</a></li>
+            <li>Apple Inc.: <a href="https://www.apple.com/legal/privacy/" className="text-emerald-400 hover:text-blue-300">https://www.apple.com/legal/privacy/</a></li>
             <li>Meta Platforms, Inc.: <a href="https://www.facebook.com/privacy/policy" className="text-emerald-400 hover:text-blue-300">https://www.facebook.com/privacy/policy</a></li>
             <li>Supabase, Inc.: <a href="https://supabase.com/privacy" className="text-emerald-400 hover:text-blue-300">https://supabase.com/privacy</a></li>
           </ul>
@@ -206,7 +212,7 @@ function PrivacyV2_1({ isKo }: { isKo: boolean }) {
           <p className="text-gray-300 font-semibold mt-4">How to refuse cross-border transfer, and what happens if you do</p>
           <ul className="list-disc list-inside text-gray-300 space-y-1 ml-4">
             <li>You may refuse cross-border transfer by deleting your account or by contacting us at trikilab2025@gmail.com.</li>
-            <li>Google Sign-In, member data storage (Supabase), and in-app payments are essential to the service. If you refuse these transfers, your use of the App will be limited.</li>
+            <li>Google and Apple sign-in, member data storage (Supabase), and in-app payments are essential to the service. If you refuse these transfers, your use of the App will be limited.</li>
             <li>You may refuse transfers for advertising purposes (AdMob, Meta) by stopping the use of your advertising ID as described in App-3. You can still use the App's core features in that case.</li>
           </ul>
           <p className="text-gray-400 text-sm mt-3">Domestic (Korea) outsourcing: NAVER Corp. — Naver account login authentication (no cross-border transfer)</p>
