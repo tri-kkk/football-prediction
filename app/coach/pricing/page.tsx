@@ -1,5 +1,5 @@
 'use client';
-// app/coach/pricing/page.tsx — 코치 멤버쉽 결제(SeedPay). 웹 pricing 페이지의 SendPay 흐름을 미러.
+// app/coach/pricing/page.tsx — 코치 멤버십 결제(SeedPay). 웹 pricing 페이지의 SendPay 흐름을 미러.
 // coach-init → SendPay(form) → 메시지 콜백 → coach-callback 폼 전송.
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
@@ -88,16 +88,16 @@ export default function CoachPricing() {
       <div style={{ marginBottom: 10 }}>
         <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.2, color: '#7fb4f5', background: 'rgba(57,135,229,.14)', border: '1px solid rgba(57,135,229,.3)', padding: '3px 9px', borderRadius: 999 }}>PREMIUM</span>
       </div>
-      <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: -.4, marginBottom: 6 }}>TrendCoach <span style={{ color: '#5aa0f0' }}>멤버쉽</span></div>
-      <p style={{ fontSize: 13, color: '#aebccd', lineHeight: 1.6, marginBottom: 18 }}>KSM 시그널·CLV 자동 채점·코치 리포트를 전부 이용하세요.</p>
+      <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: -.4, marginBottom: 6 }}>TrendCoach <span style={{ color: '#5aa0f0' }}>멤버십</span></div>
+      <p style={{ fontSize: 13, color: '#aebccd', lineHeight: 1.6, marginBottom: 18 }}>매우 유력·유력 경기 전체와 내 픽 자동 채점, 성적표를 이용하세요.</p>
 
       <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 20, border: '1px solid rgba(57,135,229,.35)', background: 'radial-gradient(120% 80% at 82% 0%, #1b2c46 0%, #141d2b 55%, #10151d 100%)', padding: '22px 20px', marginBottom: 16, boxShadow: '0 18px 44px rgba(0,0,0,.42)' }}>
         <div aria-hidden style={{ position: 'absolute', top: -70, right: -50, width: 220, height: 220, background: 'radial-gradient(circle, rgba(57,135,229,.32), transparent 68%)', filter: 'blur(4px)' }} />
         <div aria-hidden style={{ position: 'absolute', inset: 0, backgroundImage: 'url(/card-mesh.webp)', backgroundSize: 'cover', backgroundPosition: 'center', opacity: .16 }} />
         <div style={{ position: 'relative' }}>
-          {feat(ic.signal, 'KSM 시그널 · 승부 예측', '전 경기 등급·형세·추천 전체 공개')}
-          {feat(ic.clv, 'CLV 자동 채점 · 국내 유일', '내 픽을 마감배당(시장) 대비 자동 채점')}
-          {feat(ic.report, '코치 리포트 · 성과 진단', '리그·배당대·등급별 CLV 분해')}
+          {feat(ic.signal, '유력 경기 전체 공개', '매우 유력 · 유력 경기의 픽과 모델 확률')}
+          {feat(ic.clv, '내 픽 담기 · 자동 채점', '담아 둔 픽은 경기 후 맞음·틀림이 자동으로 채워져요')}
+          {feat(ic.report, '등급·리그별 성적표', '단계별 적중률과 리그별 표본을 그대로 공개')}
           {feat(ic.record, '무제한 기록 · 전 리그', '전 경기 기록·보관 제한 없음', true)}
 
           <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,.1)' }}>
@@ -112,11 +112,11 @@ export default function CoachPricing() {
           </div>
 
           <button onClick={subscribe} disabled={loading} className="tc-press" style={{ width: '100%', marginTop: 16, border: 0, background: 'linear-gradient(180deg,#4491ea,#2f74d0)', color: '#fff', fontWeight: 800, fontSize: 14.5, padding: 14, borderRadius: 12, cursor: 'pointer', opacity: loading ? .6 : 1, boxShadow: '0 8px 20px rgba(41,120,220,.36)' }}>
-            {loading ? '결제창 여는 중…' : status === 'authenticated' ? '멤버쉽 시작하기' : '로그인하고 시작하기'}
+            {loading ? '결제창 여는 중…' : status === 'authenticated' ? '멤버십 시작하기' : '로그인하고 시작하기'}
           </button>
         </div>
       </div>
-      <p style={{ fontSize: 11, color: '#6b6a64', textAlign: 'center', lineHeight: 1.5 }}>실제 베팅이 아닌 분석·기록 도구입니다. 예측·CLV는 참고용이며 수익을 보장하지 않아요.</p>
+      <p style={{ fontSize: 11, color: '#6b6a64', textAlign: 'center', lineHeight: 1.5 }}>베팅 서비스가 아닌 경기 분석 정보 구독이에요. 예측은 참고용이며 결과를 보장하지 않아요.</p>
     </div>
   );
 }

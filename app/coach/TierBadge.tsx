@@ -113,7 +113,7 @@ function PlanSheet({ me, onClose }: { me: MeRes; onClose: () => void }) {
           <PlanCard tone="blue" title="코치 플랜" tag="코치" meta={`만료 ${fmtDate(me.coach.expiresAt)}${coDays != null ? ` · ${coDays}일 남음` : ''}`} right={activeChip} />
         ) : (
           <a href="/coach/pricing" style={{ textDecoration: 'none' }}>
-            <PlanCard tone="off" toneDot="blue" title="코치 플랜" meta={me.bundleEligible ? 'KSM 시그널 · CLV 채점 · 코치 리포트 · 번들가 ₩6,900' : 'KSM 시그널 · CLV 채점 · 코치 리포트'} right={ctaChip('시작하기')} bundle={me.bundleEligible} />
+            <PlanCard tone="off" toneDot="blue" title="코치 플랜" meta={me.bundleEligible ? '유력 경기 전체 · 내 픽 채점 · 성적표 · 번들가 ₩6,900' : '유력 경기 전체 · 내 픽 채점 · 성적표'} right={ctaChip('시작하기')} bundle={me.bundleEligible} />
           </a>
         )}
 
@@ -143,7 +143,7 @@ function PlanCard({ tone, toneDot, title, tag, meta, right, bundle }: { tone: 'g
           {tag && <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 999, color: tagColor, background: tagBg, border: `1px solid ${tagColor}44` }}>{tag}</span>}
         </div>
         <div style={{ fontSize: 11, color: '#9aa7b8', marginTop: 3, lineHeight: 1.4 }}>
-          {bundle ? (<>KSM 시그널 · CLV 채점 · 코치 리포트 · <b style={{ color: '#7ee87e' }}>번들가 ₩6,900</b></>) : meta}
+          {bundle ? (<>유력 경기 전체 · 내 픽 채점 · 성적표 · <b style={{ color: '#7ee87e' }}>번들가 ₩6,900</b></>) : meta}
         </div>
       </div>
       {right}

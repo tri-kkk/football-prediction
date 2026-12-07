@@ -1,18 +1,28 @@
 'use client';
-// app/coach/page.tsx — 홈: (미구독) 히어로 · (회원) 성과 요약 KPI + 오늘의 시그널 + 최근 뉴스.
+// app/coach/page.tsx — 홈: (미구독) 히어로 · (회원) 내 픽 요약 + 등급 적중률 · 오늘의 유력 경기.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { coachApi, MembershipError, AuthError, mainLoginUrl, type MatchSignal } from '@/lib/coachApi';
-import { MatchCard, BetSheet, Skeleton, HeaderBand, LoginRequired } from './ui';
+import { coachApi, MembershipError, AuthError, mainLoginUrl, type MatchSignal, type TrackRecord } from '@/lib/coachApi';
+import { MatchCard, Skeleton, HeaderBand, LoginRequired } from './ui';
 import { PullToRefresh } from './PullToRefresh';
 import { ExitGate } from './ExitGate';
 
-interface DashboardData {
-  hitRate: number | null; profit: number; roi: number | null;
-  avgClv: number | null; clvSampleEnough: boolean; settledCount: number;
-  open: { count: number; stake: number };
+interface PickSummary { legHit: number | null; legsDone: number; open: number; combosDone: number; comboWon: number }
+const pct = (v: number | null | undefined, d = 0) => (v == null ? '—' : `${(v * 100).toFixed(d)}%`);
+
+/** 내 픽(슬립) 목록 → 경기 단위 적중률 · 결과 대기 · 조합 적중. */
+function summarize(slips: any[]): PickSummary {
+  const legs = slips.flatMap((x) => x.legs || []);
+  const done = legs.filter((l: any) => l.leg_status === 'won' || l.leg_status === 'lost');
+  const combos = slips.filter((x) => (x.legs_count ?? (x.legs || []).length) > 1 && (x.status === 'won' || x.status === 'lost'));
+  return {
+    legHit: done.length ? done.filter((l: any) => l.leg_status === 'won').length / done.length : null,
+    legsDone: done.length,
+    open: slips.filter((x) => x.status === 'open').length,
+    combosDone: combos.length,
+    comboWon: combos.filter((x) => x.status === 'won').length,
+  };
 }
-const won = (n: number) => `${n >= 0 ? '+' : ''}${n.toLocaleString()}`;
 
 function Hero() {
   return (
@@ -23,17 +33,17 @@ function Hero() {
       <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'linear-gradient(100deg,#141a24 22%,rgba(20,26,36,.66) 50%,rgba(20,26,36,.12) 100%)' }} />
       <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg,rgba(16,21,29,.55),transparent 42%)' }} />
       <div style={{ position: 'relative' }}>
-      <div style={{ fontSize: 23, fontWeight: 800, lineHeight: 1.28, letterSpacing: -.5, margin: '2px 0 10px', maxWidth: 270 }}>감이 아니라 <b style={{ color: '#5aa0f0' }}>데이터로</b><br />경기를 읽으세요</div>
-      <div style={{ fontSize: 12.5, color: '#aebccd', lineHeight: 1.62, marginBottom: 20, maxWidth: 236 }}>KSM 시그널로 승부를 예측하고, 내 픽을 CLV로 채점받는 축구 분석 코치</div>
+      <div style={{ fontSize: 23, fontWeight: 800, lineHeight: 1.28, letterSpacing: -.5, margin: '2px 0 10px', maxWidth: 270 }}>감이 아니라 <b style={{ color: '#5aa0f0' }}>데이터로</b><br />유력 경기를 고르세요</div>
+      <div style={{ fontSize: 12.5, color: '#aebccd', lineHeight: 1.62, marginBottom: 20, maxWidth: 236 }}>배당과 상관없이, 데이터가 유력하다고 보는 경기만 골라 드려요</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 22 }}>
-        {[['KSM 시그널 · 승부 예측', false], ['CLV 자동 채점', true], ['코치 리포트 · 성과 진단', false]].map(([t, uniq], i) => (
+        {[['매우 유력 · 유력 경기만 선별', false], ['등급별 적중률 공개', false], ['리그별 성적표 · 최근 결과', false]].map(([t, uniq], i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600, maxWidth: 290 }}>
             <span style={{ width: 24, height: 24, flex: '0 0 auto', borderRadius: 7, background: 'rgba(57,135,229,.16)', display: 'grid', placeItems: 'center', color: '#5aa0f0', fontWeight: 800, fontSize: 12 }}>✓</span>
             {t as string}{uniq && <span style={{ fontSize: 9, fontWeight: 800, background: 'rgba(12,163,12,.2)', color: '#54d854', padding: '2px 6px', borderRadius: 5, letterSpacing: .2 }}>국내 유일</span>}
           </div>
         ))}
       </div>
-      <a href="/coach/pricing" style={{ display: 'block', textAlign: 'center', background: 'linear-gradient(180deg,#4491ea,#3282e2)', color: '#fff', fontWeight: 800, fontSize: 14, padding: 14, borderRadius: 12, textDecoration: 'none', boxShadow: '0 6px 18px rgba(41,120,220,.32)' }}>멤버쉽 시작하기 · 월 ₩9,900</a>
+      <a href="/coach/pricing" style={{ display: 'block', textAlign: 'center', background: 'linear-gradient(180deg,#4491ea,#3282e2)', color: '#fff', fontWeight: 800, fontSize: 14, padding: 14, borderRadius: 12, textDecoration: 'none', boxShadow: '0 6px 18px rgba(41,120,220,.32)' }}>멤버십 시작하기 · 월 ₩9,900</a>
       <div style={{ textAlign: 'center', fontSize: 11, color: '#93a2b3', marginTop: 11 }}>TrendSoccer 프리미엄이면 번들가 <b style={{ color: '#c8d6e6', fontWeight: 700 }}>₩6,900</b></div>
       </div>
     </div>
@@ -64,18 +74,17 @@ const sect = (t: string, color = '#898781') => <div style={{ fontSize: 12, fontW
 
 export default function CoachHome() {
   const [data, setData] = useState<{ member: boolean; matches: MatchSignal[] } | null>(null);
-  const [dash, setDash] = useState<DashboardData | null>(null);
+  const [mine, setMine] = useState<PickSummary | null>(null);
+  const [rec, setRec] = useState<TrackRecord | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'guest' | 'auth' | 'error'>('loading');
-  const [showClv, setShowClv] = useState(false);
   const [err, setErr] = useState('');
-  const [sheet, setSheet] = useState<MatchSignal | null>(null);
 
   const load = (silent = false) => {
     if (!silent) setState('loading');
     return coachApi.matches('ALL', silent) // 당겨서 새로고침(silent)이면 캐시 무시하고 갱신
       .then((r) => {
         setData(r); setState(r.member ? 'ok' : 'guest');
-        if (r.member) coachApi.dashboard().then(setDash).catch(() => {});
+        if (r.member) coachApi.slips().then((x) => setMine(summarize(x.slips || []))).catch(() => {});
       })
       .catch((e) => {
         if (e instanceof MembershipError) setState('guest');
@@ -83,9 +92,12 @@ export default function CoachHome() {
         else { setErr(e.message); setState('error'); }
       });
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); coachApi.trackRecord().then(setRec).catch(() => {}); }, []);
 
-  const featured = data?.matches?.find((m) => !m.locked && m.signal) || data?.matches?.[0] || null;
+  // 오늘의 유력 경기: 매우 유력 → 유력, 같은 등급이면 확률 높은 순. 잠긴 경기(비회원)도 등급은 보이므로 포함.
+  const tierRank = (m: MatchSignal) => (m.pick?.tier === 'strong' ? 0 : m.pick?.tier === 'likely' ? 1 : 2);
+  const featured = (data?.matches || []).filter((m) => m.pick?.tier)
+    .sort((a, b) => tierRank(a) - tierRank(b) || (b.pick?.prob ?? 0) - (a.pick?.prob ?? 0))[0] || null;
 
   return (
     <PullToRefresh onRefresh={() => load(true)}>
@@ -98,54 +110,36 @@ export default function CoachHome() {
 
       {state === 'ok' && (
         <>
-          <HeaderBand title="내 성과 요약">
-          {dash && dash.settledCount === 0 && dash.open.count === 0 ? (
+          <HeaderBand title="내 픽 요약">
+          {mine && mine.legsDone === 0 && mine.open === 0 ? (
             <div style={{ textAlign: 'center', padding: '6px 2px 4px' }}>
-              <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 7 }}>아직 기록이 없어요</div>
-              <p style={{ fontSize: 12, color: '#c3c2b7', lineHeight: 1.65, margin: '0 0 15px' }}>경기에서 첫 픽을 기록하면 적중률·누적 손익·CLV가 여기에 쌓여요.</p>
-              <Link href="/coach/matches" style={{ display: 'inline-block', background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 13, padding: '11px 20px', borderRadius: 11, textDecoration: 'none' }}>첫 기록하러 가기 →</Link>
+              <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 7 }}>아직 담은 픽이 없어요</div>
+              <p style={{ fontSize: 12, color: '#c3c2b7', lineHeight: 1.65, margin: '0 0 15px' }}>유력 경기에서 “내 픽 담기”를 누르면, 경기 후 맞음·틀림이 여기에 쌓여요.</p>
+              <Link href="/coach/matches" style={{ display: 'inline-block', background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 13, padding: '11px 20px', borderRadius: 11, textDecoration: 'none' }}>유력 경기 보러 가기 →</Link>
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <Kpi label="적중률" empty={dash?.hitRate == null} value={dash?.hitRate != null ? `${(dash.hitRate * 100).toFixed(1)}%` : '—'} sub={dash ? `${dash.settledCount}건 정산` : ''} />
-              <Kpi label="누적 손익" hero value={dash ? `${won(dash.profit)}원` : '—'} sub={dash?.roi != null ? `ROI ${dash.roi >= 0 ? '+' : ''}${(dash.roi * 100).toFixed(1)}%` : '정산 후 집계'} tone={dash ? (dash.profit > 0 ? 'good' : dash.profit < 0 ? 'crit' : undefined) : undefined} />
-              <Kpi label="평균 CLV" onInfo={() => setShowClv((v) => !v)} infoActive={showClv} empty={dash?.avgClv == null} value={dash?.avgClv != null ? `${dash.avgClv >= 0 ? '+' : ''}${(dash.avgClv * 100).toFixed(1)}%` : '—'} sub={dash?.avgClv == null ? '표본 쌓는 중' : dash.clvSampleEnough ? '시장 대비 우위' : '표본 더 필요'} tone={dash?.avgClv != null ? (dash.avgClv > 0 ? 'good' : dash.avgClv < 0 ? 'crit' : undefined) : undefined} />
-              <Kpi label="진행중" empty={!dash || dash.open.count === 0} value={dash ? `${dash.open.count}건` : '—'} sub={dash && dash.open.count > 0 ? `스테이크 ${dash.open.stake.toLocaleString()}원` : '정산 대기 없음'} />
+              <Kpi label="내 픽 적중률" hero empty={mine?.legHit == null} value={pct(mine?.legHit)} sub={mine ? `${mine.legsDone}경기 결과` : ''} />
+              <Kpi label="결과 대기" empty={!mine || mine.open === 0} value={mine ? `${mine.open}건` : '—'} sub={mine && mine.open > 0 ? '경기 후 자동 채점' : '대기 중인 픽 없음'} />
+              <Kpi label="조합 적중" empty={!mine || mine.combosDone === 0} value={mine && mine.combosDone ? `${mine.comboWon}/${mine.combosDone}` : '—'} sub="2경기 이상 묶음" />
+              <Kpi label="매우 유력 적중률" empty={rec?.tiers.strong.rate == null} value={pct(rec?.tiers.strong.rate)} sub={rec ? `전체 ${rec.tiers.strong.n.toLocaleString()}경기` : ''} />
             </div>
           )}
           </HeaderBand>
-          {showClv && (
-          <div className="tc-fade" style={{ background: '#161615', border: '1px solid rgba(255,255,255,.07)', borderRadius: 11, padding: '11px 12px', marginTop: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 7 }}>
-              <span style={{ fontSize: 9.5, fontWeight: 800, color: '#12100c', background: '#fab219', padding: '2px 6px', borderRadius: 4, letterSpacing: .3, flex: '0 0 auto' }}>CLV</span>
-              <span style={{ fontSize: 11.5, color: '#8f8d85' }}>클로징 라인 밸류 — 내 배당 vs 경기 직전 <b style={{ color: '#c3c2b7', fontWeight: 700 }}>마감 배당</b> 차이</span>
-            </div>
-            <div style={{ display: 'flex', gap: 7 }}>
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 9px', borderRadius: 8, fontSize: 11, background: 'rgba(62,203,62,.09)', border: '1px solid rgba(62,203,62,.22)' }}>
-                <span style={{ fontWeight: 800, color: '#3ecb3e' }}>+CLV</span>
-                <span style={{ color: '#9a988f' }}>내 배당 높음 · <b style={{ color: '#c3c2b7' }}>시장 유리</b></span>
-              </div>
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 9px', borderRadius: 8, fontSize: 11, background: 'rgba(230,103,103,.09)', border: '1px solid rgba(230,103,103,.22)' }}>
-                <span style={{ fontWeight: 800, color: '#e66767' }}>−CLV</span>
-                <span style={{ color: '#9a988f' }}>내 배당 낮음 · <b style={{ color: '#c3c2b7' }}>시장 불리</b></span>
-              </div>
-            </div>
-          </div>
-          )}
+          <Link href="/coach/record" style={{ display: 'block', textAlign: 'right', fontSize: 11.5, color: '#9cc4f4', fontWeight: 700, textDecoration: 'none', margin: '8px 2px 0' }}>등급·리그별 성적표 보기 →</Link>
         </>
       )}
 
       {(state === 'ok' || state === 'guest') && featured && (
         <>
           {state === 'guest'
-            ? sect('오늘의 무료 시그널 · 맛보기', '#4bd14b')
-            : sect('오늘의 경기 · KSM 시그널')}
-          <MatchCard m={featured} member={!!data?.member} onAdd={setSheet} featured />
-          <Link href="/coach/matches" style={{ display: 'block', textAlign: 'center', border: '1px solid rgba(255,255,255,.1)', background: '#1a1a19', color: '#c3c2b7', fontWeight: 700, fontSize: 12.5, padding: 11, borderRadius: 12, textDecoration: 'none', marginBottom: 4 }}>전체 경기 보기 →</Link>
+            ? sect('오늘의 유력 경기 · 맛보기', '#4bd14b')
+            : sect('오늘의 유력 경기')}
+          <MatchCard m={featured} member={!!data?.member} featured />
+          <Link href="/coach/matches" style={{ display: 'block', textAlign: 'center', border: '1px solid rgba(255,255,255,.1)', background: '#1a1a19', color: '#c3c2b7', fontWeight: 700, fontSize: 12.5, padding: 11, borderRadius: 12, textDecoration: 'none', marginBottom: 4 }}>유력 경기 전체 보기 →</Link>
         </>
       )}
 
-      {sheet && <BetSheet m={sheet} onClose={() => setSheet(null)} onSaved={() => load(true)} />}
     </PullToRefresh>
   );
 }

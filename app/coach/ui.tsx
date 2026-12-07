@@ -168,15 +168,15 @@ export function LoginRequired({ href, sub }: { href: string; sub?: string }) {
           </div>
         </div>
         <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 9, letterSpacing: -.3 }}>로그인이 필요해요</div>
-        <div style={{ fontSize: 12.5, color: '#aebccd', lineHeight: 1.6, maxWidth: 250, marginBottom: 20 }}>{sub || 'TrendSoccer 계정으로 로그인하면 나의 시그널·기록·CLV를 볼 수 있어요.'}</div>
+        <div style={{ fontSize: 12.5, color: '#aebccd', lineHeight: 1.6, maxWidth: 250, marginBottom: 20 }}>{sub || 'TrendSoccer 계정으로 로그인하면 유력 경기와 내 픽을 볼 수 있어요.'}</div>
         <a href={href} style={{ display: 'block', width: '100%', maxWidth: 280, textAlign: 'center', background: 'linear-gradient(180deg,#4491ea,#3282e2)', color: '#fff', fontWeight: 800, fontSize: 13.5, padding: 13, borderRadius: 12, textDecoration: 'none', boxShadow: '0 6px 18px rgba(41,120,220,.32)' }}>TrendSoccer 계정으로 로그인</a>
       </div>
     </div>
   );
 }
 
-// 멤버쉽 게이트 (비회원 페이월) — 기록·리포트 등 회원 전용 화면 공통.
-export function MemberGate({ title = '멤버쉽 전용', sub }: { title?: string; sub?: string }) {
+// 멤버십 게이트 (비회원 페이월) — 기록·리포트 등 회원 전용 화면 공통.
+export function MemberGate({ title = '멤버십 전용', sub }: { title?: string; sub?: string }) {
   return (
     <div style={{ position: 'relative', overflow: 'hidden', marginTop: 26, borderRadius: 20, border: '1px solid rgba(57,135,229,.32)', padding: '40px 24px 26px', textAlign: 'center' }}>
       <div aria-hidden style={{ position: 'absolute', inset: 0, backgroundImage: 'url(/coach-header.webp)', backgroundSize: 'cover', backgroundPosition: 'center' }} />
@@ -191,8 +191,8 @@ export function MemberGate({ title = '멤버쉽 전용', sub }: { title?: string
         </div>
         <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: 1.2, color: '#7fb4f5', background: 'rgba(57,135,229,.16)', border: '1px solid rgba(57,135,229,.35)', padding: '2px 9px', borderRadius: 999, marginBottom: 11 }}>PREMIUM</span>
         <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 9, letterSpacing: -.3 }}>{title}</div>
-        <div style={{ fontSize: 12.5, color: '#aebccd', lineHeight: 1.6, maxWidth: 250, marginBottom: 20 }}>{sub || 'KSM 시그널·CLV·리포트를 전부 이용할 수 있어요.'}</div>
-        <a href="/coach/pricing" className="tc-press" style={{ display: 'block', width: '100%', maxWidth: 280, textAlign: 'center', background: 'linear-gradient(180deg,#4491ea,#2f74d0)', color: '#fff', fontWeight: 800, fontSize: 13.5, padding: 13, borderRadius: 12, textDecoration: 'none', boxShadow: '0 6px 18px rgba(41,120,220,.34)' }}>멤버쉽 시작하기</a>
+        <div style={{ fontSize: 12.5, color: '#aebccd', lineHeight: 1.6, maxWidth: 250, marginBottom: 20 }}>{sub || '유력 경기 전체와 내 픽 자동 채점, 성적표를 이용할 수 있어요.'}</div>
+        <a href="/coach/pricing" className="tc-press" style={{ display: 'block', width: '100%', maxWidth: 280, textAlign: 'center', background: 'linear-gradient(180deg,#4491ea,#2f74d0)', color: '#fff', fontWeight: 800, fontSize: 13.5, padding: 13, borderRadius: 12, textDecoration: 'none', boxShadow: '0 6px 18px rgba(41,120,220,.34)' }}>멤버십 시작하기</a>
         <div style={{ fontSize: 11, color: '#8a99ab', marginTop: 12 }}>월 <b style={{ color: '#c8d6e6' }}>₩9,900</b> · 프리미엄 회원 ₩6,900</div>
       </div>
     </div>
@@ -258,16 +258,17 @@ export function PickLine({ m }: { m: MatchSignal }) {
   );
 }
 
-export function MatchCard({ m, member, onAdd, featured, index }: { m: MatchSignal; member: boolean; onAdd: (m: MatchSignal) => void; featured?: boolean; index?: number }) {
+export function MatchCard({ m, member, onAdd, featured, index }: { m: MatchSignal; member: boolean; onAdd?: (m: MatchSignal) => void; featured?: boolean; index?: number }) {
   const s = m.signal;
-  const hasOdds = m.odds.home != null && m.odds.draw != null && m.odds.away != null;
   const cart = useSlipCart();
   const inCart = cart.has(m.matchId);
   const recPick = m.pick?.side ?? (s && s.recommendation !== 'WATCH' ? s.recommendation : 'HOME');
   const addToSlip = () => {
     haptic();
     inCart ? cart.remove(m.matchId)
-      : cart.add({ matchId: m.matchId, home: m.home, away: m.away, league: m.league, kickoff: m.kickoff, grade: s?.grade, odds: m.odds, pick: recPick as any });
+      : cart.add({ matchId: m.matchId, home: m.home, away: m.away, league: m.league, kickoff: m.kickoff, pick: recPick as any,
+          prob: m.model ? (m.model as any)[recPick === 'HOME' ? 'home' : recPick === 'DRAW' ? 'draw' : 'away'] ?? null : null,
+          tier: m.pick?.tier ?? null });
   };
   // 카드 stagger 등장: 인덱스별 지연(최대 6장까지만 단계적, 이후 동일).
   const delay = index != null ? Math.min(index, 6) * 45 : 0;
@@ -312,19 +313,19 @@ export function MatchCard({ m, member, onAdd, featured, index }: { m: MatchSigna
           </div>
           <PickLine m={m} />
           {member ? (
-            hasOdds ? (
+            m.pick?.tier ? (
               <>
                 <div style={{ display: 'flex', gap: 8, marginTop: 13 }}>
                   <Link href={`/coach/match/${m.matchId}`} style={{ flex: 1, textAlign: 'center', border: '1px solid #383835', background: '#232320', color: '#fff', fontWeight: 800, fontSize: 12.5, padding: 11, borderRadius: 11, textDecoration: 'none' }}>세부 데이터</Link>
                   <button onClick={addToSlip} style={{ flex: 1, border: `1px solid ${inCart ? 'rgba(57,135,229,.5)' : 'transparent'}`, background: inCart ? 'rgba(57,135,229,.14)' : '#3987e5', color: inCart ? '#9cc4f4' : '#fff', fontWeight: 800, fontSize: 12.5, padding: 11, borderRadius: 11, cursor: 'pointer' }}>
-                    {inCart ? '조합에 담김 ✓' : '＋ 조합 담기'}
+                    {inCart ? '담김 ✓' : '＋ 내 픽 담기'}
                   </button>
                 </div>
               </>
             ) : (
               <div style={{ display: 'flex', gap: 8, marginTop: 13, alignItems: 'stretch' }}>
                 <Link href={`/coach/match/${m.matchId}`} style={{ flex: 1, textAlign: 'center', border: '1px solid #383835', background: '#232320', color: '#fff', fontWeight: 800, fontSize: 12.5, padding: 11, borderRadius: 11, textDecoration: 'none' }}>세부 데이터</Link>
-                <div style={{ flex: 1, textAlign: 'center', border: '1px dashed rgba(255,255,255,.14)', color: '#898781', fontWeight: 700, fontSize: 12, padding: 11, borderRadius: 11 }}>조합 준비 중</div>
+                <div style={{ flex: 1, textAlign: 'center', border: '1px dashed rgba(255,255,255,.14)', color: '#898781', fontWeight: 700, fontSize: 12, padding: 11, borderRadius: 11 }}>공개 기준 미달</div>
               </div>
             )
           ) : (
@@ -341,87 +342,4 @@ export function MatchCard({ m, member, onAdd, featured, index }: { m: MatchSigna
       )}
     </div>
   );
-}
-
-export function BetSheet({ m, onClose, onSaved }: { m: MatchSignal; onClose: () => void; onSaved: () => void }) {
-  const rec = m.signal && m.signal.recommendation !== 'WATCH' ? m.signal.recommendation : 'HOME';
-  const oddsOf = (p: string) => (p === 'HOME' ? m.odds.home : p === 'DRAW' ? m.odds.draw : m.odds.away) ?? 2.0;
-  const [pick, setPick] = useState<string>(rec);
-  const [odds, setOdds] = useState<string>(String(oddsOf(rec)));
-  const [stake, setStake] = useState<string>('15000');
-  // 설정(뱅크롤)에서 저장한 단위 베팅을 반영 — 칩·기본 스테이크가 최신 단위로 계산됨
-  const [unit, setUnit] = useState<number>(15000);
-  useEffect(() => {
-    try {
-      const u = parseInt((localStorage.getItem('coach_unit') || '15000').replace(/[^0-9]/g, '')) || 0;
-      const v = u > 0 ? u : 15000;
-      setUnit(v);
-      setStake(String(v));
-    } catch { /* localStorage 불가 시 기본값 유지 */ }
-  }, []);
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState('');
-  const { dragHandlers, sheetStyle } = useDragToClose(onClose);
-
-  const o = parseFloat(odds) || 0;
-  const st = parseInt(stake.replace(/[^0-9]/g, '')) || 0;
-  const total = Math.round(st * o), profit = total - st;
-
-  const choose = (p: string) => { setPick(p); setOdds(String(oddsOf(p))); };
-  const save = async () => {
-    setSaving(true); setErr('');
-    try {
-      await coachApi.createBet({ matchId: m.matchId, pick, stake: st, betOdds: o });
-      showToast('기록이 저장됐어요');
-      onSaved(); onClose();
-    } catch (e: any) { setErr(e.message || '저장 실패'); showToast(e.message || '저장 실패', 'err'); setSaving(false); }
-  };
-
-  const pillBtn = (p: string) => (
-    <div onClick={() => choose(p)} style={{ flex: 1, textAlign: 'center', border: `1.5px solid ${pick === p ? '#3987e5' : 'rgba(255,255,255,.1)'}`, background: pick === p ? 'rgba(57,135,229,.12)' : '#232320', borderRadius: 13, padding: '12px 8px', cursor: 'pointer' }}>
-      <div style={{ fontSize: 13, fontWeight: 800, color: pick === p ? '#79b0f0' : '#fff' }}>{PICK_KO[p]}</div>
-      <div style={{ fontSize: 12, color: '#898781', marginTop: 5 }}>{oddsOf(p).toFixed(2)}</div>
-    </div>
-  );
-  const chip = (v: number, label: string) => (
-    <span onClick={() => setStake(String(v))} style={{ border: `1px solid ${st === v ? '#3987e5' : 'rgba(255,255,255,.1)'}`, color: st === v ? '#79b0f0' : '#c3c2b7', background: st === v ? 'rgba(57,135,229,.12)' : '#232320', fontSize: 11.5, fontWeight: 700, padding: '7px 11px', borderRadius: 9, cursor: 'pointer' }}>{label}</span>
-  );
-
-  const content = (
-    <>
-      <div onClick={onClose} className="tc-scrim" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.55)', zIndex: 45 }} />
-      <div className="tc-sheet" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, maxWidth: 480, margin: '0 auto', zIndex: 46, background: '#1a1a19', color: '#fff', fontFamily: 'system-ui, "Malgun Gothic", sans-serif', borderRadius: '22px 22px 0 0', borderTop: '1px solid rgba(255,255,255,.1)', padding: '14px 16px 24px', maxHeight: '90%', overflowY: 'auto', ...sheetStyle }}>
-        <div {...dragHandlers} style={{ padding: '2px 0 12px', touchAction: 'none', cursor: 'grab' }}><div style={{ width: 40, height: 4, borderRadius: 2, background: '#383835', margin: '0 auto' }} /></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div style={{ fontSize: 16, fontWeight: 800 }}>기록 추가</div>
-          <button onClick={onClose} style={{ width: 30, height: 30, border: '1px solid rgba(255,255,255,.1)', borderRadius: 9, background: '#232320', color: '#fff', cursor: 'pointer' }}>✕</button>
-        </div>
-        <div style={{ background: '#232320', borderRadius: 12, padding: 12, marginBottom: 18 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 800 }}>
-            <Emblem id={m.homeId} name={m.home} size={22} />{m.home}
-            <span style={{ color: '#898781', fontWeight: 700, fontSize: 11 }}>vs</span>
-            <Emblem id={m.awayId} name={m.away} size={22} />{m.away}
-          </div>
-          <div style={{ fontSize: 11, color: '#898781', marginTop: 6 }}>{m.league} · {kickoffStr(m.kickoff)}{m.signal ? ` · KSM ${m.signal.grade}등급` : ''}</div>
-        </div>
-        <div style={{ fontSize: 12, fontWeight: 700, color: '#c3c2b7', marginBottom: 9 }}>픽 선택</div>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>{pillBtn('HOME')}{pillBtn('DRAW')}{pillBtn('AWAY')}</div>
-        <div style={{ fontSize: 12, fontWeight: 700, color: '#c3c2b7', marginBottom: 9 }}>내 배당</div>
-        <input value={odds} onChange={(e) => setOdds(e.target.value)} inputMode="decimal" style={{ width: '100%', background: '#232320', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, padding: '13px 14px', color: '#fff', fontSize: 16, fontWeight: 700, marginBottom: 16 }} />
-        <div style={{ fontSize: 12, fontWeight: 700, color: '#c3c2b7', marginBottom: 9 }}>스테이크 (원)</div>
-        <input value={Number(st).toLocaleString()} onChange={(e) => setStake(e.target.value)} inputMode="numeric" style={{ width: '100%', background: '#232320', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, padding: '13px 14px', color: '#fff', fontSize: 16, fontWeight: 700 }} />
-        <div style={{ display: 'flex', gap: 7, marginTop: 9, marginBottom: 16 }}>{chip(unit, `1단위 ${unit.toLocaleString()}`)}{chip(unit * 2, `2단위 ${(unit * 2).toLocaleString()}`)}{chip(unit * 3, `3단위 ${(unit * 3).toLocaleString()}`)}</div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', background: '#232320', borderRadius: 12, padding: '13px 14px', marginBottom: 16 }}>
-          <div><div style={{ fontSize: 11, color: '#898781' }}>적중 시 순수익</div><div style={{ fontSize: 17, fontWeight: 800, color: '#e6e5df', marginTop: 4 }}>{profit >= 0 ? '+' : ''}{profit.toLocaleString()}</div></div>
-          <div style={{ textAlign: 'right' }}><div style={{ fontSize: 11, color: '#898781' }}>적중 시 총 회수</div><div style={{ fontSize: 17, fontWeight: 800, marginTop: 4 }}>{total.toLocaleString()}</div></div>
-        </div>
-        <div style={{ fontSize: 11, color: '#c3c2b7', lineHeight: 1.55, background: 'rgba(57,135,229,.08)', border: '1px solid rgba(57,135,229,.25)', borderRadius: 10, padding: 11, marginBottom: 16 }}>
-          이 기록에 지금의 <b style={{ color: '#9cc4f4' }}>KSM 시그널·마감배당</b>이 함께 저장돼, 경기 후 <b style={{ color: '#9cc4f4' }}>CLV로 자동 채점</b>됩니다.
-        </div>
-        {err && <div style={{ color: '#e66767', fontSize: 12, marginBottom: 10, textAlign: 'center' }}>{err}</div>}
-        <button onClick={save} disabled={saving} style={{ width: '100%', border: 0, background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 14, padding: 14, borderRadius: 13, cursor: 'pointer', opacity: saving ? .6 : 1 }}>{saving ? '저장 중…' : '기록 저장'}</button>
-      </div>
-    </>
-  );
-  return typeof document !== 'undefined' ? createPortal(content, document.body) : null;
 }

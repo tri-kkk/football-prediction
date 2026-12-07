@@ -2,7 +2,7 @@
 // POST /api/coach/chat — AI 코치 채팅 (TrendCoach 앱).
 //
 // 요청: { messages: [{ role: 'user'|'assistant', content }] }  마지막이 이번 질문
-// 응답: { reply, cards: [{type:'bet_draft',draft} | {type:'match',match}], usage: { remaining, limit, plan } }
+// 응답: { reply, cards: [{type:'match',match}], usage: { remaining, limit, plan } }
 //
 // 원칙: LLM 은 숫자를 만들지 않는다. 숫자는 전부 도구(lib/coachChat/tools.ts)가 DB·ksmModel 에서 가져온다.
 // 기록 저장은 여기서 하지 않는다 — 앱 확인 카드 → POST /api/coach/bets.

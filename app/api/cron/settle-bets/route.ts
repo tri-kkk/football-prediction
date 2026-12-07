@@ -164,7 +164,7 @@ export async function POST(req: NextRequest) {
       const settleLegs: SettleLeg[] = legs.map((l: any) => {
         const res = sFinMap[String(l.match_id)];
         const outcome = res ? (res === 'HOME' ? 'HOME' : res === 'AWAY' ? 'AWAY' : 'DRAW') : null;
-        return { pick: l.pick as Pick, result: outcome as any, betOdds: Number(l.bet_odds), closeOdds: closeOddsFor(sOcMap[String(l.match_id)], l.pick) };
+        return { pick: l.pick as Pick, result: outcome as any, betOdds: l.bet_odds == null ? null : Number(l.bet_odds), closeOdds: closeOddsFor(sOcMap[String(l.match_id)], l.pick) };
       });
       const result = settleSlip(settleLegs, slip.stake);
       if (!result) continue; // 전 레그 결과 안 나옴 → 대기
@@ -190,14 +190,14 @@ export async function POST(req: NextRequest) {
   let pushed = 0;
   if (pushSecret) {
     await Promise.all(Object.entries(notifyMap).map(async ([userId, n]) => {
-      const parts: string[] = [`베팅 ${n.count}건 정산`];
+      const parts: string[] = [`내 픽 ${n.count}건 결과`];
       if (n.won) parts.push(`적중 ${n.won}`);
       if (n.lost) parts.push(`실패 ${n.lost}`);
       try {
         const r = await fetch(`${baseUrl}/api/coach/push/send`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ secret: pushSecret, userId, title: 'TrendCoach 정산 완료', body: parts.join(' · '), url: '/coach/bets' }),
+          body: JSON.stringify({ secret: pushSecret, userId, title: 'TrendCoach 결과 알림', body: parts.join(' · '), url: '/coach/bets' }),
         });
         if (r.ok) pushed++;
       } catch (_) { /* 발송 실패는 정산 성공에 영향 없음 */ }

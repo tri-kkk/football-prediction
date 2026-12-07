@@ -132,6 +132,6 @@ export const coachApi = {
   createBet: (b: { matchId: string; pick: string; stake: number; betOdds: number }) =>
     req(`/api/coach/bets`, { method: 'POST', body: JSON.stringify(b) }),
   slips: (status?: 'open' | 'settled') => req<{ slips: any[] }>(`/api/coach/slips${status ? `?status=${status}` : ''}`),
-  createSlip: (s: { stake: number; legs: SlipLegInput[] }) =>
+  createSlip: (s: { legs: { matchId: string; pick: string }[] }) =>
     req(`/api/coach/slips`, { method: 'POST', body: JSON.stringify(s) }),
 };

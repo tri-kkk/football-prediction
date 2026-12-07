@@ -1,7 +1,7 @@
 // app/api/coach/profile/route.ts
 // GET  /api/coach/profile — 단위 베팅·뱅크롤·일 손실 한도 (저장 전이면 기본값, saved:false)
 // PUT  /api/coach/profile — { unitStake?, bankroll?|null, dailyLossLimit?|null } 일부만 보내도 됨
-// AI 코치 도구(get_bankroll·draft_bet)와 앱 설정 화면이 같이 쓴다.
+// (픽 전용 전환 후 AI 코치·설정 화면 모두 더 이상 쓰지 않음. 구버전 앱 호환용으로만 남김.)
 import { NextRequest, NextResponse } from 'next/server';
 import { getCoachUser } from '@/lib/coachAuth';
 import { getCoachProfile, saveCoachProfile, validateProfilePatch } from '@/lib/coachProfile';

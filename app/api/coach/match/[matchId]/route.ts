@@ -221,11 +221,13 @@ async function computeDetail(matchId: string) {
 
   return {
     match: { matchId: sig.matchId, league: sig.league, round: sig.round, kickoff: sig.kickoff, home: sig.home, away: sig.away, homeId: sig.homeId, awayId: sig.awayId, homeKo, awayKo },
-    model: sig.model, market: sig.market, odds: sig.odds, signal: sig.signal,
+    // 배당·시장 확률·배당 추이는 내보내지 않는다(픽 전용). 필드는 구버전 앱 호환용으로 빈 값만 남김.
+    model: sig.model, market: null, odds: { home: null, draw: null, away: null }, signal: sig.signal,
+    pick: sig.pick ?? null,
     homeForm: toForm(homeFix.response, sig.homeId, koMap),
     awayForm: toForm(awayFix.response, sig.awayId, koMap),
     h2h: h2hRows, h2hSummary: { home: hw, draw: d, away: aw },
-    trend, toto, ksmStats, standings,
+    trend: [] as typeof trend, toto, ksmStats, standings,
     teamDeep, injuries, topScorer,
   };
 }

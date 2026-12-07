@@ -1,7 +1,14 @@
 // lib/coachGate.ts
 // 비회원 게이팅 공용화 — /api/coach/matches 와 AI 코치 채팅이 같은 규칙을 쓴다.
-// 비회원: 리그별 최고 등급 1경기만 맛보기 공개(teaser), 나머지는 시그널·시장·모델 잠금(locked).
+// 비회원: 리그별 공개 픽(매우 유력·유력) 중 확률이 가장 높은 1경기만 맛보기 공개(teaser), 나머지는 잠금(locked).
+// 배당·시장 확률은 회원·비회원 모두 응답에서 뺀다(publicView) — 앱에서 배당을 완전히 숨긴다.
 import type { MatchSignal } from './coachMatchService';
+
+const NO_ODDS = { home: null, draw: null, away: null };
+/** 앱·웹으로 내보내는 경기에서 배당·시장 확률을 지운다(내부 계산·AI 코치 도구는 원본을 쓴다). */
+export function publicView<T extends { market?: unknown; odds?: unknown }>(m: T): T {
+  return { ...m, market: null, odds: NO_ODDS };
+}
 
 export function gateMatches(matches: MatchSignal[], member: boolean): MatchSignal[] {
   if (member) return matches;
@@ -9,8 +16,8 @@ export function gateMatches(matches: MatchSignal[], member: boolean): MatchSigna
   const bestId: Record<string, string> = {};
   const bestScore: Record<string, number> = {};
   for (const m of matches) {
-    if (!m.signal) continue;
-    const sc = m.signal.score;
+    if (!m.pick?.tier || m.pick.prob == null) continue;
+    const sc = m.pick.prob;
     if (bestScore[m.league] === undefined || sc > bestScore[m.league]) {
       bestScore[m.league] = sc;
       bestId[m.league] = m.matchId;

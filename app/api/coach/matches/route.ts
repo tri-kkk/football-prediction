@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCoachUser } from '@/lib/coachAuth';
 import { checkCoachMembership } from '@/lib/checkCoachMembership';
 import { getMatchesWithSignals } from '@/lib/coachMatchService';
-import { gateMatches } from '@/lib/coachGate';
+import { gateMatches, publicView } from '@/lib/coachGate';
 
 // 경기 계산은 getMatchesWithSignals 내부에서 120초 공유 캐시됨(유저 무관).
 // 회원 게이팅은 유저별로 이 라우트에서 후처리하므로 라우트 자체는 동적 유지.
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
       user ? checkCoachMembership(user.userId) : Promise.resolve(false),
     ]);
     // 비회원 게이팅(리그별 최고 등급 1경기만 공개)은 AI 코치 채팅과 공용 — lib/coachGate.ts
-    const matches = gateMatches(matches0, member);
+    const matches = gateMatches(matches0, member).map(publicView);
     return NextResponse.json({ league, member, count: matches.length, matches });
   } catch (e: any) {
     return NextResponse.json({ error: e?.message ?? 'failed' }, { status: 500 });

@@ -2,8 +2,8 @@
 // app/coach/match/[matchId]/page.tsx — 경기 세부 데이터(회원 전용).
 import { useEffect, useState, Fragment } from 'react';
 import { useParams } from 'next/navigation';
-import { Ring, Emblem, pct, kickoffStr, roundLabel, leagueLabel, LoginRequired, Skeleton } from '../../ui';
-import { mainLoginUrl } from '@/lib/coachApi';
+import { Emblem, pct, kickoffStr, roundLabel, leagueLabel, LoginRequired, Skeleton, PickLine } from '../../ui';
+import { mainLoginUrl, type PublicPick, type MatchSignal } from '@/lib/coachApi';
 
 interface FormItem { opponent: string; score: string; result: 'W' | 'D' | 'L'; isHome: boolean; date: string }
 interface H2HRow { date: string; home: string; away: string; homeScore: number | null; awayScore: number | null }
@@ -13,6 +13,7 @@ interface Detail {
   market: { home: number; draw: number; away: number } | null;
   odds: { home: number | null; draw: number | null; away: number | null };
   signal: any;
+  pick?: PublicPick | null;
   homeForm: FormItem[]; awayForm: FormItem[];
   h2h: H2HRow[]; h2hSummary: { home: number; draw: number; away: number };
   trend: { t: string; h: number; d: number; a: number }[];
@@ -122,50 +123,6 @@ function FormRow({ label, sub, form }: { label: string; sub: string; form: FormI
 }
 
 // 라인 무브먼트 요약: 시가 → 현재 + 변동(%p) + 미니 스파크라인. 평평한 선보다 "얼마나 움직였나"가 바로 읽힘.
-function TrendChart({ trend }: { trend: Detail['trend'] }) {
-  const pct2 = (v: number) => `${(v * 100).toFixed(2)}%`; // 배당 추이는 미세 변동이 중요 → 2자리
-  if (trend.length < 2) return <div style={{ fontSize: 11.5, color: '#898781', textAlign: 'center', padding: '10px 0' }}>배당 변동 데이터가 아직 충분하지 않아요.</div>;
-  const open = trend[0], now = trend[trend.length - 1];
-  const rows = [
-    { key: 'h' as const, label: '홈', color: '#3987e5' },
-    { key: 'd' as const, label: '무', color: '#8b8a84' },
-    { key: 'a' as const, label: '원정', color: '#d95926' },
-  ];
-  const spark = (key: 'h' | 'd' | 'a', color: string) => {
-    const w = 50, h = 20;
-    const vals = trend.map((p) => p[key]);
-    const lo = Math.min(...vals), hi = Math.max(...vals), rng = (hi - lo) || 1;
-    const pts = trend.map((p, i) => `${((i / (trend.length - 1)) * w).toFixed(1)},${(h - ((p[key] - lo) / rng) * h).toFixed(1)}`).join(' ');
-    return <svg width={w} height={h} style={{ flex: '0 0 auto' }}><polyline fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" points={pts} /></svg>;
-  };
-  const deltas = rows.map((r) => ({ label: r.label, d: (now[r.key] - open[r.key]) * 100 }));
-  const top = deltas.reduce((a, b) => (b.d > a.d ? b : a));
-  const hint = top.d >= 0.3 ? `시가 대비 ${top.label} 시장 확률 +${top.d.toFixed(1)}%p (배당은 그만큼 낮아짐)` : '시가 대비 큰 변동 없음';
-  return (
-    <div>
-      {rows.map((r, i) => {
-        const o = open[r.key], n = now[r.key], dpp = (n - o) * 100;
-        const up = dpp >= 0.05, dn = dpp <= -0.05;
-        const bg = up ? 'rgba(62,203,62,.14)' : dn ? 'rgba(230,103,103,.14)' : 'rgba(255,255,255,.06)';
-        const c = up ? '#4bd14b' : dn ? '#eb7a7a' : '#8b8a84';
-        const ar = up ? '▲' : dn ? '▼' : '―';
-        return (
-          <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '11px 0', borderBottom: i < rows.length - 1 ? '1px solid rgba(255,255,255,.06)' : 'none' }}>
-            <span style={{ width: 9, height: 9, borderRadius: '50%', background: r.color, flex: '0 0 auto' }} />
-            <span style={{ fontSize: 12.5, fontWeight: 700, width: 30, flex: '0 0 auto' }}>{r.label}</span>
-            <span style={{ fontSize: 11, color: '#77756f', flex: '0 0 auto' }}>시가 {pct2(o)}</span>
-            <span style={{ color: '#5c5a55', fontSize: 11, flex: '0 0 auto' }}>→</span>
-            <span style={{ fontSize: 15, fontWeight: 800, flex: '0 0 auto', fontVariantNumeric: 'tabular-nums' }}>{pct2(n)}</span>
-            {spark(r.key, r.color)}
-            <span style={{ marginLeft: 'auto', fontSize: 11.5, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: bg, color: c, flex: '0 0 auto', whiteSpace: 'nowrap' }}>{ar} {Math.abs(dpp).toFixed(2)}%p</span>
-          </div>
-        );
-      })}
-      <div style={{ fontSize: 11, color: '#77756f', textAlign: 'center', marginTop: 10 }}>{hint}</div>
-    </div>
-  );
-}
-
 // 상세 클라 캐시: 목록→상세→뒤로→같은 경기 재진입 시 60초 내면 즉시 표시.
 const _detailCache = new Map<string, { t: number; data: Detail }>();
 const DETAIL_TTL = 60_000;
@@ -194,7 +151,6 @@ export default function MatchDetail() {
     return () => { alive = false; };
   }, [matchId]);
 
-  const s = d?.signal;
 
   return (
     <div className="tc-slidein" style={{ paddingTop: 12 }}>
@@ -211,9 +167,9 @@ export default function MatchDetail() {
       {state === 'error' && <p style={{ color: '#e66767', marginTop: 40, textAlign: 'center' }}>{err}</p>}
       {state === 'guest' && (
         <div style={{ background: 'linear-gradient(135deg,#1c2a40,#171d28)', border: '1px solid rgba(57,135,229,.3)', borderRadius: 16, padding: 20, textAlign: 'center', marginTop: 10 }}>
-          <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 7 }}>멤버쉽 전용</div>
-          <p style={{ fontSize: 12, color: '#c3c2b7', lineHeight: 1.6, margin: '0 0 14px' }}>경기 세부 데이터는 멤버쉽 회원만 볼 수 있어요.</p>
-          <a href="/coach/pricing" style={{ display: 'inline-block', background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 13, padding: '11px 20px', borderRadius: 11, textDecoration: 'none' }}>멤버쉽 시작하기</a>
+          <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 7 }}>멤버십 전용</div>
+          <p style={{ fontSize: 12, color: '#c3c2b7', lineHeight: 1.6, margin: '0 0 14px' }}>경기 세부 데이터는 멤버십 회원만 볼 수 있어요.</p>
+          <a href="/coach/pricing" style={{ display: 'inline-block', background: '#3987e5', color: '#fff', fontWeight: 800, fontSize: 13, padding: '11px 20px', borderRadius: 11, textDecoration: 'none' }}>멤버십 시작하기</a>
         </div>
       )}
 
@@ -245,21 +201,11 @@ export default function MatchDetail() {
             </div>
           </div>
 
-          {/* KSM 시그널 요약 */}
-          {s && (
-            <Card title="KSM 시그널 요약" mesh>
-              <div style={{ display: 'flex', gap: 13, alignItems: 'center' }}>
-                <Ring score={s.score} grade={s.grade} />
-                <div style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: '#898781', lineHeight: 1.7 }}>
-                  <div style={{ fontSize: 13, fontWeight: 800, color: s.recommendation === 'WATCH' ? '#898781' : '#79b0f0', marginBottom: 4 }}>형세 · {s.formType} · {s.recommendation === 'WATCH' ? '관망' : s.recommendationText}</div>
-                  <div>모델 확률 <b style={{ color: '#c3c2b7' }}>홈 {pct(d.model.home)} · 무 {pct(d.model.draw)} · 원정 {pct(d.model.away)}</b></div>
-                  {d.market && <div>시장(마진제거) <b style={{ color: '#c3c2b7' }}>홈 {pct(d.market.home)} · 무 {pct(d.market.draw)} · 원정 {pct(d.market.away)}</b></div>}
-                  {s.gap && <div>모델−시장 이견 <b style={{ color: '#79b0f0' }}>{s.gap.outcome === 'HOME' ? '홈' : s.gap.outcome === 'DRAW' ? '무' : '원정'} {s.gap.pp >= 0 ? '+' : ''}{s.gap.pp}%p</b></div>}
-                  {s.totalMatches != null && s.histRate != null && <div>과거 이 형세 <b style={{ color: '#c3c2b7' }}>{s.totalMatches}경기 → {pct(s.histRate)}</b></div>}
-                </div>
-              </div>
-            </Card>
-          )}
+          {/* 트렌드코치 픽: 단계 · 어느 쪽 · 모델 확률 (배당·시장 확률은 보여 주지 않음) */}
+          <Card title="트렌드코치 픽" mesh>
+            <div style={{ fontSize: 11.5, color: '#898781' }}>모델 확률 <b style={{ color: '#c3c2b7' }}>홈 {pct(d.model.home)} · 무 {pct(d.model.draw)} · 원정 {pct(d.model.away)}</b></div>
+            <PickLine m={{ ...d.match, pick: d.pick ?? null } as unknown as MatchSignal} />
+          </Card>
 
           {/* 최근 5경기 폼 */}
           <Card title="최근 5경기 폼">
@@ -325,15 +271,15 @@ export default function MatchDetail() {
             </Card>
           )}
 
-          {/* KSM 팀 스탯 비교 */}
+          {/* 팀 스탯 비교 */}
           {d.ksmStats.home && d.ksmStats.away && (
-            <Card title="팀 스탯 비교 (KSM)">
+            <Card title="팀 스탯 비교">
               <StatCmp label="경기당 득점" home={d.ksmStats.home.gpg} away={d.ksmStats.away.gpg} fmt={(n) => n.toFixed(2)} />
               <StatCmp label="경기당 실점 · 낮을수록 우위" home={d.ksmStats.home.gapg} away={d.ksmStats.away.gapg} fmt={(n) => n.toFixed(2)} lowerBetter />
               {d.ksmStats.home.fgWinRate != null && d.ksmStats.away.fgWinRate != null && (
                 <StatCmp label="선제골 시 승률" home={d.ksmStats.home.fgWinRate} away={d.ksmStats.away.fgWinRate} fmt={(n) => `${Math.round(n * 100)}%`} />
               )}
-              <div style={{ fontSize: 10.5, color: '#6b6a64', marginTop: 8 }}>KSM 모델이 쓰는 다시즌 합산 스탯 기준</div>
+              <div style={{ fontSize: 10.5, color: '#6b6a64', marginTop: 8 }}>예측 모델이 쓰는 다시즌 합산 스탯 기준</div>
             </Card>
           )}
 
@@ -450,11 +396,6 @@ export default function MatchDetail() {
               <div style={{ fontSize: 10.5, color: '#6b6a64', marginTop: 8 }}>와이즈토토 승무패 구매 비율 · 구매자 선택이며 적중률·모델과 무관{d.toto.total ? ` · 총 ${d.toto.total.toLocaleString()}표` : ''}</div>
             </Card>
           )}
-
-          {/* 배당 변동 추이 */}
-          <Card title="배당(승부 확률) 변동 추이">
-            <TrendChart trend={d.trend} />
-          </Card>
 
           <p style={{ fontSize: 10.5, color: '#6b6a64', textAlign: 'center', lineHeight: 1.5, margin: '4px 0 10px' }}>실제 베팅이 아닌 분석·참고용 데이터입니다.</p>
         </>

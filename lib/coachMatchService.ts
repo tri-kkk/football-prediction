@@ -244,5 +244,6 @@ export async function getMatchSignal(matchId: string): Promise<MatchSignal | nul
     buildTeamStats(leagueId), patternMap(leagueId), oddsMap([String(matchId)]),
   ]);
   const built = buildFromFixture(f, stats, patMap, oMap[String(matchId)], leagueCode);
+  await attachPicks([built]);
   return (await applyKoreanNames([built]))[0];
 }

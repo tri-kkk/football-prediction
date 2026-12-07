@@ -1,9 +1,9 @@
 'use client';
-// app/coach/matches/page.tsx — 경기 화면: 리그 선택(즐겨찾기 칩 + 전체 리그 시트) + KSM 시그널 카드 목록 + 기록 추가 시트.
+// app/coach/matches/page.tsx — 경기 화면: 리그 선택(즐겨찾기 칩 + 전체 리그 시트) + 유력 경기(픽) 카드 목록 + 내 픽 담기.
 // 전체(ALL)를 한 번 받아 리그는 화면에서 거른다(비회원 맛보기도 리그별 1경기라 결과가 같음) → 리그 전환 즉시.
 import { useEffect, useState } from 'react';
 import { coachApi, MembershipError, AuthError, mainLoginUrl, type MatchSignal } from '@/lib/coachApi';
-import { MatchCard, BetSheet, StatStrip, Skeleton, EmptyState, LoginRequired } from '../ui';
+import { MatchCard, StatStrip, Skeleton, EmptyState, LoginRequired } from '../ui';
 import { PullToRefresh } from '../PullToRefresh';
 import { LeagueChipBar, LeagueSheet, useFavoriteLeagues, countByLeague } from '../leagues';
 
@@ -13,7 +13,6 @@ export default function MatchesPage() {
   const [data, setData] = useState<{ member: boolean; matches: MatchSignal[] } | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'guest' | 'auth' | 'error'>('loading');
   const [err, setErr] = useState('');
-  const [sheet, setSheet] = useState<MatchSignal | null>(null);
   const [picker, setPicker] = useState(false);
   const [favs, toggleFav] = useFavoriteLeagues();
 
@@ -59,7 +58,7 @@ export default function MatchesPage() {
 
       {(state === 'ok' || state === 'guest') && data && (
         <>
-          {shown.map((m, i) => <MatchCard key={m.matchId} m={m} member={data.member} onAdd={setSheet} index={i} />)}
+          {shown.map((m, i) => <MatchCard key={m.matchId} m={m} member={data.member} index={i} />)}
           {!shown.length && (
             <EmptyState
               title="공개할 유력 경기가 아직 없어요"
@@ -76,7 +75,6 @@ export default function MatchesPage() {
           )}
         </>
       )}
-      {sheet && <BetSheet m={sheet} onClose={() => setSheet(null)} onSaved={() => load(true)} />}
       {picker && <LeagueSheet selected={league} counts={counts} favs={favs} onToggleFav={toggleFav} onPick={(c) => { setLeague(c); setPicker(false); }} onClose={() => setPicker(false)} />}
     </PullToRefresh>
   );

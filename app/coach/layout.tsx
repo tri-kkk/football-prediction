@@ -14,8 +14,8 @@ import BrandSwitch from '@/app/components/BrandSwitch';
 const TABS = [
   { href: '/coach', label: '홈', id: 'home' },
   { href: '/coach/matches', label: '경기', id: 'matches' },
-  { href: '/coach/bets', label: '기록', id: 'bets' },
-  { href: '/coach/report', label: '리포트', id: 'report' },
+  { href: '/coach/bets', label: '내 픽', id: 'bets' },
+  { href: '/coach/record', label: '성적표', id: 'report' },
   { href: '/coach/settings', label: '설정', id: 'set' },
 ];
 const ICON: Record<string, React.ReactNode> = {
@@ -105,7 +105,7 @@ export default function CoachLayout({ children }: { children: React.ReactNode })
             <span>Trend<span style={{ background: 'linear-gradient(100deg,#5aa0f0,#3987e5)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>Coach</span></span>
             <BrandSwitch current="coach" />
           </div>
-          <div style={{ fontSize: 9.5, color: '#8b8a84', fontWeight: 700, marginTop: 6, letterSpacing: 2.4 }}>KSM SIGNAL COACH</div>
+          <div style={{ fontSize: 9.5, color: '#8b8a84', fontWeight: 700, marginTop: 6, letterSpacing: 2.4 }}>FOOTBALL PICK COACH</div>
         </div>
         <TierBadge />
       </header>
