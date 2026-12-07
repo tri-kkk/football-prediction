@@ -13,7 +13,7 @@ abstract interface class ChatRepository {
 /// POST /api/coach/chat (app/api/coach/chat/route.ts)
 ///
 /// 요청: { messages: [{ role: 'user'|'assistant', content }] }  ← 마지막이 이번 질문
-/// 응답: { reply, cards: [{ type: 'bet_draft', draft } | { type: 'match', match }],
+/// 응답: { reply, cards: [{ type: 'match', match }],
 ///         usage: { remaining } }
 class ApiChatRepository implements ChatRepository {
   ApiChatRepository(this._api);

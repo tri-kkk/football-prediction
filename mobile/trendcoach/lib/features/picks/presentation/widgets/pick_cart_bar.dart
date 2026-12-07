@@ -1,0 +1,189 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../app/theme.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../../../core/util/format.dart';
+import '../../../matches/domain/match_signal.dart';
+import '../../../matches/presentation/widgets/pick_line.dart';
+import '../../application/pick_cart.dart';
+import '../../data/picks_repository.dart';
+
+/// 경기 화면 아래에 뜨는 담기 바: "내 픽 n경기 담음 · 모두 맞을 확률 x%". 누르면 확인 시트.
+class PickCartBar extends ConsumerWidget {
+  const PickCartBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final legs = ref.watch(pickCartProvider);
+    if (legs.isEmpty) return const SizedBox.shrink();
+    return Material(
+      color: AppColors.surfaceHigh,
+      child: InkWell(
+        onTap: () => showPickCartSheet(context),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('내 픽 ${legs.length}경기 담음', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      if (legs.length > 1)
+                        Text(
+                          '모두 맞을 확률 ${pct(combinedProb(legs), digits: 0)}',
+                          style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+                        ),
+                    ],
+                  ),
+                ),
+                const Text('확인', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800)),
+                const Icon(Icons.chevron_right, color: AppColors.accent),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showPickCartSheet(BuildContext context) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      builder: (_) => const PickCartSheet(),
+    );
+
+class PickCartSheet extends ConsumerStatefulWidget {
+  const PickCartSheet({super.key});
+
+  @override
+  ConsumerState<PickCartSheet> createState() => _PickCartSheetState();
+}
+
+class _PickCartSheetState extends ConsumerState<PickCartSheet> {
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _save() async {
+    final legs = ref.read(pickCartProvider);
+    if (legs.isEmpty) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(picksRepositoryProvider).save(legs);
+      ref.read(pickCartProvider.notifier).clear();
+      ref.invalidate(mySlipsProvider);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final router = GoRouter.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(SnackBar(
+        content: const Text('내 픽에 담았어요. 경기가 끝나면 맞음·틀림이 채워져요.'),
+        action: SnackBarAction(label: '내 픽 보기', onPressed: () => router.go('/bets')),
+      ));
+    } catch (e) {
+      setState(() {
+        _saving = false;
+        _error = e is ApiException ? e.message : '저장하지 못했어요. 다시 시도해 주세요.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final legs = ref.watch(pickCartProvider);
+    final cart = ref.read(pickCartProvider.notifier);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              legs.length > 1 ? '내 픽 ${legs.length}경기 · 조합' : '내 픽',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 10),
+            if (legs.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Text('담은 경기가 없어요.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
+              ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final l in legs)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          TierBadge(tierLabels[l.tier] ?? '', strong: l.tier == 'strong'),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(l.pickText, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                Text(
+                                  '${l.home} vs ${l.away} · ${kickoffLabel(l.kickoff)}',
+                                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(pct(l.prob, digits: 0),
+                              style: const TextStyle(color: Color(0xFF9CC4F4), fontWeight: FontWeight.w700)),
+                          IconButton(
+                            tooltip: '빼기',
+                            icon: const Icon(Icons.close, size: 18, color: AppColors.textMuted),
+                            onPressed: _saving ? null : () => cart.remove(l.matchId),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (legs.length > 1) ...[
+              const Divider(height: 20),
+              Row(
+                children: [
+                  const Expanded(child: Text('모두 맞을 확률(모델)', style: TextStyle(color: AppColors.textSub))),
+                  Text(pct(combinedProb(legs), digits: combinedProb(legs) < 0.1 ? 1 : 0),
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            const Text(
+              '이 앱에서는 베팅할 수 없어요. 담아 두면 경기 후 맞음·틀림만 자동으로 채워져요.',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: const TextStyle(color: AppColors.loss, fontSize: 12.5)),
+            ],
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: legs.isEmpty || _saving ? null : _save,
+              child: Text(_saving ? '저장 중…' : '내 픽으로 저장'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

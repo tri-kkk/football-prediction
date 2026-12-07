@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/config/env.dart';
-import '../../profile/presentation/bankroll_form.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -66,14 +65,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ],
           ),
-          const _Header('뱅크롤'),
-          const BankrollForm(),
           const _Header('연결 정보'),
           _Row('API 서버', Env.apiBaseUrl),
           _Row('채팅', Env.fakeChat ? '미리보기 응답기' : '서버 (/api/coach/chat)'),
           const SizedBox(height: 24),
           const Text(
-            '베팅은 여유 자금 안에서만 하세요. 도박 문제로 도움이 필요하면 한국도박문제예방치유원 1336에 연락할 수 있어요.',
+            'TrendCoach 는 경기 분석 정보 서비스예요. 예측은 참고용이며 결과를 보장하지 않아요. 도박 문제로 도움이 필요하면 한국도박문제예방치유원 1336에 연락할 수 있어요.',
             style: muted,
           ),
         ],

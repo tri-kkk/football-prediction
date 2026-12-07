@@ -6,18 +6,18 @@ import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
-import '../../bets/domain/bet_draft.dart';
-import '../../bets/presentation/widgets/bet_confirm_card.dart';
 import '../../chat/application/chat_controller.dart';
+import '../../picks/application/pick_cart.dart';
+import '../../picks/presentation/widgets/pick_cart_bar.dart';
 import '../data/matches_repository.dart';
 import '../domain/match_detail.dart';
 import '../domain/match_signal.dart';
 import 'widgets/pick_line.dart';
 import 'widgets/prob_bar.dart';
 
-/// 경기 상세: 요약 · 전력 · 시장 탭 + 하단 고정 행동 바.
-/// 요약·시장의 시그널/확률은 목록 데이터로 바로 그리고, 폼·상대 전적·순위·배당 추이는
-/// GET /api/coach/match/[id](멤버십 전용)에서 불러온다.
+/// 경기 상세: 요약 · 전력 탭 + 하단 고정 행동 바(내 픽 담기 · 코치에게 묻기).
+/// 픽·확률은 목록 데이터로 바로 그리고, 폼·상대 전적·순위는
+/// GET /api/coach/match/[id](멤버십 전용)에서 불러온다. 배당은 보여 주지 않는다.
 class MatchDetailScreen extends ConsumerWidget {
   const MatchDetailScreen({super.key, required this.matchId, this.initial});
 
@@ -55,22 +55,29 @@ class _Detail extends ConsumerWidget {
 
   final MatchSignal match;
 
-  void _openBetSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.background,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
-        child: BetConfirmCard(draft: BetDraft.fromMatch(match)),
-      ),
-    );
+  /// 내 픽 바구니에 담기/빼기. 담으면 바구니 확인으로 바로 갈 수 있게 알려 준다.
+  void _toggleCart(BuildContext context, WidgetRef ref) {
+    final cart = ref.read(pickCartProvider.notifier);
+    final had = cart.contains(match.matchId);
+    if (!cart.toggle(match)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('한 번에 $maxCartLegs경기까지 담을 수 있어요.')),
+      );
+      return;
+    }
+    final n = ref.read(pickCartProvider).length;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(had ? '내 픽에서 뺐어요.' : '내 픽에 담았어요 · $n경기'),
+        action: had || n == 0 ? null : SnackBarAction(label: '확인', onPressed: () => showPickCartSheet(context)),
+      ));
   }
 
   /// 질문을 코치 입력창에 채우기만 한다. 보내기(메시지 1회 사용)는 사용자가 결정한다.
   void _askCoach(BuildContext context, WidgetRef ref) {
     ref.read(chatControllerProvider.notifier).prefill(ChatPrefill(
-          text: '${match.home} vs ${match.away} 시그널 어때?',
+          text: '${match.home} vs ${match.away} 픽 근거 알려 줘',
           matchId: match.matchId,
           label: '${match.home} vs ${match.away}',
         ));
@@ -116,7 +123,8 @@ class _Detail extends ConsumerWidget {
             ),
           ),
           _ActionBar(
-            onRecord: m.started ? null : () => _openBetSheet(context),
+            inCart: ref.watch(pickCartProvider).any((l) => l.matchId == m.matchId),
+            onToggle: CartLeg.fromMatch(m) == null ? null : () => _toggleCart(context, ref),
             onAsk: () => _askCoach(context, ref),
           ),
         ],
@@ -349,9 +357,12 @@ class _DetailState extends StatelessWidget {
 }
 
 class _ActionBar extends StatelessWidget {
-  const _ActionBar({required this.onRecord, required this.onAsk});
+  const _ActionBar({required this.inCart, required this.onToggle, required this.onAsk});
 
-  final VoidCallback? onRecord;
+  final bool inCart;
+
+  /// null 이면 담을 수 없는 경기(공개 기준 미달·이미 시작)
+  final VoidCallback? onToggle;
   final VoidCallback onAsk;
 
   @override
@@ -368,11 +379,17 @@ class _ActionBar extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: FilledButton.icon(
-                  onPressed: onRecord,
-                  icon: const Icon(Icons.edit_note),
-                  label: const Text('기록하기'),
-                ),
+                child: inCart
+                    ? OutlinedButton.icon(
+                        onPressed: onToggle,
+                        icon: const Icon(Icons.bookmark, size: 18),
+                        label: const Text('담음 · 빼기'),
+                      )
+                    : FilledButton.icon(
+                        onPressed: onToggle,
+                        icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                        label: Text(onToggle == null ? '담을 수 없음' : '내 픽 담기'),
+                      ),
               ),
               const SizedBox(width: 8),
               Expanded(

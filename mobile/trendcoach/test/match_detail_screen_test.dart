@@ -58,13 +58,22 @@ void main() {
     expect(find.text('이 단계 과거 715경기 중 68% 적중'), findsOneWidget);
     expect(find.textContaining('배당'), findsNothing, reason: '배당은 보여 주지 않는다');
     expect(find.text('시장'), findsNothing, reason: '시장 탭 없음');
-    expect(find.text('기록하기'), findsOneWidget);
+    expect(find.text('내 픽 담기'), findsOneWidget);
     expect(find.text('코치에게 묻기'), findsOneWidget);
 
     await tester.tap(find.text('전력'));
     await tester.pumpAndSettle();
     expect(find.text('최근 5경기 폼'), findsOneWidget);
-    expect(find.text('기록하기'), findsOneWidget, reason: '탭을 바꿔도 하단 버튼 유지');
+    expect(find.text('내 픽 담기'), findsOneWidget, reason: '탭을 바꿔도 하단 버튼 유지');
+
+    // 담기 → 버튼이 '담음 · 빼기'로 바뀌고 알림, 다시 누르면 뺀다
+    await tester.tap(find.text('내 픽 담기'));
+    await tester.pump();
+    expect(find.text('담음 · 빼기'), findsOneWidget);
+    expect(find.text('내 픽에 담았어요 · 1경기'), findsOneWidget);
+    await tester.tap(find.text('담음 · 빼기'));
+    await tester.pump();
+    expect(find.text('내 픽 담기'), findsOneWidget);
 
   });
 

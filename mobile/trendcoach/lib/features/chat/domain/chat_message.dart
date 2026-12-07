@@ -1,5 +1,4 @@
 import '../../../core/util/json.dart';
-import '../../bets/domain/bet_draft.dart';
 import '../../matches/domain/match_signal.dart';
 
 enum ChatRole { user, assistant }
@@ -9,19 +8,12 @@ sealed class ChatCard {
   const ChatCard();
 
   static ChatCard? fromJson(Map<String, dynamic> j) => switch (j['type']) {
-        'bet_draft' => BetDraftCard(BetDraft.fromJson(asMap(j['draft']))),
         'match' => MatchCard(MatchSignal.fromJson(asMap(j['match']))),
         _ => null, // 모르는 카드는 무시(구버전 앱 호환)
       };
 }
 
-/// 말로 한 기록 → 확인 카드.
-final class BetDraftCard extends ChatCard {
-  const BetDraftCard(this.draft);
-  final BetDraft draft;
-}
-
-/// 추천라인 근거가 되는 경기 시그널 카드.
+/// 코치가 설명한 경기 카드(픽·확률). 예전 'bet_draft' 카드는 픽 전용 전환으로 없앴다(오면 무시).
 final class MatchCard extends ChatCard {
   const MatchCard(this.match);
   final MatchSignal match;

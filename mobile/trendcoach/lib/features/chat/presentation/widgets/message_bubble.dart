@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
-import '../../../bets/presentation/widgets/bet_confirm_card.dart';
 import '../../../matches/presentation/widgets/match_tile.dart';
 import '../../domain/chat_message.dart';
 
@@ -49,7 +48,6 @@ class MessageBubble extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: switch (card) {
-              BetDraftCard(:final draft) => BetConfirmCard(draft: draft),
               MatchCard(:final match) => MatchTile(match: match),
             },
           ),

@@ -8,7 +8,7 @@ import '../../../core/config/env.dart';
 import '../application/chat_controller.dart';
 import 'widgets/message_bubble.dart';
 
-const _suggestions = ['오늘 볼 만한 경기?', '아스널 승 1.9에 2만원', '이번 달 나 어때?'];
+const _suggestions = ['오늘 유력한 경기?', '매우 유력 적중률은?', '내 픽 어때?'];
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
@@ -123,7 +123,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
                       decoration: const InputDecoration(
-                        hintText: '예: 맨유 승 2.1에 3만원',
+                        hintText: '예: 오늘 유력한 경기?',
                         contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       ),
                     ),

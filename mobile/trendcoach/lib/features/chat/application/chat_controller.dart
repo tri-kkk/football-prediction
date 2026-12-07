@@ -34,8 +34,8 @@ class ChatState {
       ChatState(messages: messages, sending: sending, remaining: remaining, prefill: p);
 }
 
-const _welcome = '말로 기록하고, 오늘 경기를 묻고, 내 성적을 물어보세요.\n'
-    '예: "맨유 승 2.1에 3만원", "오늘 볼 만한 경기?"';
+const _welcome = '유력 경기와 근거, 성적표, 내 픽 결과를 물어보세요.\n'
+    '예: "오늘 유력한 경기?", "아스널 경기 어때?"';
 
 class ChatController extends Notifier<ChatState> {
   int _seq = 0;

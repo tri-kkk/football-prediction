@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../picks/presentation/widgets/pick_cart_bar.dart';
 import '../application/favorite_leagues.dart';
 import '../data/matches_repository.dart';
 import '../domain/leagues.dart';
@@ -54,11 +55,8 @@ class _MatchesScreenState extends ConsumerState<MatchesScreen> {
       appBar: AppBar(
         title: const Text('유력 경기'),
         actions: [
-          IconButton(
-            tooltip: '성적표',
-            icon: const Icon(Icons.fact_check_outlined),
-            onPressed: () => context.push('/record'),
-          ),IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings'))],
+          IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings')),
+        ],
       ),
       body: Column(
         children: [
@@ -88,6 +86,7 @@ class _MatchesScreenState extends ConsumerState<MatchesScreen> {
               ),
             ),
           ),
+          const PickCartBar(),
         ],
       ),
     );
