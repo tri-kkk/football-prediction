@@ -180,6 +180,44 @@ async function handleIosVerify(ctx: {
         }
       )
     }
+    // 같은 회원 — 갱신/플랜변경(동일 originalTransactionId, 새 거래)이면 plan·만료 갱신.
+    //   Sandbox 빠른 갱신·1↔3개월 변경이 중복으로 막히지 않도록 Apple expiresDate 기준 업데이트.
+    const existingExp = existing.expires_at ? new Date(existing.expires_at as string) : null
+    const needsUpdate =
+      existing.plan !== product.plan || !existingExp || expiresAt.getTime() > existingExp.getTime()
+    if (needsUpdate) {
+      await supabase
+        .from('subscriptions')
+        .update({
+          plan: product.plan,
+          status: 'active',
+          expires_at: expiresAt.toISOString(),
+          price: amount,
+          auto_renew: true,
+        })
+        .eq('id', existing.id)
+      const { data: cu } = await supabase
+        .from('users')
+        .select('premium_expires_at')
+        .eq('id', userId)
+        .single()
+      const curExp = cu?.premium_expires_at ? new Date(cu.premium_expires_at) : null
+      const newExp = curExp && curExp > expiresAt ? curExp : expiresAt
+      await supabase
+        .from('users')
+        .update({ tier: 'premium', premium_expires_at: newExp.toISOString() })
+        .eq('id', userId)
+      return successResponse({
+        tier: 'premium',
+        plan: product.plan,
+        productId,
+        basePlanId,
+        expiresAt: newExp.toISOString(),
+        startedAt: existing.started_at,
+        autoRenewing: true,
+        alreadyProcessed: false,
+      })
+    }
     const { data: u } = await supabase
       .from('users')
       .select('tier, premium_expires_at')
