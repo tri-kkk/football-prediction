@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/config/env.dart';
+import '../../../core/locale/app_locale.dart';
+import '../../../l10n/l10n.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -25,54 +27,65 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await ref.read(authProvider.notifier).setToken(_token.text);
     _token.clear();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('토큰을 저장했어요.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.settingsTokenSaved)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final token = ref.watch(authProvider).value;
+    final language = ref.watch(languageChoiceProvider);
+    final l = context.l10n;
     const muted = TextStyle(color: AppColors.textMuted, fontSize: 12.5, height: 1.4);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('설정')),
+      appBar: AppBar(title: Text(l.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          const _Header('계정'),
+          _Header(l.settingsAccount),
           Text(
-            token == null ? '로그인 전' : '토큰 사용 중 (…${token.length > 6 ? token.substring(token.length - 6) : token})',
+            token == null ? l.settingsSignedOut : l.settingsTokenInUse(token.length > 6 ? token.substring(token.length - 6) : token),
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
-          const Text('소셜 로그인(Google·Naver·Apple)은 다음 단계에서 붙여요. 지금은 개발용 모바일 JWT를 넣어 테스트해요.', style: muted),
+          Text(l.settingsSocialLater, style: muted),
           const SizedBox(height: 10),
           TextField(
             controller: _token,
-            decoration: const InputDecoration(hintText: '개발용 토큰 붙여넣기'),
+            decoration: InputDecoration(hintText: l.settingsTokenHint),
             maxLines: 1,
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: FilledButton(onPressed: _saveToken, child: const Text('토큰 저장'))),
+              Expanded(child: FilledButton(onPressed: _saveToken, child: Text(l.settingsSaveToken))),
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton(
                   onPressed: token == null ? null : () => ref.read(authProvider.notifier).signOut(),
-                  child: const Text('로그아웃'),
+                  child: Text(l.settingsSignOut),
                 ),
               ),
             ],
           ),
-          const _Header('연결 정보'),
-          _Row('API 서버', Env.apiBaseUrl),
-          _Row('채팅', Env.fakeChat ? '미리보기 응답기' : '서버 (/api/coach/chat)'),
-          const SizedBox(height: 24),
-          const Text(
-            'TrendCoach 는 경기 분석 정보 서비스예요. 예측은 참고용이며 결과를 보장하지 않아요. 도박 문제로 도움이 필요하면 한국도박문제예방치유원 1336에 연락할 수 있어요.',
-            style: muted,
+          _Header(l.settingsLanguage),
+          // 언어 이름은 번역하지 않는다(어느 언어 화면에서도 자기 언어를 찾을 수 있게).
+          SegmentedButton<AppLanguage>(
+            segments: [
+              ButtonSegment(value: AppLanguage.system, label: Text(l.settingsLanguageSystem)),
+              const ButtonSegment(value: AppLanguage.en, label: Text('English')),
+              const ButtonSegment(value: AppLanguage.ko, label: Text('한국어')),
+            ],
+            selected: {language},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => ref.read(languageChoiceProvider.notifier).set(s.first),
           ),
+          _Header(l.settingsConnection),
+          _Row(l.settingsApiServer, Env.apiBaseUrl),
+          _Row(l.settingsChat, Env.fakeChat ? l.settingsChatPreview : l.settingsChatServer),
+          const SizedBox(height: 24),
+          Text(l.settingsAbout, style: muted),
         ],
       ),
     );

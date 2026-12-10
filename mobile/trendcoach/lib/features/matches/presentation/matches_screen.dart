@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
+import '../../membership/presentation/guest_gate.dart';
 import '../../picks/presentation/widgets/pick_cart_bar.dart';
 import '../application/favorite_leagues.dart';
 import '../data/matches_repository.dart';
@@ -54,7 +57,7 @@ class _MatchesScreenState extends ConsumerState<MatchesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('유력 경기'),
+        title: Text(context.l10n.matchesTitle),
         actions: [
           IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings')),
         ],
@@ -169,7 +172,7 @@ class _LeagueChipBarState extends ConsumerState<LeagueChipBar> {
                   children: [
                     _LeagueChip(
                       key: _keyFor('ALL'),
-                      label: '전체',
+                      label: context.l10n.matchesAll,
                       count: total,
                       selected: selected == 'ALL',
                       onTap: () => widget.onSelect('ALL'),
@@ -180,7 +183,7 @@ class _LeagueChipBarState extends ConsumerState<LeagueChipBar> {
                           key: ValueKey('chip-$code'),
                           child: _LeagueChip(
                             key: _keyFor(code),
-                            label: '${l.flag} ${l.short}',
+                            label: '${l.flag} ${context.leagueShort(l)}',
                             count: counts == null ? null : counts[code] ?? 0,
                             selected: selected == code,
                             onTap: () => widget.onSelect(code),
@@ -198,7 +201,7 @@ class _LeagueChipBarState extends ConsumerState<LeagueChipBar> {
               key: const ValueKey('league-picker'),
               onPressed: widget.onOpenPicker,
               icon: const Icon(Icons.tune, size: 18),
-              label: Text('리그 ${leagueCatalog.length}'),
+              label: Text(context.l10n.matchesLeagueCount(leagueCatalog.length)),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.textSub,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -260,14 +263,15 @@ class _MatchList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!result.member) return PicksLocked(revealHours: result.revealHours);
+    if (!result.member) return PicksLocked(result: result);
     if (matches.isEmpty) {
       final next = result.nextRevealAt;
+      final l = context.l10n;
       final text = league != 'ALL'
-          ? '${leagueLabel(league)}에는 지금 공개된 경기가 없어요.'
+          ? l.matchesEmptyLeague(context.leagueName(league))
           : next != null
-              ? '지금 공개된 유력 경기가 없어요.\n다음 공개 예정: ${kickoffLabel(next)}'
-              : '지금 공개된 유력 경기가 없어요.\n경기 시작 ${result.revealHours}시간 전에 기준을 넘는 경기가 공개돼요.';
+              ? l.matchesEmptyNext(kickoffLabel(next, l.localeName))
+              : l.matchesEmptyRule(result.revealHours);
       return ListView(
         children: [
           const SizedBox(height: 120),
@@ -286,48 +290,31 @@ class _MatchList extends StatelessWidget {
   }
 }
 
-/// 회원제 잠금: 비회원에게 다가오는 픽 대신 보여 주는 안내. 지난 결과는 성적표에서 누구나.
+/// 회원제 잠금: 비회원에게 다가오는 픽 대신 보여 주는 안내. 맨 위에 지금 잠긴 경기 수·리그 맛보기.
 class PicksLocked extends StatelessWidget {
-  const PicksLocked({super.key, this.revealHours = 72});
+  const PicksLocked({super.key, required this.result});
 
-  final int revealHours;
+  final MatchesResult result;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1F2B3D), Color(0xFF15191F)]),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
-          ),
-          child: Column(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.lock_outline, color: Color(0xFF79B0F0)),
-              ),
-              const SizedBox(height: 12),
-              const Text('유력 경기는 멤버에게만 공개돼요', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              Text(
-                '경기 시작 $revealHours시간 전에 매우 유력·유력 경기를 공개하고, 공개한 픽 그대로 채점해요. 지난 결과는 누구나 성적표에서 볼 수 있어요.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFAEBCCD), fontSize: 13, height: 1.55),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: () => context.push('/intro?mode=paywall'), child: const Text('멤버십 보기')),
-              const SizedBox(height: 6),
-              TextButton(onPressed: () => context.go('/record'), child: const Text('성적표 먼저 보기')),
-            ],
-          ),
-        ),
-      ],
+    final l = context.l10n;
+    final next = result.nextRevealAt;
+    return GuestGate(
+      // 공개된 경기도, 다음 공개 시각도 모르면 맛보기 띠는 숨긴다
+      top: result.lockedCount == 0 && next == null
+          ? null
+          : LockedTeaser(
+              count: result.lockedCount,
+              leagues: [for (final (code, n) in result.lockedLeagues) (context.leagueName(code), n)],
+              nextReveal: next == null ? null : kickoffLabel(next, l.localeName),
+            ),
+      title: l.lockedTitle,
+      lead: l.gateMatchesLead(result.revealHours),
+      primaryLabel: l.commonViewMembership,
+      onPrimary: GuestGate.toMembership(context),
+      secondaryLabel: l.commonSeeRecordFirst,
+      onSecondary: GuestGate.toRecord(context),
     );
   }
 }

@@ -4,7 +4,8 @@
 //   live:       실제 공개 기록 — 킥오프 72시간 전 멤버에게 공개·고정된 픽의 채점(revealed_hit). 공개 시각 포함.
 //   tiers/leagues: 기존(백테스트 + 실제 합산) — 경기 카드의 "이 단계 과거 n경기 중 n%"와 같은 숫자.
 // 두 출처는 섞지 않고 나눠서 준다(실제 기록을 검증 기록처럼 보이게 하지 않기 위해).
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { coachLang, localizeTeamNames, type CoachLang } from '@/lib/coachLang';
 import { supabaseAdmin } from '@/lib/supabase';
 import { loadRecords } from '@/lib/coachLeagueGroups';
 import { BACKTEST_PERIOD, SECOND_TIER, TIER_STRONG, TIER_LIKELY, REVEAL_HOURS, type Tier } from '@/lib/coachTier';
@@ -61,7 +62,18 @@ function liveSummary(rows: LiveRow[]) {
   };
 }
 
-export async function GET() {
+/** 검증 기록의 사람이 읽는 문구(기간·구간 이름)만 언어에 맞게. 숫자는 그대로. */
+function validationFor(lang: CoachLang) {
+  if (lang !== 'en') return BACKTEST_STATS;
+  return {
+    ...BACKTEST_STATS,
+    period: 'Jan 2025 – Dec 2026',
+    bands: BACKTEST_STATS.bands.map((b) => ({ ...b, label: b.label.replace(/\s*이상$/, '+') })),
+  };
+}
+
+export async function GET(req: NextRequest) {
+  const lang = coachLang(req);
   try {
     const [rec, rows] = await Promise.all([loadRecords(), liveRows()]);
     const leagues = Object.keys(LEAGUES)
@@ -69,11 +81,11 @@ export async function GET() {
       .map((c) => ({ code: c, ...rec.leagues[c] }))
       .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0));
     const since = Date.now() - 14 * 86400_000;
-    return NextResponse.json({
-      backtestPeriod: BACKTEST_PERIOD,
+    return NextResponse.json(await localizeTeamNames({
+      backtestPeriod: lang === 'en' ? validationFor(lang).period : BACKTEST_PERIOD,
       thresholds: { strong: TIER_STRONG, likely: TIER_LIKELY },
       revealHours: REVEAL_HOURS,
-      validation: BACKTEST_STATS,
+      validation: validationFor(lang),
       live: liveSummary(rows),
       tiers: rec.tiers,
       leagues,
@@ -86,7 +98,7 @@ export async function GET() {
         result: r.result, hit: r.revealed_hit,
         score: r.home_score != null ? `${r.home_score}-${r.away_score}` : null,
       })),
-    });
+    }, lang));
   } catch (e: any) {
     return NextResponse.json({ error: e?.message ?? 'failed' }, { status: 500 });
   }

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/util/format.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../../l10n/labels.dart';
 import '../../domain/match_signal.dart';
 
 /// 공개 픽 배지: 매우 유력 = 채운 강조색, 유력 = 옅은 강조색.
@@ -40,27 +42,28 @@ class PickLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = match;
     final p = m.pick;
+    final l = context.l10n;
     if (m.locked) {
       return Row(children: [
-        if (p?.tier != null) ...[TierBadge(p!.tierLabel, strong: p.isStrong), const SizedBox(width: 8)],
+        if (p?.tier != null) ...[TierBadge(tierLabel(l, p!.tier), strong: p.isStrong), const SizedBox(width: 8)],
         const Icon(Icons.lock_outline, size: 15, color: AppColors.textMuted),
         const SizedBox(width: 4),
-        const Text('멤버십에서 공개', style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+        Text(l.pickLockedMembership, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
       ]);
     }
     if (p == null || !p.isPublic || p.side == null) {
-      return const Text('공개 기준 미달 — 이 경기는 픽을 내지 않아요', style: TextStyle(color: AppColors.textMuted, fontSize: 13));
+      return Text(l.pickBelowThreshold, style: const TextStyle(color: AppColors.textMuted, fontSize: 13));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            TierBadge(p.tierLabel, strong: p.isStrong),
+            TierBadge(tierLabel(l, p.tier), strong: p.isStrong),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                p.side!.teamLabel(m.home, m.away),
+                p.side!.teamLabel(l, m.home, m.away),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: large ? 17 : 15, fontWeight: FontWeight.w800),
               ),
@@ -83,7 +86,7 @@ class PickLine extends StatelessWidget {
           children: [
             if (p.tierN != null && p.tierRate != null)
               Text(
-                '이 단계 과거 ${p.tierN}경기 중 ${pct(p.tierRate, digits: 0)} 적중',
+                l.pickTierHistory(p.tierN!, pct(p.tierRate, digits: 0)),
                 style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
               ),
             if (p.isReference)
@@ -93,7 +96,7 @@ class PickLine extends StatelessWidget {
                   border: Border.all(color: AppColors.pending.withValues(alpha: 0.4)),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(p.groupLabel, style: const TextStyle(color: AppColors.pending, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                child: Text(groupLabel(l, p.group), style: const TextStyle(color: AppColors.pending, fontSize: 11.5, fontWeight: FontWeight.w700)),
               ),
           ],
         ),

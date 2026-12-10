@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/util/format.dart';
-import '../../../matches/domain/match_signal.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../../l10n/labels.dart';
 import '../../../matches/presentation/widgets/pick_line.dart';
 import '../../application/pick_cart.dart';
 import '../../data/picks_repository.dart';
@@ -18,6 +19,7 @@ class PickCartBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final legs = ref.watch(pickCartProvider);
     if (legs.isEmpty) return const SizedBox.shrink();
+    final t = context.l10n;
     return Material(
       color: AppColors.surfaceHigh,
       child: InkWell(
@@ -33,16 +35,16 @@ class PickCartBar extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('내 픽 ${legs.length}경기 담음', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(t.cartBarCount(legs.length), style: const TextStyle(fontWeight: FontWeight.w800)),
                       if (legs.length > 1)
                         Text(
-                          '모두 맞을 확률 ${pct(combinedProb(legs), digits: 0)}',
+                          t.cartAllHitProb(pct(combinedProb(legs), digits: 0)),
                           style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
                         ),
                     ],
                   ),
                 ),
-                const Text('확인', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800)),
+                Text(t.commonConfirm, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800)),
                 const Icon(Icons.chevron_right, color: AppColors.accent),
               ],
             ),
@@ -84,16 +86,17 @@ class _PickCartSheetState extends ConsumerState<PickCartSheet> {
       ref.invalidate(mySlipsProvider);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
+      final t = context.l10n;
       final router = GoRouter.of(context);
       Navigator.of(context).pop();
       messenger.showSnackBar(SnackBar(
-        content: const Text('내 픽에 담았어요. 경기가 끝나면 맞음·틀림이 채워져요.'),
-        action: SnackBarAction(label: '내 픽 보기', onPressed: () => router.go('/bets')),
+        content: Text(t.cartSaved),
+        action: SnackBarAction(label: t.cartViewPicks, onPressed: () => router.go('/bets')),
       ));
     } catch (e) {
       setState(() {
         _saving = false;
-        _error = e is ApiException ? e.message : '저장하지 못했어요. 다시 시도해 주세요.';
+        _error = describeError(e, context.l10n, fallback: context.l10n.cartSaveFailed);
       });
     }
   }
@@ -102,6 +105,7 @@ class _PickCartSheetState extends ConsumerState<PickCartSheet> {
   Widget build(BuildContext context) {
     final legs = ref.watch(pickCartProvider);
     final cart = ref.read(pickCartProvider.notifier);
+    final t = context.l10n;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -110,14 +114,14 @@ class _PickCartSheetState extends ConsumerState<PickCartSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              legs.length > 1 ? '내 픽 ${legs.length}경기 · 조합' : '내 픽',
+              legs.length > 1 ? t.cartTitleCombo(legs.length) : t.picksTitle,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 10),
             if (legs.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text('담은 경기가 없어요.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Text(t.cartEmpty, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
               ),
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
@@ -129,15 +133,15 @@ class _PickCartSheetState extends ConsumerState<PickCartSheet> {
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Row(
                         children: [
-                          TierBadge(tierLabels[l.tier] ?? '', strong: l.tier == 'strong'),
+                          TierBadge(tierLabel(t, l.tier), strong: l.tier == 'strong'),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(l.pickText, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                Text(l.side.teamLabel(t, l.home, l.away), style: const TextStyle(fontWeight: FontWeight.w700)),
                                 Text(
-                                  '${l.home} vs ${l.away} · ${kickoffLabel(l.kickoff)}',
+                                  '${l.home} vs ${l.away} · ${kickoffLabel(l.kickoff, t.localeName)}',
                                   style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -147,7 +151,7 @@ class _PickCartSheetState extends ConsumerState<PickCartSheet> {
                           Text(pct(l.prob, digits: 0),
                               style: const TextStyle(color: Color(0xFF9CC4F4), fontWeight: FontWeight.w700)),
                           IconButton(
-                            tooltip: '빼기',
+                            tooltip: t.cartRemove,
                             icon: const Icon(Icons.close, size: 18, color: AppColors.textMuted),
                             onPressed: _saving ? null : () => cart.remove(l.matchId),
                           ),
@@ -161,16 +165,16 @@ class _PickCartSheetState extends ConsumerState<PickCartSheet> {
               const Divider(height: 20),
               Row(
                 children: [
-                  const Expanded(child: Text('모두 맞을 확률(모델)', style: TextStyle(color: AppColors.textSub))),
+                  Expanded(child: Text(t.cartAllHitProbModel, style: const TextStyle(color: AppColors.textSub))),
                   Text(pct(combinedProb(legs), digits: combinedProb(legs) < 0.1 ? 1 : 0),
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                 ],
               ),
             ],
             const SizedBox(height: 10),
-            const Text(
-              '이 앱에서는 베팅할 수 없어요. 담아 두면 경기 후 맞음·틀림만 자동으로 채워져요.',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4),
+            Text(
+              t.cartNoBetting,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
@@ -179,7 +183,7 @@ class _PickCartSheetState extends ConsumerState<PickCartSheet> {
             const SizedBox(height: 12),
             FilledButton(
               onPressed: legs.isEmpty || _saving ? null : _save,
-              child: Text(_saving ? '저장 중…' : '내 픽으로 저장'),
+              child: Text(_saving ? t.cartSaving : t.cartSave),
             ),
           ],
         ),

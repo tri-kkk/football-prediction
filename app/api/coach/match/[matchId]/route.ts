@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCoachUser } from '@/lib/coachAuth';
 import { checkCoachMembership } from '@/lib/checkCoachMembership';
 import { getMatchSignal } from '@/lib/coachMatchService';
+import { coachLang, localizeTeamNames, tr } from '@/lib/coachLang';
 import { loadRevealed, revealAtOf } from '@/lib/coachReveal';
 import { loadRecords } from '@/lib/coachLeagueGroups';
 import { af, buildTeamStats, LEAGUES, currentSeason, SECOND_DIV } from '@/lib/ksmModel';
@@ -253,21 +254,23 @@ function getDetailCached(matchId: string): Promise<any> {
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ matchId: string }> }) {
   const { matchId } = await ctx.params;
+  const lang = coachLang(req);
   const user = await getCoachUser(req);
-  if (!user) return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: tr(lang, '로그인이 필요합니다', 'Sign-in required') }, { status: 401 });
   if (!(await checkCoachMembership(user.userId)))
-    return NextResponse.json({ error: '멤버십 전용', code: 'MEMBERSHIP_REQUIRED' }, { status: 402 });
+    return NextResponse.json({ error: tr(lang, '멤버십 전용', 'Members only'), code: 'MEMBERSHIP_REQUIRED' }, { status: 402 });
 
   const [data, rev, rec] = await Promise.all([getDetailCached(matchId), loadRevealed(), loadRecords().catch(() => null)]);
-  if (!data) return NextResponse.json({ error: '경기를 찾을 수 없습니다' }, { status: 404 });
+  if (!data) return NextResponse.json({ error: tr(lang, '경기를 찾을 수 없습니다', 'Match not found') }, { status: 404 });
   // 픽은 공개 고정 값만(공개 전이면 비우고 revealAt). 세부 데이터 캐시와 분리해 늘 최신 공개 상태를 반영.
   const r = rev.get(String(matchId));
   const ts = r ? rec?.tiers[r.tier] : null;
-  return NextResponse.json({
+  // 영어 요청이면 팀명(폼 상대·상대 전적 포함)을 영어로. 캐시(data)는 한글 그대로 두고 응답만 바꾼다.
+  return NextResponse.json(await localizeTeamNames({
     ...data,
     model: r?.model ?? data.model,
     pick: r ? { side: r.side, prob: r.prob, tier: r.tier, group: data.pick?.group ?? 'ref_small', tierN: ts?.n ?? null, tierRate: ts?.rate ?? null } : null,
     revealedAt: r?.revealedAt ?? null,
     revealAt: r ? null : revealAtOf(data.match.kickoff),
-  });
+  }, lang));
 }

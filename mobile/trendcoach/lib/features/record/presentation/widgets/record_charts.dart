@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../../intro/presentation/widgets/charts.dart';
 import '../../../intro/presentation/widgets/motion.dart';
 import '../../domain/track_record.dart';
@@ -27,7 +28,7 @@ class GapBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final end = scanStart + scanLen;
     return Semantics(
-      label: [for (final (l, n, r, _) in rows) '$l ${(r * 100).toStringAsFixed(1)}퍼센트, $n경기'].join('. '),
+      label: [for (final (l, n, r, _) in rows) context.l10n.chartGapRowSemantics(l, (r * 100).toStringAsFixed(1), n)].join('. '),
       excludeSemantics: true,
       child: Stack(
         children: [
@@ -40,6 +41,7 @@ class GapBars extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
+                    // 한 줄에 안 들어가면 경기 수가 다음 줄로 내려간다(잘리지 않게). 영어 문구가 더 길다.
                     Expanded(
                       child: Text.rich(
                         TextSpan(
@@ -49,12 +51,12 @@ class GapBars extends StatelessWidget {
                               style: const TextStyle(color: IntroColors.secondary),
                             ),
                             TextSpan(
-                              text: '  ${_n.format(n)}경기',
+                              text: '  ${context.l10n.commonMatchCountFormatted(_n.format(n))}',
                               style: numberStyle(11.5, color: IntroColors.muted, weight: FontWeight.w500),
                             ),
                           ],
                         ),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13),
                       ),
@@ -191,7 +193,7 @@ class CalibRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final (lo, hi) = CalibScale.range(band.label);
     return Semantics(
-      label: '모델 ${band.label}, 실제 ${(band.rate * 100).toStringAsFixed(1)}퍼센트, ${band.n}경기',
+      label: context.l10n.chartCalibSemantics(band.label, (band.rate * 100).toStringAsFixed(1), band.n),
       excludeSemantics: true,
       child: Row(
         children: [
@@ -234,7 +236,7 @@ class CalibRow extends StatelessWidget {
           SizedBox(
             width: CalibScale.nW,
             child: Text(
-              '${band.n}경기',
+              context.l10n.commonMatchCount(band.n),
               textAlign: TextAlign.right,
               maxLines: 1,
               style: const TextStyle(fontSize: 11, color: IntroColors.muted),

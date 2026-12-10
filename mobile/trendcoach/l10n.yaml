@@ -1,0 +1,6 @@
+# 영어가 기준(템플릿). 한국어는 번역본. 새 문구는 app_en.arb에 먼저 넣고 app_ko.arb에 같은 키로 넣는다.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false

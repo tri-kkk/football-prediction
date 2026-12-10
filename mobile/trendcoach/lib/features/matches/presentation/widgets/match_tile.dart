@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/util/format.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../../l10n/labels.dart';
 import '../../domain/match_signal.dart';
 import 'pick_line.dart';
 import 'prob_bar.dart';
@@ -30,11 +32,11 @@ class MatchTile extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '${leagueLabel(m.league)} · ${kickoffLabel(m.kickoff)}',
+                      '${context.leagueName(m.league)} · ${kickoffLabel(m.kickoff, context.l10n.localeName)}',
                       style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),
                   ),
-                  if (m.teaser) const Text('무료 공개', style: TextStyle(color: AppColors.accent, fontSize: 11.5)),
+                  if (m.teaser) Text(context.l10n.matchFreePreview, style: const TextStyle(color: AppColors.accent, fontSize: 11.5)),
                 ],
               ),
               const SizedBox(height: 6),
