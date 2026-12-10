@@ -41,27 +41,24 @@ class GapBars extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    // 이름이 길면 이름만 줄이고 경기 수는 끝까지 보인다(영어 문구가 더 길다).
+                    // 한 줄에 안 들어가면 경기 수가 다음 줄로 내려간다(잘리지 않게). 영어 문구가 더 길다.
                     Expanded(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13, color: IntroColors.secondary),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: label,
+                              style: const TextStyle(color: IntroColors.secondary),
                             ),
-                          ),
-                          Text(
-                            '  ${context.l10n.commonMatchCountFormatted(_n.format(n))}',
-                            maxLines: 1,
-                            softWrap: false,
-                            style: numberStyle(11.5, color: IntroColors.muted, weight: FontWeight.w500),
-                          ),
-                        ],
+                            TextSpan(
+                              text: '  ${context.l10n.commonMatchCountFormatted(_n.format(n))}',
+                              style: numberStyle(11.5, color: IntroColors.muted, weight: FontWeight.w500),
+                            ),
+                          ],
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13),
                       ),
                     ),
                     const SizedBox(width: 8),
