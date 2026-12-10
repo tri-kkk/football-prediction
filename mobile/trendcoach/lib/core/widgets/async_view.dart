@@ -8,17 +8,20 @@ import '../network/api_exception.dart';
 
 /// AsyncValue 공통 처리: 로딩 / 401 로그인 필요 / 402 멤버십 필요 / 일반 오류.
 class AsyncView<T> extends StatelessWidget {
-  const AsyncView({super.key, required this.value, required this.data, this.onRetry});
+  const AsyncView({super.key, required this.value, required this.data, this.onRetry, this.errorBuilder});
 
   final AsyncValue<T> value;
   final Widget Function(T data) data;
   final VoidCallback? onRetry;
 
+  /// 화면마다 특정 오류(예: 비로그인)를 따로 그릴 때. null 을 돌려주면 기본 오류 화면.
+  final Widget? Function(Object error)? errorBuilder;
+
   @override
   Widget build(BuildContext context) {
     return switch (value) {
       AsyncData(:final value) => data(value),
-      AsyncError(:final error) => ErrorPanel(error: error, onRetry: onRetry),
+      AsyncError(:final error) => errorBuilder?.call(error) ?? ErrorPanel(error: error, onRetry: onRetry),
       _ => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
     };
   }

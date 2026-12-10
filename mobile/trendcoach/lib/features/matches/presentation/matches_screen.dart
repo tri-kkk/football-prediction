@@ -7,6 +7,7 @@ import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/labels.dart';
+import '../../membership/presentation/guest_gate.dart';
 import '../../picks/presentation/widgets/pick_cart_bar.dart';
 import '../application/favorite_leagues.dart';
 import '../data/matches_repository.dart';
@@ -262,7 +263,7 @@ class _MatchList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!result.member) return PicksLocked(revealHours: result.revealHours);
+    if (!result.member) return PicksLocked(result: result);
     if (matches.isEmpty) {
       final next = result.nextRevealAt;
       final l = context.l10n;
@@ -289,48 +290,28 @@ class _MatchList extends StatelessWidget {
   }
 }
 
-/// 회원제 잠금: 비회원에게 다가오는 픽 대신 보여 주는 안내. 지난 결과는 성적표에서 누구나.
+/// 회원제 잠금: 비회원에게 다가오는 픽 대신 보여 주는 안내. 맨 위에 지금 잠긴 경기 수·리그 맛보기.
 class PicksLocked extends StatelessWidget {
-  const PicksLocked({super.key, this.revealHours = 72});
+  const PicksLocked({super.key, required this.result});
 
-  final int revealHours;
+  final MatchesResult result;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1F2B3D), Color(0xFF15191F)]),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
-          ),
-          child: Column(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.lock_outline, color: Color(0xFF79B0F0)),
-              ),
-              const SizedBox(height: 12),
-              Text(context.l10n.lockedTitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              Text(
-                context.l10n.lockedBody(revealHours),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFAEBCCD), fontSize: 13, height: 1.55),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: () => context.push('/intro?mode=paywall'), child: Text(context.l10n.commonViewMembership)),
-              const SizedBox(height: 6),
-              TextButton(onPressed: () => context.go('/record'), child: Text(context.l10n.commonSeeRecordFirst)),
-            ],
-          ),
-        ),
-      ],
+    final l = context.l10n;
+    final next = result.nextRevealAt;
+    return GuestGate(
+      top: LockedTeaser(
+        count: result.lockedCount,
+        leagues: [for (final (code, n) in result.lockedLeagues) (context.leagueName(code), n)],
+        nextReveal: next == null ? null : kickoffLabel(next, l.localeName),
+      ),
+      title: l.lockedTitle,
+      lead: l.gateMatchesLead(result.revealHours),
+      primaryLabel: l.commonViewMembership,
+      onPrimary: GuestGate.toMembership(context),
+      secondaryLabel: l.commonSeeRecordFirst,
+      onSecondary: GuestGate.toRecord(context),
     );
   }
 }

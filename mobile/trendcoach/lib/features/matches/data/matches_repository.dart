@@ -11,7 +11,7 @@ class MatchesRepository {
 
   final ApiClient _api;
 
-  /// GET /api/coach/matches?league=… 회원: 킥오프 72시간 전 공개·고정된 픽. 비로그인·비회원: 0경기(member=false).
+  /// GET /api/coach/matches?league=… 회원: 킥오프 72시간 전 공개·고정된 픽. 비로그인·비회원: 0경기(member=false) + 잠긴 경기 수·리그(teaser).
   Future<MatchesResult> fetch({String league = 'ALL'}) async {
     final j = await _api.get('/api/coach/matches', query: {'league': league});
     return MatchesResult(
@@ -19,6 +19,11 @@ class MatchesRepository {
       matches: asMapList(j['matches']).map(MatchSignal.fromJson).toList(),
       revealHours: asInt(j['revealHours']) ?? 72,
       nextRevealAt: asDate(j['nextRevealAt']),
+      lockedCount: asInt(asMap(j['teaser'])['count']) ?? 0,
+      lockedLeagues: [
+        for (final e in asMapList(asMap(j['teaser'])['leagues']))
+          if (e['code'] is String) (e['code'] as String, asInt(e['n']) ?? 0),
+      ],
     );
   }
 

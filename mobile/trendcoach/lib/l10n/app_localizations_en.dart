@@ -121,8 +121,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Preview mode: an in-app responder answers instead of the server AI.';
 
   @override
-  String get chatSignedOutNotice =>
-      'You\'re not signed in, so nothing is saved (add a developer token in Settings).';
+  String get chatSignedOutNotice => 'Sign in to save your chats and picks.';
 
   @override
   String get chatInputHint => 'E.g. Likely matches today?';
@@ -345,6 +344,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String matchesEmptyRule(int hours) {
     return 'No likely matches are public right now.\nMatches that clear the bar are revealed $hours hours before kickoff.';
   }
+
+  @override
+  String gateProof(int count, int hits) {
+    return 'Strong hit rate · backtest · $hits of $count';
+  }
+
+  @override
+  String get gateNoGuarantee => 'Past results do not guarantee future results.';
+
+  @override
+  String get gateBenefitsTitle => 'What members get';
+
+  @override
+  String get gateLockedLabel => 'matches open to members now';
+
+  @override
+  String gateNextReveal(String time) {
+    return 'Next reveal $time';
+  }
+
+  @override
+  String gateMatchesLead(int hours) {
+    return 'Picks open $hours hours before kickoff and are graded exactly as published.';
+  }
+
+  @override
+  String get gatePicksTitle => 'Save picks, see how they did';
+
+  @override
+  String get gatePicksLead =>
+      'Add picks or combos and each one is graded after the match. Your hit rate builds up here.';
 
   @override
   String get lockedTitle => 'Likely matches are for members only';

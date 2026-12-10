@@ -184,7 +184,14 @@ class PublicPick {
 }
 
 class MatchesResult {
-  const MatchesResult({required this.member, required this.matches, this.revealHours = 72, this.nextRevealAt});
+  const MatchesResult({
+    required this.member,
+    required this.matches,
+    this.revealHours = 72,
+    this.nextRevealAt,
+    this.lockedCount = 0,
+    this.lockedLeagues = const [],
+  });
 
   /// false 면 다가오는 픽 0경기(회원제 잠금) — 성적표만 볼 수 있다.
   final bool member;
@@ -195,4 +202,8 @@ class MatchesResult {
 
   /// 지금 공개된 경기가 없을 때 다음 공개 예정 시각
   final DateTime? nextRevealAt;
+
+  /// 비회원 맛보기: 지금 멤버에게 공개된 경기 수와 리그별 수(경기·픽은 서버가 주지 않는다)
+  final int lockedCount;
+  final List<(String, int)> lockedLeagues;
 }

@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/labels.dart';
 import '../../matches/presentation/widgets/pick_line.dart';
+import '../../membership/presentation/guest_gate.dart';
 import '../data/picks_repository.dart';
 import '../domain/pick_slip.dart';
 
@@ -56,6 +58,26 @@ class _MyPicksScreenState extends ConsumerState<MyPicksScreen> {
         child: AsyncView(
           value: value,
           onRetry: () => ref.invalidate(mySlipsProvider),
+          // 비로그인·비회원: 오류 대신 '내 픽' 소개(로그인하면 / 멤버가 되면 무엇이 쌓이는지)
+          errorBuilder: (e) => switch (e) {
+            ApiException(isUnauthorized: true) => GuestGate(
+              title: t.gatePicksTitle,
+              lead: t.gatePicksLead,
+              primaryLabel: t.introLogin,
+              onPrimary: () => context.push('/settings'),
+              secondaryLabel: t.commonViewMembership,
+              onSecondary: GuestGate.toMembership(context),
+            ),
+            ApiException(isMembershipRequired: true) => GuestGate(
+              title: t.gatePicksTitle,
+              lead: t.gatePicksLead,
+              primaryLabel: t.commonViewMembership,
+              onPrimary: GuestGate.toMembership(context),
+              secondaryLabel: t.commonSeeRecordFirst,
+              onSecondary: GuestGate.toRecord(context),
+            ),
+            _ => null,
+          },
           data: (slips) {
             final summary = PicksSummary.of(slips);
             final shown = slips.where(_filter.matches).toList();

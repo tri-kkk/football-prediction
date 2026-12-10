@@ -284,7 +284,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatSignedOutNotice.
   ///
   /// In en, this message translates to:
-  /// **'You\'re not signed in, so nothing is saved (add a developer token in Settings).'**
+  /// **'Sign in to save your chats and picks.'**
   String get chatSignedOutNotice;
 
   /// No description provided for @chatInputHint.
@@ -676,6 +676,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No likely matches are public right now.\nMatches that clear the bar are revealed {hours} hours before kickoff.'**
   String matchesEmptyRule(int hours);
+
+  /// No description provided for @gateProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong hit rate · backtest · {hits} of {count}'**
+  String gateProof(int count, int hits);
+
+  /// No description provided for @gateNoGuarantee.
+  ///
+  /// In en, this message translates to:
+  /// **'Past results do not guarantee future results.'**
+  String get gateNoGuarantee;
+
+  /// No description provided for @gateBenefitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What members get'**
+  String get gateBenefitsTitle;
+
+  /// No description provided for @gateLockedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'matches open to members now'**
+  String get gateLockedLabel;
+
+  /// No description provided for @gateNextReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Next reveal {time}'**
+  String gateNextReveal(String time);
+
+  /// No description provided for @gateMatchesLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Picks open {hours} hours before kickoff and are graded exactly as published.'**
+  String gateMatchesLead(int hours);
+
+  /// No description provided for @gatePicksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save picks, see how they did'**
+  String get gatePicksTitle;
+
+  /// No description provided for @gatePicksLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Add picks or combos and each one is graded after the match. Your hit rate builds up here.'**
+  String get gatePicksLead;
 
   /// No description provided for @lockedTitle.
   ///

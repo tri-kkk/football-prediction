@@ -110,7 +110,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatPreviewNotice => '미리보기 모드: 서버 AI 대신 앱 안 응답기가 답해요.';
 
   @override
-  String get chatSignedOutNotice => '로그인 전이라 기록 저장은 안 돼요(설정에서 개발용 토큰 입력).';
+  String get chatSignedOutNotice => '로그인하면 대화와 내 픽이 저장돼요.';
 
   @override
   String get chatInputHint => '예: 오늘 유력한 경기?';
@@ -331,6 +331,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String matchesEmptyRule(int hours) {
     return '지금 공개된 유력 경기가 없어요.\n경기 시작 $hours시간 전에 기준을 넘는 경기가 공개돼요.';
   }
+
+  @override
+  String gateProof(int count, int hits) {
+    return '매우 유력 적중률 · 검증 기록 · $count경기 중 $hits경기';
+  }
+
+  @override
+  String get gateNoGuarantee => '앞으로의 결과를 보장하지 않아요.';
+
+  @override
+  String get gateBenefitsTitle => '멤버가 받는 것';
+
+  @override
+  String get gateLockedLabel => '지금 멤버에게 공개된 경기';
+
+  @override
+  String gateNextReveal(String time) {
+    return '다음 공개 $time';
+  }
+
+  @override
+  String gateMatchesLead(int hours) {
+    return '킥오프 $hours시간 전에 공개하고, 공개한 그대로 채점해요.';
+  }
+
+  @override
+  String get gatePicksTitle => '담아 둔 픽, 결과까지 자동으로';
+
+  @override
+  String get gatePicksLead => '픽과 조합을 담아 두면 경기 후 맞음·틀림을 채점하고, 내 적중률이 여기에 쌓여요.';
 
   @override
   String get lockedTitle => '유력 경기는 멤버에게만 공개돼요';
