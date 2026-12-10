@@ -1214,8 +1214,8 @@ abstract class AppLocalizations {
   /// No description provided for @recordOverline.
   ///
   /// In en, this message translates to:
-  /// **'Track record · Backtest {period}'**
-  String recordOverline(String period);
+  /// **'Track record · Backtest'**
+  String get recordOverline;
 
   /// No description provided for @recordStrongRate.
   ///

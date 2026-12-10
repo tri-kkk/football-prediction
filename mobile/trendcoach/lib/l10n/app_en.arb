@@ -450,14 +450,7 @@
   "recordSectionLive": "Live record",
   "recordSectionLeagues": "Hit rate by league",
   "recordFootnote": "The backtest predicts past matches using only data available at the time, and is counted separately from the live record. Hit rates do not guarantee future results.",
-  "recordOverline": "Track record · Backtest {period}",
-  "@recordOverline": {
-    "placeholders": {
-      "period": {
-        "type": "String"
-      }
-    }
-  },
+  "recordOverline": "Track record · Backtest",
   "recordStrongRate": "Strong hit rate · {hits} of {count} matches",
   "@recordStrongRate": {
     "placeholders": {

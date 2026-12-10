@@ -348,7 +348,7 @@ class _Hero extends StatelessWidget {
                 tl: tl,
                 start: 0,
                 len: 220,
-                child: Text(context.l10n.recordOverline(v.period), style: _overline),
+                child: Text(context.l10n.recordOverline, style: _overline),
               ),
               const SizedBox(height: 8),
               FittedBox(

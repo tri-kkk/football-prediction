@@ -640,9 +640,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '검증 기록은 지난 경기를 그 시점까지의 데이터로만 예측해 채점한 결과이며, 실제 공개 기록과 따로 집계해요. 적중률은 앞으로의 결과를 보장하지 않아요.';
 
   @override
-  String recordOverline(String period) {
-    return '성적표 · 검증 기록 $period';
-  }
+  String get recordOverline => '성적표 · 검증 기록';
 
   @override
   String recordStrongRate(int count, int hits) {

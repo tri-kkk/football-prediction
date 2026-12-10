@@ -186,7 +186,7 @@
   "recordSectionLive": "실제 공개 기록",
   "recordSectionLeagues": "리그별 적중률",
   "recordFootnote": "검증 기록은 지난 경기를 그 시점까지의 데이터로만 예측해 채점한 결과이며, 실제 공개 기록과 따로 집계해요. 적중률은 앞으로의 결과를 보장하지 않아요.",
-  "recordOverline": "성적표 · 검증 기록 {period}",
+  "recordOverline": "성적표 · 검증 기록",
   "recordStrongRate": "매우 유력 적중률 · {count}경기 중 {hits}경기",
   "recordGapTitle": "선택의 차이",
   "recordGapAll": "모든 경기를 다 찍으면",

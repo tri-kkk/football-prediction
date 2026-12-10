@@ -678,9 +678,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The backtest predicts past matches using only data available at the time, and is counted separately from the live record. Hit rates do not guarantee future results.';
 
   @override
-  String recordOverline(String period) {
-    return 'Track record · Backtest $period';
-  }
+  String get recordOverline => 'Track record · Backtest';
 
   @override
   String recordStrongRate(int count, int hits) {
