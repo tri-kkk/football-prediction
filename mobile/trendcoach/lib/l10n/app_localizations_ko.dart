@@ -709,7 +709,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get recordWeeksCaption => '공개 픽 5경기 이상인 주';
+  String get recordWeeksCaption => '주간 70% 이상 · 공개 픽 5경기 이상인 주';
 
   @override
   String get recordLiveHitRate => '적중률';

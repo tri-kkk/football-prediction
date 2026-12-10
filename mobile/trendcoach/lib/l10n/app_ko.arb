@@ -205,7 +205,7 @@
   "recordLegendModel": "모델 확률",
   "recordLegendActual": "실제 적중률",
   "recordRecentDots": "최근 {count}경기",
-  "recordWeeksCaption": "공개 픽 5경기 이상인 주",
+  "recordWeeksCaption": "주간 70% 이상 · 공개 픽 5경기 이상인 주",
   "recordLiveHitRate": "적중률",
   "recordLiveStreak": "지금 연속 적중",
   "recordLiveLongest": "최장 {count}",

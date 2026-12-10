@@ -1328,7 +1328,7 @@ abstract class AppLocalizations {
   /// No description provided for @recordWeeksCaption.
   ///
   /// In en, this message translates to:
-  /// **'Weeks with 5+ published picks'**
+  /// **'Weeks at 70%+ · weeks with 5+ published picks'**
   String get recordWeeksCaption;
 
   /// No description provided for @recordLiveHitRate.

@@ -749,7 +749,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recordWeeksCaption => 'Weeks with 5+ published picks';
+  String get recordWeeksCaption =>
+      'Weeks at 70%+ · weeks with 5+ published picks';
 
   @override
   String get recordLiveHitRate => 'Hit rate';

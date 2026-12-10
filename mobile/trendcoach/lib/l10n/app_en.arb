@@ -517,7 +517,7 @@
       }
     }
   },
-  "recordWeeksCaption": "Weeks with 5+ published picks",
+  "recordWeeksCaption": "Weeks at 70%+ · weeks with 5+ published picks",
   "recordLiveHitRate": "Hit rate",
   "recordLiveStreak": "Current streak",
   "recordLiveLongest": "Best {count}",
