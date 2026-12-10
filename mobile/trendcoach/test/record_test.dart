@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trendcoach/app/theme.dart';
+import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/features/matches/domain/match_signal.dart';
 import 'package:trendcoach/features/record/data/track_record_repository.dart';
 import 'package:trendcoach/features/record/domain/track_record.dart';
 import 'package:trendcoach/features/record/presentation/record_screen.dart';
-import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/l10n/l10n.dart';
 import 'package:trendcoach/l10n/labels.dart';
 
@@ -210,7 +210,7 @@ void main() {
     expect(opacityOf(find.text('말한 확률만큼 맞았어요')).opacity, 1);
   });
 
-  for (final (lang, showAll) in [('ko', '전체 리그 보기'), ('en', 'Show all leagues')])
+  for (final (lang, showAll) in [('ko', '전체 리그 보기'), ('en', 'Show all leagues')]) {
   for (final (name, size, scale) in [
     ('360×640', const Size(360, 640), 1.0),
     ('SE 글씨 1.3배', const Size(375, 667), 1.3),
@@ -224,6 +224,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+  }
   }
 
   testWidgets('모션 줄이기: 첫 프레임부터 최종 값과 가입 바', (tester) async {

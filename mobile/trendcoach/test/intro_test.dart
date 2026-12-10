@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/features/intro/application/intro_gate.dart';
 import 'package:trendcoach/features/intro/domain/intro_data.dart';
 import 'package:trendcoach/features/intro/presentation/intro_screen.dart';
-import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/l10n/l10n.dart';
 
 Widget _app(Widget child, {bool reduce = false, double scale = 1, Locale locale = const Locale('ko')}) => MaterialApp(
@@ -110,7 +110,7 @@ void main() {
     expect(haptics, 1);
   });
 
-  for (final (lang, next) in [('ko', '다음'), ('en', 'Next')])
+  for (final (lang, next) in [('ko', '다음'), ('en', 'Next')]) {
   for (final (name, size, scale) in [
     ('360×640', const Size(360, 640), 1.0),
     ('SE 375×667', const Size(375, 667), 1.0),
@@ -129,6 +129,7 @@ void main() {
       );
       final errs = <String>[];
       final prev = FlutterError.onError;
+      addTearDown(() => FlutterError.onError = prev); // expect 실패해도 원래대로
       FlutterError.onError = (d) => errs.add(
         d
             .toString()
@@ -150,6 +151,7 @@ void main() {
       }
       FlutterError.onError = prev;
     });
+  }
   }
 
   testWidgets('재방문(paywall)은 멤버십 장 하나, 모션 줄이기면 첫 프레임부터 최종 상태', (tester) async {

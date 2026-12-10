@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:trendcoach/core/domain/pick.dart';
 import 'package:trendcoach/features/chat/domain/chat_message.dart';
 import 'package:trendcoach/features/matches/domain/match_signal.dart';
 import 'package:trendcoach/features/picks/application/pick_cart.dart';
 import 'package:trendcoach/features/picks/domain/pick_slip.dart';
-import 'package:material_ui/material_ui.dart' show Locale;
-import 'package:trendcoach/l10n/labels.dart';
 import 'package:trendcoach/l10n/l10n.dart';
+import 'package:trendcoach/l10n/labels.dart';
 
 void main() {
   test('MatchSignal: /api/coach/matches 항목', () {

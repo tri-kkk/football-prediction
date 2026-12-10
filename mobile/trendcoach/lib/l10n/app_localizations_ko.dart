@@ -761,6 +761,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recordCtaSub => '멤버만 경기 전에 픽을 받아요';
 
   @override
+  String get recordCtaButton => '멤버십 보기';
+
+  @override
   String chartGapRowSemantics(String label, String rate, int count) {
     return '$label $rate퍼센트, $count경기';
   }
@@ -835,6 +838,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String introBandOver(int lo) {
     return '모델 $lo% 이상';
+  }
+
+  @override
+  String introBandCount(int count) {
+    return '$count경기';
   }
 
   @override

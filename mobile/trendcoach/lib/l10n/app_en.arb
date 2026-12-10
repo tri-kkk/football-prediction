@@ -526,7 +526,7 @@
   },
   "recordHit": "Hit",
   "recordMiss": "Miss",
-  "recordRevealedBefore": "Published {hours}h before",
+  "recordRevealedBefore": "{hours}h before",
   "@recordRevealedBefore": {
     "placeholders": {
       "hours": {
@@ -547,6 +547,7 @@
   },
   "recordCtaTitle": "Get the next likely matches 72 hours early",
   "recordCtaSub": "Only members get picks before kickoff",
+  "recordCtaButton": "Join",
   "chartGapRowSemantics": "{label} {rate} percent, {count, plural, =1{1 match} other{{count} matches}}",
   "@chartGapRowSemantics": {
     "placeholders": {
@@ -659,6 +660,14 @@
   "@introBandOver": {
     "placeholders": {
       "lo": {
+        "type": "int"
+      }
+    }
+  },
+  "introBandCount": "n={count}",
+  "@introBandCount": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }

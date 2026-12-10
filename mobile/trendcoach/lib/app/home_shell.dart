@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/session/session.dart';
 import '../features/intro/application/intro_gate.dart';
-import '../features/matches/data/matches_repository.dart';
 import '../l10n/l10n.dart';
 
 final introGateProvider = Provider<IntroGate>((ref) => IntroGate());
@@ -35,7 +35,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       bool member;
       try {
         // 3초 안에 회원 여부를 모르면 이번엔 띄우지 않는다(멤버에게 결제 화면이 뜨는 것보다 낫다).
-        member = (await ref.read(matchesProvider('ALL').future).timeout(const Duration(seconds: 3))).member;
+        member = (await ref.read(sessionProvider.future).timeout(const Duration(seconds: 3))).member;
       } catch (_) {
         return;
       }

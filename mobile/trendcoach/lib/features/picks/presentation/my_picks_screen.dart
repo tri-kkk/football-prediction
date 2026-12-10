@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 import '../../matches/presentation/widgets/pick_line.dart';
 import '../data/picks_repository.dart';
 import '../domain/pick_slip.dart';
-import '../../../l10n/l10n.dart';
-import '../../../l10n/labels.dart';
 
 enum PicksFilter {
   all,

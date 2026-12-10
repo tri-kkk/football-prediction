@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trendcoach/features/chat/application/chat_controller.dart';
-import 'package:trendcoach/features/matches/domain/match_detail.dart';
 import 'package:trendcoach/features/matches/domain/leagues.dart';
+import 'package:trendcoach/features/matches/domain/match_detail.dart';
 
 void main() {
   test('MatchDetail: /api/coach/match/[id] 상세', () {

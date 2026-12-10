@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/util/format.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../../l10n/labels.dart';
 import '../../../matches/presentation/widgets/pick_line.dart';
 import '../../application/pick_cart.dart';
 import '../../data/picks_repository.dart';
-import '../../../../l10n/l10n.dart';
-import '../../../../l10n/labels.dart';
 
 /// 경기 화면 아래에 뜨는 담기 바: "내 픽 n경기 담음 · 모두 맞을 확률 x%". 누르면 확인 시트.
 class PickCartBar extends ConsumerWidget {

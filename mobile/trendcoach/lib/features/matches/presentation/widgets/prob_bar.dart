@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/util/format.dart';
-import '../../domain/match_signal.dart';
 import '../../../../l10n/l10n.dart';
+import '../../domain/match_signal.dart';
 
 /// 홈·무·원정 모델 확률 막대.
 class ProbBar extends StatelessWidget {

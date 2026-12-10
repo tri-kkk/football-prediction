@@ -1382,7 +1382,7 @@ abstract class AppLocalizations {
   /// No description provided for @recordRevealedBefore.
   ///
   /// In en, this message translates to:
-  /// **'Published {hours}h before'**
+  /// **'{hours}h before'**
   String recordRevealedBefore(int hours);
 
   /// No description provided for @recordRefLow.
@@ -1420,6 +1420,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only members get picks before kickoff'**
   String get recordCtaSub;
+
+  /// No description provided for @recordCtaButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get recordCtaButton;
 
   /// No description provided for @chartGapRowSemantics.
   ///
@@ -1534,6 +1540,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Model {lo}%+'**
   String introBandOver(int lo);
+
+  /// No description provided for @introBandCount.
+  ///
+  /// In en, this message translates to:
+  /// **'n={count}'**
+  String introBandCount(int count);
 
   /// No description provided for @introP3Over.
   ///

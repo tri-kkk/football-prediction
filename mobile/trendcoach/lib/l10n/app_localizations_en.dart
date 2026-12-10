@@ -780,7 +780,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recordRevealedBefore(int hours) {
-    return 'Published ${hours}h before';
+    return '${hours}h before';
   }
 
   @override
@@ -802,6 +802,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recordCtaSub => 'Only members get picks before kickoff';
+
+  @override
+  String get recordCtaButton => 'Join';
 
   @override
   String chartGapRowSemantics(String label, String rate, int count) {
@@ -892,6 +895,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String introBandOver(int lo) {
     return 'Model $lo%+';
+  }
+
+  @override
+  String introBandCount(int count) {
+    return 'n=$count';
   }
 
   @override

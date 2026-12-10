@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../../intro/presentation/widgets/charts.dart';
 import '../../../intro/presentation/widgets/motion.dart';
 import '../../domain/track_record.dart';
-import '../../../../l10n/l10n.dart';
 
 // 성적표 전용 차트. 인트로와 같은 문법: 판독선이 지나가며 값을 "읽어 내고", 값 글자는 그 뒤에 나타난다.
 

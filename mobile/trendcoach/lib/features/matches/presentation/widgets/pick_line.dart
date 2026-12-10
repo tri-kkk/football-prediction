@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/util/format.dart';
-import '../../domain/match_signal.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../l10n/labels.dart';
+import '../../domain/match_signal.dart';
 
 /// 공개 픽 배지: 매우 유력 = 채운 강조색, 유력 = 옅은 강조색.
 class TierBadge extends StatelessWidget {

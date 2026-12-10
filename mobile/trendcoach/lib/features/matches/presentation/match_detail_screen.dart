@@ -6,6 +6,8 @@ import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 import '../../chat/application/chat_controller.dart';
 import '../../picks/application/pick_cart.dart';
 import '../../picks/presentation/widgets/pick_cart_bar.dart';
@@ -14,8 +16,6 @@ import '../domain/match_detail.dart';
 import '../domain/match_signal.dart';
 import 'widgets/pick_line.dart';
 import 'widgets/prob_bar.dart';
-import '../../../l10n/l10n.dart';
-import '../../../l10n/labels.dart';
 
 /// 경기 상세: 요약 · 전력 탭 + 하단 고정 행동 바(내 픽 담기 · 코치에게 묻기).
 /// 픽·확률은 목록 데이터로 바로 그리고, 폼·상대 전적·순위는

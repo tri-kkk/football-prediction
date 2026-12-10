@@ -4,19 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/session/session.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 import '../../intro/presentation/widgets/charts.dart';
 import '../../intro/presentation/widgets/motion.dart';
-import '../../matches/data/matches_repository.dart';
 import '../data/track_record_repository.dart';
 import '../domain/track_record.dart';
 import 'widgets/record_charts.dart';
-import '../../../l10n/l10n.dart';
-import '../../../l10n/labels.dart';
 
 /// 멤버 여부(성적표 하단 가입 바용). 모르면 null → 바를 띄우지 않는다.
-final recordMemberProvider = FutureProvider.autoDispose<bool>((ref) async => (await ref.watch(matchesProvider('ALL').future)).member);
+final recordMemberProvider = FutureProvider.autoDispose<bool>((ref) async => (await ref.watch(sessionProvider.future)).member);
 
 /// 성적표 = 비회원이 보는 유일한 화면 = 광고. 인트로와 같은 톤(남색·판독선·Inter 숫자).
 /// 결론(79.2%) → 선택의 차이(48.6 → 71.9) → 업적 → 확률대로 → 최근 채점 → 리그. 구역마다 화면에 들어올 때 한 번 재생.
@@ -1035,7 +1035,7 @@ class _MemberBarState extends State<_MemberBar> {
                       textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                     ),
                     onPressed: () => context.push('/intro?mode=paywall'),
-                    child: Text(context.l10n.commonViewMembership),
+                    child: Text(context.l10n.recordCtaButton),
                   ),
                 ),
               ],

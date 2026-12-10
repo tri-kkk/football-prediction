@@ -5,12 +5,12 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trendcoach/app/theme.dart';
 import 'package:trendcoach/core/auth/token_store.dart';
+import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/core/network/api_exception.dart';
 import 'package:trendcoach/features/matches/data/matches_repository.dart';
 import 'package:trendcoach/features/matches/domain/match_detail.dart';
 import 'package:trendcoach/features/matches/domain/match_signal.dart';
 import 'package:trendcoach/features/matches/presentation/match_detail_screen.dart';
-import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/l10n/l10n.dart';
 
 MatchSignal _match() => MatchSignal.fromJson({

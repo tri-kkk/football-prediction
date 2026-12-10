@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/util/format.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../../l10n/labels.dart';
 import '../../domain/match_signal.dart';
 import 'pick_line.dart';
 import 'prob_bar.dart';
-import '../../../../l10n/l10n.dart';
-import '../../../../l10n/labels.dart';
 
 /// 경기 목록·채팅 경기 카드 공용 타일. 배당은 보여 주지 않는다.
 class MatchTile extends StatelessWidget {

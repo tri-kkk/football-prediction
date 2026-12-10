@@ -1,12 +1,12 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../application/intro_gate.dart';
 import '../domain/intro_data.dart';
 import 'widgets/charts.dart';
 import 'widgets/motion.dart';
-import 'package:intl/intl.dart';
-import '../../../l10n/l10n.dart';
 
 /// 첫 실행 가입 유도 인트로(Figma 03 Screens › 15 첫 실행).
 /// 결론(79.2%) → 선별(100경기 중 9경기) → 꾸준함(월별) → 멤버십.
@@ -605,7 +605,7 @@ class _BandRow extends StatelessWidget {
           child: Text('${(rate * 100).toStringAsFixed(1)}%', style: numberStyle(14).copyWith(height: 1.2)),
         ),
         const SizedBox(width: 8),
-        Text(context.l10n.commonMatchCount(n), maxLines: 1, style: const TextStyle(fontSize: 11, color: IntroColors.muted)),
+        Text(context.l10n.introBandCount(n), maxLines: 1, style: const TextStyle(fontSize: 11, color: IntroColors.muted)),
       ],
     );
   }
