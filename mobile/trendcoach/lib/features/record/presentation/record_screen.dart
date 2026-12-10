@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,12 +20,30 @@ import 'widgets/record_charts.dart';
 final recordMemberProvider = FutureProvider.autoDispose<bool>((ref) async => (await ref.watch(sessionProvider.future)).member);
 
 /// 성적표 = 비회원이 보는 유일한 화면 = 광고. 인트로와 같은 톤(남색·판독선·Inter 숫자).
-/// 결론(79.2%) → 선택의 차이(48.6 → 71.9) → 업적 → 확률대로 → 최근 채점 → 리그. 구역마다 화면에 들어올 때 한 번 재생.
-class RecordScreen extends ConsumerWidget {
+/// 숫자·그림 먼저, 기준 설명은 (i)를 눌러야 보인다.
+/// 결론(79.2% + 점 그리드) → 선택의 차이 → 쌓아 온 기록 → 예측 확률 vs 실제 → 최근 채점 → 리그.
+/// 구역마다 화면에 들어올 때 한 번 재생.
+class RecordScreen extends ConsumerStatefulWidget {
   const RecordScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RecordScreen> createState() => _RecordScreenState();
+}
+
+class _RecordScreenState extends ConsumerState<RecordScreen> {
+  /// 가입 바는 결론을 읽고 아래로 내려간 뒤에 올라온다(첫 화면을 가리지 않게).
+  static const ctaAfter = 160.0;
+  bool _scrolled = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (!_scrolled && n.depth == 0 && n.metrics.axis == Axis.vertical && n.metrics.pixels > ctaAfter) {
+      setState(() => _scrolled = true);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final value = ref.watch(trackRecordProvider);
     final member = ref.watch(recordMemberProvider);
     final showCta = switch (member) {
@@ -41,18 +60,22 @@ class RecordScreen extends ConsumerWidget {
           ),
           SafeArea(
             bottom: false,
-            child: RefreshIndicator(
-              color: IntroColors.accent,
-              backgroundColor: const Color(0xFF111827),
-              onRefresh: () => ref.refresh(trackRecordProvider.future),
-              child: AsyncView(
-                value: value,
-                onRetry: () => ref.invalidate(trackRecordProvider),
-                data: (d) => _Body(d, bottomPad: showCta ? 104 : 32),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: RefreshIndicator(
+                color: IntroColors.accent,
+                backgroundColor: const Color(0xFF111827),
+                onRefresh: () => ref.refresh(trackRecordProvider.future),
+                child: AsyncView(
+                  value: value,
+                  onRetry: () => ref.invalidate(trackRecordProvider),
+                  data: (d) => _Body(d, bottomPad: showCta ? 104 : 32),
+                ),
               ),
             ),
           ),
-          if (value.hasValue && showCta) const Positioned(left: 0, right: 0, bottom: 0, child: _MemberBar()),
+          if (value.hasValue && showCta)
+            Positioned(left: 0, right: 0, bottom: 0, child: _MemberBar(show: _scrolled)),
         ],
       ),
     );
@@ -145,39 +168,70 @@ class _OnViewState extends State<OnView> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => widget.builder(context, _tl);
 }
 
+/// 구역 제목은 한 줄(설명 문장은 두지 않는다).
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.over, this.title);
-  final String over;
+  const _SectionTitle(this.title);
   final String title;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 40, 0, 14),
+    padding: const EdgeInsets.fromLTRB(0, 36, 0, 12),
     child: OnView(
-      ms: 400,
-      builder: (_, tl) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Reveal(
-            tl: tl,
-            start: 0,
-            len: 220,
-            child: Text(over, style: _overline),
-          ),
-          const SizedBox(height: 6),
-          Reveal(
-            tl: tl,
-            start: 50,
-            len: 260,
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.3, letterSpacing: -0.4, color: IntroColors.text),
-            ),
-          ),
-        ],
+      ms: 300,
+      builder: (_, tl) => Reveal(
+        tl: tl,
+        start: 0,
+        len: 240,
+        child: Text(
+          title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.3, letterSpacing: -0.3, color: IntroColors.text),
+        ),
       ),
     ),
   );
+}
+
+/// 구역 오른쪽 위 (i): 누르면 기준 설명을 아래 시트로.
+class _InfoButton extends StatelessWidget {
+  const _InfoButton(this.lines);
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return IconButton(
+      tooltip: l.recordInfoTitle,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      iconSize: 18,
+      color: IntroColors.muted,
+      icon: const Icon(Icons.info_outline),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: const Color(0xFF0D1422),
+        showDragHandle: true,
+        builder: (_) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.recordInfoTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: IntroColors.text)),
+                const SizedBox(height: 12),
+                for (final t in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(t, style: const TextStyle(fontSize: 13.5, height: 1.5, color: IntroColors.secondary)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// 얇은 테두리 면. 카드를 줄 세우지 않고 구역마다 한 장만 쓴다.
@@ -225,21 +279,17 @@ class _Body extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Hero(v: v),
-                  _SectionTitle(context.l10n.recordSectionHistory, context.l10n.recordSectionHistorySub),
-                  _StreakPanel(v: v),
-                  const SizedBox(height: 12),
-                  _MonthlyPanel(v: v),
-                  const SizedBox(height: 12),
-                  _YearsWeeks(v: v),
-                  _SectionTitle(context.l10n.recordSectionCalibration, context.l10n.recordSectionCalibrationSub),
+                  _SectionTitle(context.l10n.recordSectionHistory),
+                  _History(v: v),
+                  _SectionTitle(context.l10n.recordSectionCalibration),
                   _Calibration(bands: v.bands),
                   // 실제 공개 기록: 표본이 쌓이면 요약, 채점된 픽이 있으면 목록. 둘 다 없으면 구역 자체를 숨긴다.
                   if (live.all.n >= 20 || graded.isNotEmpty) ...[
-                    _SectionTitle(context.l10n.recordSectionLive, context.l10n.recordSectionLiveSub),
+                    _SectionTitle(context.l10n.recordSectionLive),
                     if (live.all.n >= 20) ...[_LiveTiles(live: live), const SizedBox(height: 12)],
-                    if (graded.isNotEmpty) _RecentList(graded.take(8).toList()),
+                    if (graded.isNotEmpty) _Recent(graded),
                   ],
-                  _SectionTitle(context.l10n.recordSectionLeagues, context.l10n.recordSectionLeaguesSub),
+                  _SectionTitle(context.l10n.recordSectionLeagues),
                   _Leagues(leagues: d.leagues),
                   const SizedBox(height: 28),
                   Text(
@@ -266,7 +316,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).height < 700;
-    final big = compact ? 60.0 : 76.0;
+    final big = compact ? 64.0 : 80.0;
     final base = v.baseline.rate ?? 0, picks = v.picks.rate ?? 0;
     return OnView(
       ms: 1500,
@@ -300,24 +350,7 @@ class _Hero extends StatelessWidget {
                 len: 220,
                 child: Text(context.l10n.recordOverline(v.period), style: _overline),
               ),
-              const SizedBox(height: 10),
-              Reveal(
-                tl: tl,
-                start: 50,
-                len: 260,
-                dy: 10,
-                child: Text(
-                  context.l10n.recordHeadline,
-                  style: TextStyle(
-                    fontSize: compact ? 24 : 28,
-                    fontWeight: FontWeight.w800,
-                    height: 1.28,
-                    letterSpacing: -0.6,
-                    color: IntroColors.text,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 8),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -351,6 +384,11 @@ class _Hero extends StatelessWidget {
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: IntroColors.secondary),
                 ),
               ),
+              if (v.strong.n > 0) ...[
+                const SizedBox(height: 14),
+                // 418경기를 점 하나씩: 맞은 경기(채운 점)가 먼저, 틀린 경기(빈 고리)가 뒤. 판독선이 지나가며 찍힌다.
+                _DotGrid(tl: tl, n: v.strong.n, hits: v.strong.hits, start: 260, len: 900),
+              ],
               const SizedBox(height: 26),
               Reveal(
                 tl: tl,
@@ -383,146 +421,124 @@ class _Hero extends StatelessWidget {
   }
 }
 
-// ── 업적 ──
+// ── 쌓아 온 기록: 숫자 칩 3개 + 월별 그래프 + 연도별 ──
 
-class _StreakPanel extends StatelessWidget {
-  const _StreakPanel({required this.v});
-  final Validation v;
-
-  @override
-  Widget build(BuildContext context) {
-    final n = v.longestStreak;
-    return OnView(
-      ms: 900,
-      builder: (_, tl) => _Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Reveal(
-              tl: tl,
-              start: 0,
-              len: 260,
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: '$n', style: numberStyle(48)),
-                    TextSpan(
-                      text: context.l10n.recordStreakUnit,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: IntroColors.text),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Reveal(
-              tl: tl,
-              start: 60,
-              child: Text(context.l10n.recordStreakCaption, style: _caption),
-            ),
-            const SizedBox(height: 14),
-            if (n > 0)
-              SizedBox(
-                height: 14,
-                child: Semantics(
-                  label: context.l10n.recordStreakSemantics(n),
-                  child: AnimatedBuilder(
-                    animation: tl.controller,
-                    builder: (_, _) => CustomPaint(
-                      size: Size.infinite,
-                      painter: PickDotGridPainter(
-                        sequence: '1' * n,
-                        rows: 1,
-                        scan: tl.seg(180, 520, Curves.linear),
-                        lineAlpha: 1 - tl.seg(700, 120, Curves.easeOut),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MonthlyPanel extends StatelessWidget {
-  const _MonthlyPanel({required this.v});
+/// 큰 숫자와 짧은 단위만. 기준 설명은 (i) 시트로.
+class _History extends StatelessWidget {
+  const _History({required this.v});
   final Validation v;
 
   static const minSample = 10;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final months = [for (final m in v.monthly) (m.month.replaceAll('-', '.'), m.n, m.hits)];
     final thin = months.where((m) => m.$2 < minSample).length;
-    return OnView(
-      ms: 1200,
-      builder: (_, tl) => _Panel(
+    final years = v.years.entries.where((e) => e.value.n > 0).toList()..sort((a, b) => a.key.compareTo(b.key));
+    Widget chip(Timeline tl, int i, String big, String? of, String label) => Expanded(
+      child: Reveal(
+        tl: tl,
+        start: 60 + i * 70.0,
+        len: 260,
+        dy: 6,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Reveal(
-              tl: tl,
-              start: 0,
-              len: 260,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
               child: Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(text: '${v.monthsAbove65}', style: numberStyle(48)),
-                    TextSpan(
-                      text: '  / ${v.monthsQualified}',
-                      style: numberStyle(20, color: IntroColors.secondary, weight: FontWeight.w500),
-                    ),
-                    TextSpan(
-                      text: context.l10n.recordMonthsUnit,
-                      style: const TextStyle(fontSize: 17, color: IntroColors.secondary),
-                    ),
+                    TextSpan(text: big, style: numberStyle(30)),
+                    if (of != null) TextSpan(text: '/$of', style: numberStyle(15, color: IntroColors.secondary, weight: FontWeight.w500)),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 6),
-            Reveal(
-              tl: tl,
-              start: 60,
-              child: Text(context.l10n.recordMonthsCaption, style: _caption),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: _label.copyWith(fontSize: 12.5)),
+          ],
+        ),
+      ),
+    );
+    return OnView(
+      ms: 1300,
+      builder: (_, tl) => _Panel(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(width: 2),
+                chip(tl, 0, '${v.longestStreak}', null, l.recordChipStreak),
+                chip(tl, 1, '${v.monthsAbove65}', '${v.monthsQualified}', l.recordChipMonths),
+                chip(tl, 2, '${v.weeksAbove70}', '${v.weeksQualified}', l.recordChipWeeks),
+                _InfoButton([
+                  l.recordStreakCaption,
+                  l.recordMonthsCaption,
+                  l.recordWeeksCaption,
+                  l.recordYearsCaption,
+                  if (thin > 0) l.recordThinMonths(thin),
+                ]),
+              ],
             ),
-            const SizedBox(height: 16),
-            if (months.length > 1)
-              SizedBox(
-                height: 170,
-                child: Semantics(
-                  label: context.l10n.recordMonthsSemantics(v.monthsQualified, v.monthsAbove65),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: AnimatedBuilder(
-                          animation: tl.controller,
-                          builder: (_, _) => CustomPaint(
-                            painter: LollipopPainter(
-                              months: months,
-                              minSample: minSample,
-                              line: tl.seg(150, 300, IntroMotion.std),
-                              stems: [for (var i = 0; i < months.length; i++) tl.seg(300 + i * (500 / months.length), 300)],
+            if (months.length > 1) ...[
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: SizedBox(
+                  height: 150,
+                  child: Semantics(
+                    label: l.recordMonthsSemantics(v.monthsQualified, v.monthsAbove65),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: AnimatedBuilder(
+                            animation: tl.controller,
+                            builder: (_, _) => CustomPaint(
+                              painter: LollipopPainter(
+                                months: months,
+                                minSample: minSample,
+                                line: tl.seg(300, 300, IntroMotion.std),
+                                stems: [for (var i = 0; i < months.length; i++) tl.seg(450 + i * (500 / months.length), 300)],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      Positioned.fill(
-                        child: LollipopLabels(tl: tl, first: months.first.$1, last: months.last.$1),
-                      ),
-                    ],
+                        Positioned.fill(
+                          child: LollipopLabels(tl: tl, first: months.first.$1, last: months.last.$1),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            if (thin > 0) ...[
-              const SizedBox(height: 8),
+            ],
+            if (years.isNotEmpty) ...[
+              const SizedBox(height: 14),
               Reveal(
                 tl: tl,
-                start: 800,
-                child: Text(context.l10n.recordThinMonths(thin), style: _caption.copyWith(fontSize: 11.5)),
+                start: 900,
+                len: 260,
+                child: Wrap(
+                  spacing: 18,
+                  runSpacing: 6,
+                  children: [
+                    for (final e in years)
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: '${e.key}  ', style: numberStyle(12.5, color: IntroColors.muted, weight: FontWeight.w500)),
+                            TextSpan(text: _p(e.value.rate), style: numberStyle(16)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ],
@@ -532,119 +548,41 @@ class _MonthlyPanel extends StatelessWidget {
   }
 }
 
-class _YearsWeeks extends StatelessWidget {
-  const _YearsWeeks({required this.v});
-  final Validation v;
+/// 결론 밑 점 그리드: 경기 하나 = 점 하나. 맞은 경기가 먼저 차고, 틀린 경기는 빈 고리.
+class _DotGrid extends StatelessWidget {
+  const _DotGrid({required this.tl, required this.n, required this.hits, required this.start, required this.len});
+  final Timeline tl;
+  final int n;
+  final int hits;
+  final double start;
+  final double len;
 
   @override
-  Widget build(BuildContext context) {
-    final years = v.years.entries.where((e) => e.value.n > 0).toList()..sort((a, b) => a.key.compareTo(b.key));
-    return OnView(
-      ms: 1000,
-      builder: (_, tl) => IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Reveal(
-                tl: tl,
-                start: 0,
-                len: 280,
-                child: _Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(context.l10n.recordYearsTitle, style: _label),
-                      const SizedBox(height: 10),
-                      for (final e in years) ...[
-                        Row(
-                          children: [
-                            Text(
-                              e.key,
-                              style: numberStyle(13, color: IntroColors.muted, weight: FontWeight.w500),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: Text(_p(e.value.rate), style: numberStyle(22)),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      const Spacer(),
-                      Text(context.l10n.recordYearsCaption, style: _caption),
-                    ],
-                  ),
-                ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      // 가로로 긴 직사각형(약 3:1)이 되게 줄 수를 고른다. 점 지름은 4~9px 사이.
+      final rows = math.sqrt(n / 3).round().clamp(3, 16);
+      final cols = (n / rows).ceil();
+      final cell = (c.maxWidth / cols).clamp(4.0, 12.0);
+      return ExcludeSemantics(
+        child: SizedBox(
+          width: cell * cols,
+          height: cell * rows,
+          child: AnimatedBuilder(
+            animation: tl.controller,
+            builder: (_, _) => CustomPaint(
+              painter: PickDotGridPainter(
+                sequence: '1' * hits + '0' * (n - hits),
+                rows: rows,
+                scan: tl.seg(start, len, Curves.linear),
+                lineAlpha: 1 - tl.seg(start + len, 160, Curves.easeOut),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Reveal(
-                tl: tl,
-                start: 80,
-                len: 280,
-                child: _Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(context.l10n.recordWeeksTitle, style: _label),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          SizedBox(
-                            width: 46,
-                            height: 46,
-                            child: AnimatedBuilder(
-                              animation: tl.controller,
-                              builder: (_, _) => CustomPaint(
-                                painter: RingPainter(
-                                  value: v.weeksQualified == 0 ? 0 : v.weeksAbove70 / v.weeksQualified * tl.seg(250, 600),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(text: '${v.weeksAbove70}', style: numberStyle(26)),
-                                    TextSpan(
-                                      text: ' / ${v.weeksQualified}',
-                                      style: numberStyle(14, color: IntroColors.secondary, weight: FontWeight.w500),
-                                    ),
-                                    TextSpan(
-                                      text: context.l10n.recordWeeksUnit,
-                                      style: const TextStyle(fontSize: 13, color: IntroColors.secondary),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      const Spacer(),
-                      Text(context.l10n.recordWeeksCaption, style: _caption),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }
 
 // ── 확률대로 ──
@@ -666,7 +604,25 @@ class _Calibration extends StatelessWidget {
             Reveal(
               tl: tl,
               start: 0,
-              child: Text(context.l10n.recordCalibrationCaption, style: _caption),
+              child: Row(
+                children: [
+                  Container(
+                    width: 14,
+                    height: 8,
+                    decoration: BoxDecoration(color: IntroColors.accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(2)),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(context.l10n.recordLegendModel, maxLines: 1, overflow: TextOverflow.ellipsis, style: _caption)),
+                  const SizedBox(width: 14),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(color: IntroColors.accent, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(context.l10n.recordLegendActual, maxLines: 1, overflow: TextOverflow.ellipsis, style: _caption)),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             for (final (i, b) in bands.indexed)
@@ -738,29 +694,57 @@ class _LiveTiles extends StatelessWidget {
   }
 }
 
-class _RecentList extends StatelessWidget {
-  const _RecentList(this.rows);
-  final List<RecentPick> rows;
+/// 최근 채점: 맞음·틀림을 점 한 줄로(왼쪽 = 오래된 것), 그 아래 최근 3경기만 글로.
+class _Recent extends StatelessWidget {
+  const _Recent(this.graded);
+  final List<RecentPick> graded; // 최신순
+
+  static const dots = 20, rows = 3;
 
   @override
-  Widget build(BuildContext context) => OnView(
-    ms: 300 + rows.length * 50,
-    builder: (_, tl) => _Panel(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      child: Column(
-        children: [
-          for (final (i, r) in rows.indexed)
-            Reveal(
-              tl: tl,
-              start: i * 50.0,
-              len: 240,
-              dy: 6,
-              child: _RecentRow(r, last: i == rows.length - 1),
+  Widget build(BuildContext context) {
+    final strip = graded.take(dots).toList().reversed.toList();
+    final shown = graded.take(rows).toList();
+    return OnView(
+      ms: 900,
+      builder: (_, tl) => _Panel(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(context.l10n.recordRecentDots(strip.length), style: _caption),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 16,
+              child: ExcludeSemantics(
+                child: AnimatedBuilder(
+                  animation: tl.controller,
+                  builder: (_, _) => CustomPaint(
+                    // 점 간격을 20칸 기준으로 고정(경기가 적어도 점이 커지지 않게)
+                    painter: PickDotGridPainter(
+                      sequence: [for (final r in strip) r.hit == true ? '1' : '0'].join().padRight(dots, ' '),
+                      rows: 1,
+                      scan: tl.seg(0, 500, Curves.linear),
+                      lineAlpha: 1 - tl.seg(500, 120, Curves.easeOut),
+                    ),
+                  ),
+                ),
+              ),
             ),
-        ],
+            const SizedBox(height: 6),
+            for (final (i, r) in shown.indexed)
+              Reveal(
+                tl: tl,
+                start: 300 + i * 60.0,
+                len: 240,
+                dy: 6,
+                child: _RecentRow(r, last: i == shown.length - 1),
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _RecentRow extends StatelessWidget {
@@ -963,36 +947,16 @@ class _LeagueRow extends StatelessWidget {
 
 // ── 하단 가입 바(비회원) ──
 
-class _MemberBar extends StatefulWidget {
-  const _MemberBar();
+class _MemberBar extends StatelessWidget {
+  const _MemberBar({required this.show});
 
-  @override
-  State<_MemberBar> createState() => _MemberBarState();
-}
-
-class _MemberBarState extends State<_MemberBar> {
-  bool _ready = false; // 결론이 먼저 읽히고 나서 올라온다
-
-  late final Timer _t = Timer(const Duration(milliseconds: 900), () {
-    if (mounted) setState(() => _ready = true);
-  });
-
-  @override
-  void initState() {
-    super.initState();
-    _t; // 시작
-  }
-
-  @override
-  void dispose() {
-    _t.cancel();
-    super.dispose();
-  }
+  /// 결론을 지나 아래로 내려갔는가. 그 전엔 첫 화면을 가리지 않게 숨겨 둔다.
+  final bool show;
 
   @override
   Widget build(BuildContext context) {
     final reduced = IntroMotion.reduced(context);
-    final on = _ready || reduced;
+    final on = show;
     return IgnorePointer(
       ignoring: !on,
       child: AnimatedSlide(

@@ -153,13 +153,15 @@ void main() {
     expect(find.text('48.6%'), findsOneWidget, reason: '다 찍기');
     expect(find.text('71.9%'), findsOneWidget, reason: '고른 경기');
     expect(find.text('+23.3%p'), findsOneWidget);
-    expect(find.textContaining('경기 연속 적중', findRichText: true), findsOneWidget);
-    expect(find.text('말한 확률만큼 맞았어요'), findsOneWidget);
+    expect(find.text('연속 적중'), findsOneWidget, reason: '기록은 숫자 칩');
+    expect(find.text('23'), findsOneWidget);
+    expect(find.textContaining('매우 유력 최장 기록'), findsNothing, reason: '기준 설명은 (i)를 눌러야');
+    expect(find.text('예측 확률 vs 실제'), findsOneWidget);
     expect(find.text('67.7%'), findsOneWidget);
     expect(find.text('79.1%'), findsOneWidget);
     // 실제 공개 12경기(<20)는 요약 타일 없이 채점 목록만
     expect(find.text('지금 연속 적중'), findsNothing);
-    expect(find.text('공개한 픽 그대로 채점해요'), findsOneWidget);
+    expect(find.text('실제 공개 기록'), findsOneWidget);
     expect(find.text('유력 · 리버풀 승'), findsOneWidget);
     expect(find.text('실패'), findsOneWidget, reason: '틀린 픽도 보여 준다');
     expect(find.text('71시간 전 공개'), findsOneWidget);
@@ -170,7 +172,23 @@ void main() {
     expect(find.text('참고 리그 · 정확도 낮음 (매우 유력만 공개)'), findsOneWidget);
     expect(find.text('멤버십 보기'), findsOneWidget, reason: '비회원 하단 바');
     expect(find.textContaining('확실'), findsNothing);
+    // (i): 기준 설명은 시트로
+    await tester.tap(find.byIcon(Icons.info_outline).first);
+    await tester.pumpAndSettle();
+    expect(find.text('집계 기준'), findsWidgets);
+    expect(find.textContaining('매우 유력 최장 기록'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('가입 바는 첫 화면을 가리지 않고, 아래로 내린 뒤에 올라온다', (tester) async {
+    screen(tester, const Size(390, 844));
+    await tester.pumpWidget(app(_json));
+    await tester.pumpAndSettle();
+    AnimatedOpacity bar() => tester.widget<AnimatedOpacity>(find.ancestor(of: find.text('멤버십 보기'), matching: find.byType(AnimatedOpacity)));
+    expect(bar().opacity, 0);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(bar().opacity, 1);
   });
 
   testWidgets('멤버에겐 가입 바 없음 · 실제 공개 20경기 이상이면 요약 타일', (tester) async {
@@ -194,7 +212,7 @@ void main() {
     final json = {..._json, 'recent': <Object>[], 'live': <String, dynamic>{}};
     await tester.pumpWidget(app(json));
     await tester.pumpAndSettle();
-    expect(find.text('공개한 픽 그대로 채점해요'), findsNothing);
+    expect(find.text('실제 공개 기록'), findsNothing);
     expect(find.textContaining('쌓고 있어요'), findsNothing);
   });
 
@@ -203,11 +221,11 @@ void main() {
     await tester.pumpWidget(app(_json));
     await tester.pumpAndSettle();
     Opacity opacityOf(Finder f) => tester.widget<Opacity>(find.ancestor(of: f, matching: find.byType(Opacity)).first);
-    expect(opacityOf(find.text('말한 확률만큼 맞았어요')).opacity, 0, reason: '아직 화면 밖');
-    await tester.scrollUntilVisible(find.text('말한 확률만큼 맞았어요'), 300, scrollable: find.byType(Scrollable).first);
+    expect(opacityOf(find.text('예측 확률 vs 실제')).opacity, 0, reason: '아직 화면 밖');
+    await tester.scrollUntilVisible(find.text('예측 확률 vs 실제'), 300, scrollable: find.byType(Scrollable).first);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(opacityOf(find.text('말한 확률만큼 맞았어요')).opacity, 1);
+    expect(opacityOf(find.text('예측 확률 vs 실제')).opacity, 1);
   });
 
   for (final (lang, showAll) in [('ko', '전체 리그 보기'), ('en', 'Show all leagues')]) {
@@ -223,19 +241,21 @@ void main() {
       await tester.tap(find.textContaining(showAll));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      await tester.tap(find.byIcon(Icons.info_outline).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '기준 설명 시트');
     });
   }
   }
 
-  testWidgets('모션 줄이기: 첫 프레임부터 최종 값과 가입 바', (tester) async {
+  testWidgets('모션 줄이기: 첫 프레임부터 최종 값', (tester) async {
     screen(tester, const Size(390, 3600));
     await tester.pumpWidget(app(_json, reduce: true));
     await tester.pump();
     await tester.pump();
     expect(find.text('79.2'), findsWidgets);
     expect(find.text('+23.3%p'), findsOneWidget);
-    final bar = tester.widget<AnimatedOpacity>(find.ancestor(of: find.text('멤버십 보기'), matching: find.byType(AnimatedOpacity)));
-    expect(bar.opacity, 1);
+    expect(find.text('연속 적중'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 }

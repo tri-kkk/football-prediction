@@ -627,25 +627,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recordSectionHistory => '쌓아 온 기록';
 
   @override
-  String get recordSectionHistorySub => '한 번 반짝이 아니라\n계속 이어진 기록';
-
-  @override
-  String get recordSectionCalibration => '확률대로';
-
-  @override
-  String get recordSectionCalibrationSub => '말한 확률만큼 맞았어요';
+  String get recordSectionCalibration => '예측 확률 vs 실제';
 
   @override
   String get recordSectionLive => '실제 공개 기록';
 
   @override
-  String get recordSectionLiveSub => '공개한 픽 그대로 채점해요';
-
-  @override
-  String get recordSectionLeagues => '리그';
-
-  @override
-  String get recordSectionLeaguesSub => '리그별 적중률';
+  String get recordSectionLeagues => '리그별 적중률';
 
   @override
   String get recordFootnote =>
@@ -655,9 +643,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String recordOverline(String period) {
     return '성적표 · 검증 기록 $period';
   }
-
-  @override
-  String get recordHeadline => '골라서 공개한 경기,\n이만큼 맞았어요';
 
   @override
   String recordStrongRate(int count, int hits) {
@@ -672,9 +657,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recordGapPicked => '트렌드코치가 고른 경기';
-
-  @override
-  String get recordStreakUnit => '  경기 연속 적중';
 
   @override
   String get recordStreakCaption => '매우 유력 최장 기록 · 한 번도 틀리지 않고 이어진 경기 수';
@@ -701,22 +683,33 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get recordYearsTitle => '해가 바뀌어도';
+  String get recordYearsCaption => '연도별 · 공개 기준 통과 경기 전체';
 
   @override
-  String get recordYearsCaption => '공개 기준 통과 경기 전체';
+  String get recordChipStreak => '연속 적중';
 
   @override
-  String get recordWeeksTitle => '주간 70% 이상';
+  String get recordChipMonths => '65%+ 달';
 
   @override
-  String get recordWeeksUnit => '주';
+  String get recordChipWeeks => '70%+ 주';
+
+  @override
+  String get recordInfoTitle => '집계 기준';
+
+  @override
+  String get recordLegendModel => '모델 확률';
+
+  @override
+  String get recordLegendActual => '실제 적중률';
+
+  @override
+  String recordRecentDots(int count) {
+    return '최근 $count경기';
+  }
 
   @override
   String get recordWeeksCaption => '공개 픽 5경기 이상인 주';
-
-  @override
-  String get recordCalibrationCaption => '모델이 본 확률(옅은 칸)과 실제 적중률(점)';
 
   @override
   String get recordLiveHitRate => '적중률';

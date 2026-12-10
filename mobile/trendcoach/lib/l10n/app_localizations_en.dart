@@ -665,26 +665,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordSectionHistory => 'The record so far';
 
   @override
-  String get recordSectionHistorySub =>
-      'Not a one-off hot streak,\na record that keeps going';
-
-  @override
-  String get recordSectionCalibration => 'As forecast';
-
-  @override
-  String get recordSectionCalibrationSub => 'Right as often as we said';
+  String get recordSectionCalibration => 'Forecast vs actual';
 
   @override
   String get recordSectionLive => 'Live record';
 
   @override
-  String get recordSectionLiveSub => 'Every pick graded exactly as published';
-
-  @override
-  String get recordSectionLeagues => 'Leagues';
-
-  @override
-  String get recordSectionLeaguesSub => 'Hit rate by league';
+  String get recordSectionLeagues => 'Hit rate by league';
 
   @override
   String get recordFootnote =>
@@ -694,10 +681,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String recordOverline(String period) {
     return 'Track record · Backtest $period';
   }
-
-  @override
-  String get recordHeadline =>
-      'The matches we chose to publish,\nand how often they hit';
 
   @override
   String recordStrongRate(int count, int hits) {
@@ -712,9 +695,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recordGapPicked => 'TrendCoach\'s picks';
-
-  @override
-  String get recordStreakUnit => '  in a row';
 
   @override
   String get recordStreakCaption =>
@@ -743,23 +723,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recordYearsTitle => 'Year after year';
+  String get recordYearsCaption => 'By year · all matches that cleared the bar';
 
   @override
-  String get recordYearsCaption => 'All matches that cleared the bar';
+  String get recordChipStreak => 'in a row';
 
   @override
-  String get recordWeeksTitle => 'Weeks at 70%+';
+  String get recordChipMonths => 'months 65%+';
 
   @override
-  String get recordWeeksUnit => ' wks';
+  String get recordChipWeeks => 'weeks 70%+';
+
+  @override
+  String get recordInfoTitle => 'How it\'s counted';
+
+  @override
+  String get recordLegendModel => 'Model probability';
+
+  @override
+  String get recordLegendActual => 'Actual hit rate';
+
+  @override
+  String recordRecentDots(int count) {
+    return 'Last $count picks';
+  }
 
   @override
   String get recordWeeksCaption => 'Weeks with 5+ published picks';
-
-  @override
-  String get recordCalibrationCaption =>
-      'Model probability (shaded) vs actual hit rate (dot)';
 
   @override
   String get recordLiveHitRate => 'Hit rate';

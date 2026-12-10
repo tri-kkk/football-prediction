@@ -446,13 +446,9 @@
   "cartSaving": "Saving…",
   "cartSave": "Save to My picks",
   "recordSectionHistory": "The record so far",
-  "recordSectionHistorySub": "Not a one-off hot streak,\na record that keeps going",
-  "recordSectionCalibration": "As forecast",
-  "recordSectionCalibrationSub": "Right as often as we said",
+  "recordSectionCalibration": "Forecast vs actual",
   "recordSectionLive": "Live record",
-  "recordSectionLiveSub": "Every pick graded exactly as published",
-  "recordSectionLeagues": "Leagues",
-  "recordSectionLeaguesSub": "Hit rate by league",
+  "recordSectionLeagues": "Hit rate by league",
   "recordFootnote": "The backtest predicts past matches using only data available at the time, and is counted separately from the live record. Hit rates do not guarantee future results.",
   "recordOverline": "Track record · Backtest {period}",
   "@recordOverline": {
@@ -462,7 +458,6 @@
       }
     }
   },
-  "recordHeadline": "The matches we chose to publish,\nand how often they hit",
   "recordStrongRate": "Strong hit rate · {hits} of {count} matches",
   "@recordStrongRate": {
     "placeholders": {
@@ -477,7 +472,6 @@
   "recordGapTitle": "What selection changes",
   "recordGapAll": "Every match",
   "recordGapPicked": "TrendCoach's picks",
-  "recordStreakUnit": "  in a row",
   "recordStreakCaption": "Longest Strong streak · consecutive correct picks without a miss",
   "recordStreakSemantics": "{count} correct in a row",
   "@recordStreakSemantics": {
@@ -508,12 +502,22 @@
       }
     }
   },
-  "recordYearsTitle": "Year after year",
-  "recordYearsCaption": "All matches that cleared the bar",
-  "recordWeeksTitle": "Weeks at 70%+",
-  "recordWeeksUnit": " wks",
+  "recordYearsCaption": "By year · all matches that cleared the bar",
+  "recordChipStreak": "in a row",
+  "recordChipMonths": "months 65%+",
+  "recordChipWeeks": "weeks 70%+",
+  "recordInfoTitle": "How it's counted",
+  "recordLegendModel": "Model probability",
+  "recordLegendActual": "Actual hit rate",
+  "recordRecentDots": "Last {count} picks",
+  "@recordRecentDots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "recordWeeksCaption": "Weeks with 5+ published picks",
-  "recordCalibrationCaption": "Model probability (shaded) vs actual hit rate (dot)",
   "recordLiveHitRate": "Hit rate",
   "recordLiveStreak": "Current streak",
   "recordLiveLongest": "Best {count}",

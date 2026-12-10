@@ -1187,23 +1187,11 @@ abstract class AppLocalizations {
   /// **'The record so far'**
   String get recordSectionHistory;
 
-  /// No description provided for @recordSectionHistorySub.
-  ///
-  /// In en, this message translates to:
-  /// **'Not a one-off hot streak,\na record that keeps going'**
-  String get recordSectionHistorySub;
-
   /// No description provided for @recordSectionCalibration.
   ///
   /// In en, this message translates to:
-  /// **'As forecast'**
+  /// **'Forecast vs actual'**
   String get recordSectionCalibration;
-
-  /// No description provided for @recordSectionCalibrationSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Right as often as we said'**
-  String get recordSectionCalibrationSub;
 
   /// No description provided for @recordSectionLive.
   ///
@@ -1211,23 +1199,11 @@ abstract class AppLocalizations {
   /// **'Live record'**
   String get recordSectionLive;
 
-  /// No description provided for @recordSectionLiveSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Every pick graded exactly as published'**
-  String get recordSectionLiveSub;
-
   /// No description provided for @recordSectionLeagues.
   ///
   /// In en, this message translates to:
-  /// **'Leagues'**
-  String get recordSectionLeagues;
-
-  /// No description provided for @recordSectionLeaguesSub.
-  ///
-  /// In en, this message translates to:
   /// **'Hit rate by league'**
-  String get recordSectionLeaguesSub;
+  String get recordSectionLeagues;
 
   /// No description provided for @recordFootnote.
   ///
@@ -1240,12 +1216,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Track record · Backtest {period}'**
   String recordOverline(String period);
-
-  /// No description provided for @recordHeadline.
-  ///
-  /// In en, this message translates to:
-  /// **'The matches we chose to publish,\nand how often they hit'**
-  String get recordHeadline;
 
   /// No description provided for @recordStrongRate.
   ///
@@ -1268,14 +1238,8 @@ abstract class AppLocalizations {
   /// No description provided for @recordGapPicked.
   ///
   /// In en, this message translates to:
-  /// **'TrendCoach's picks'**
+  /// **'TrendCoach\'s picks'**
   String get recordGapPicked;
-
-  /// No description provided for @recordStreakUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'  in a row'**
-  String get recordStreakUnit;
 
   /// No description provided for @recordStreakCaption.
   ///
@@ -1313,41 +1277,59 @@ abstract class AppLocalizations {
   /// **'Small dots below = {count} months with too few picks (not counted)'**
   String recordThinMonths(int count);
 
-  /// No description provided for @recordYearsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Year after year'**
-  String get recordYearsTitle;
-
   /// No description provided for @recordYearsCaption.
   ///
   /// In en, this message translates to:
-  /// **'All matches that cleared the bar'**
+  /// **'By year · all matches that cleared the bar'**
   String get recordYearsCaption;
 
-  /// No description provided for @recordWeeksTitle.
+  /// No description provided for @recordChipStreak.
   ///
   /// In en, this message translates to:
-  /// **'Weeks at 70%+'**
-  String get recordWeeksTitle;
+  /// **'in a row'**
+  String get recordChipStreak;
 
-  /// No description provided for @recordWeeksUnit.
+  /// No description provided for @recordChipMonths.
   ///
   /// In en, this message translates to:
-  /// **' wks'**
-  String get recordWeeksUnit;
+  /// **'months 65%+'**
+  String get recordChipMonths;
+
+  /// No description provided for @recordChipWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'weeks 70%+'**
+  String get recordChipWeeks;
+
+  /// No description provided for @recordInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How it\'s counted'**
+  String get recordInfoTitle;
+
+  /// No description provided for @recordLegendModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model probability'**
+  String get recordLegendModel;
+
+  /// No description provided for @recordLegendActual.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual hit rate'**
+  String get recordLegendActual;
+
+  /// No description provided for @recordRecentDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {count} picks'**
+  String recordRecentDots(int count);
 
   /// No description provided for @recordWeeksCaption.
   ///
   /// In en, this message translates to:
   /// **'Weeks with 5+ published picks'**
   String get recordWeeksCaption;
-
-  /// No description provided for @recordCalibrationCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Model probability (shaded) vs actual hit rate (dot)'**
-  String get recordCalibrationCaption;
 
   /// No description provided for @recordLiveHitRate.
   ///
