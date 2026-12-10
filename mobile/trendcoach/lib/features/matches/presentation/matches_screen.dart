@@ -301,11 +301,14 @@ class PicksLocked extends StatelessWidget {
     final l = context.l10n;
     final next = result.nextRevealAt;
     return GuestGate(
-      top: LockedTeaser(
-        count: result.lockedCount,
-        leagues: [for (final (code, n) in result.lockedLeagues) (context.leagueName(code), n)],
-        nextReveal: next == null ? null : kickoffLabel(next, l.localeName),
-      ),
+      // 공개된 경기도, 다음 공개 시각도 모르면 맛보기 띠는 숨긴다
+      top: result.lockedCount == 0 && next == null
+          ? null
+          : LockedTeaser(
+              count: result.lockedCount,
+              leagues: [for (final (code, n) in result.lockedLeagues) (context.leagueName(code), n)],
+              nextReveal: next == null ? null : kickoffLabel(next, l.localeName),
+            ),
       title: l.lockedTitle,
       lead: l.gateMatchesLead(result.revealHours),
       primaryLabel: l.commonViewMembership,

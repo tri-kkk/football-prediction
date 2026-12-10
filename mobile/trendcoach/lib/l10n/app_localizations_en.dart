@@ -377,6 +377,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add picks or combos and each one is graded after the match. Your hit rate builds up here.';
 
   @override
+  String get gateStepsTitle => 'How it works';
+
+  @override
+  String get gateStep1 => 'Add a pick from the Matches tab';
+
+  @override
+  String get gateStep2 => 'Add two or more matches to save a combo';
+
+  @override
+  String get gateStep3 =>
+      'After the match, hits, misses and your hit rate build up here';
+
+  @override
   String get lockedTitle => 'Likely matches are for members only';
 
   @override

@@ -58,6 +58,14 @@ void main() {
     await tester.pumpWidget(app(PicksLocked(result: none)));
     await tester.pumpAndSettle();
     expect(find.textContaining('다음 공개'), findsOneWidget);
+    expect(find.text('0'), findsNothing, reason: '0 대신 다음 공개 시각');
+  });
+
+  testWidgets('공개된 경기도 다음 공개 시각도 없으면 맛보기 띠 숨김', (tester) async {
+    await tester.pumpWidget(app(PicksLocked(result: const MatchesResult(member: false, matches: []))));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.lock_rounded), findsNothing);
+    expect(find.text('유력 경기는 멤버에게만 공개돼요'), findsOneWidget);
   });
 
   testWidgets('내 픽 비로그인: 개발용 문구 없이 내 픽 소개와 로그인', (tester) async {
@@ -65,6 +73,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('담아 둔 픽, 결과까지 자동으로'), findsOneWidget);
     expect(find.textContaining('개발용'), findsNothing);
+    expect(find.text('이렇게 쌓여요'), findsOneWidget, reason: '경기 탭과 다른 화면: 단계 안내');
+    expect(find.textContaining('79.2', findRichText: true), findsNothing);
     await tester.scrollUntilVisible(find.text('로그인'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('로그인'), findsOneWidget);
   });

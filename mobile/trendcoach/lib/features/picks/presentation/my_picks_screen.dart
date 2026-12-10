@@ -63,6 +63,8 @@ class _MyPicksScreenState extends ConsumerState<MyPicksScreen> {
             ApiException(isUnauthorized: true) => GuestGate(
               title: t.gatePicksTitle,
               lead: t.gatePicksLead,
+              steps: [t.gateStep1, t.gateStep2, t.gateStep3],
+              top: const PicksPreview(),
               primaryLabel: t.introLogin,
               onPrimary: () => context.push('/settings'),
               secondaryLabel: t.commonViewMembership,
@@ -71,6 +73,8 @@ class _MyPicksScreenState extends ConsumerState<MyPicksScreen> {
             ApiException(isMembershipRequired: true) => GuestGate(
               title: t.gatePicksTitle,
               lead: t.gatePicksLead,
+              steps: [t.gateStep1, t.gateStep2, t.gateStep3],
+              top: const PicksPreview(),
               primaryLabel: t.commonViewMembership,
               onPrimary: GuestGate.toMembership(context),
               secondaryLabel: t.commonSeeRecordFirst,

@@ -725,6 +725,30 @@ abstract class AppLocalizations {
   /// **'Add picks or combos and each one is graded after the match. Your hit rate builds up here.'**
   String get gatePicksLead;
 
+  /// No description provided for @gateStepsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get gateStepsTitle;
+
+  /// No description provided for @gateStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a pick from the Matches tab'**
+  String get gateStep1;
+
+  /// No description provided for @gateStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Add two or more matches to save a combo'**
+  String get gateStep2;
+
+  /// No description provided for @gateStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'After the match, hits, misses and your hit rate build up here'**
+  String get gateStep3;
+
   /// No description provided for @lockedTitle.
   ///
   /// In en, this message translates to:

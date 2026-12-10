@@ -18,6 +18,7 @@ class GuestGate extends StatelessWidget {
     this.secondaryLabel,
     this.onSecondary,
     this.top,
+    this.steps,
   });
 
   final String title;
@@ -27,6 +28,9 @@ class GuestGate extends StatelessWidget {
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
   final Widget? top;
+
+  /// 있으면 근거·혜택 대신 '이렇게 쌓여요' 단계(내 픽 탭). 탭마다 다른 화면으로 읽히게.
+  final List<String>? steps;
 
   /// 비회원 기본 버튼: 멤버십 보기 / 성적표 먼저 보기
   static VoidCallback toMembership(BuildContext context) => () => context.push('/intro?mode=paywall');
@@ -63,13 +67,19 @@ class GuestGate extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(lead, style: const TextStyle(fontSize: 14, height: 1.5, color: IntroColors.secondary)),
                     const SizedBox(height: 20),
-                    const _Proof(),
-                    const SizedBox(height: 24),
-                    Text(l.gateBenefitsTitle, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: IntroColors.muted)),
-                    const SizedBox(height: 10),
-                    _Benefit(icon: Icons.schedule_rounded, text: l.introBenefit1),
-                    _Benefit(icon: Icons.verified_outlined, text: l.introBenefit2),
-                    _Benefit(icon: Icons.forum_outlined, text: l.introBenefit3),
+                    if (steps case final steps?) ...[
+                      Text(l.gateStepsTitle, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: IntroColors.muted)),
+                      const SizedBox(height: 12),
+                      for (final (i, t) in steps.indexed) _Step(n: i + 1, text: t, last: i == steps.length - 1),
+                    ] else ...[
+                      const _Proof(),
+                      const SizedBox(height: 24),
+                      Text(l.gateBenefitsTitle, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: IntroColors.muted)),
+                      const SizedBox(height: 10),
+                      _Benefit(icon: Icons.schedule_rounded, text: l.introBenefit1),
+                      _Benefit(icon: Icons.verified_outlined, text: l.introBenefit2),
+                      _Benefit(icon: Icons.forum_outlined, text: l.introBenefit3),
+                    ],
                     const SizedBox(height: 22),
                     FilledButton(
                       style: introPrimaryStyle().copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(52))),
@@ -95,7 +105,7 @@ class GuestGate extends StatelessWidget {
   }
 }
 
-/// 근거: 검증 기록 매우 유력 적중률과 418경기를 실제 결과 순서대로 찍은 점 그리드. 판독선이 한 번 지나간다.
+/// 근거: 검증 기록 매우 유력 적중률과 418경기 점 그리드(성적표와 같이 맞은 경기가 먼저). 판독선이 한 번 지나간다.
 class _Proof extends StatefulWidget {
   const _Proof();
 
@@ -163,7 +173,7 @@ class _ProofState extends State<_Proof> with SingleTickerProviderStateMixin {
                     animation: _c,
                     builder: (_, _) => CustomPaint(
                       painter: PickDotGridPainter(
-                        sequence: IntroData.strongSequence,
+                        sequence: '1' * hits + '0' * (n - hits),
                         rows: rows,
                         scan: Curves.linear.transform((_c.value / 0.85).clamp(0.0, 1.0)),
                         lineAlpha: 1 - ((_c.value - 0.85) / 0.15).clamp(0.0, 1.0),
@@ -180,6 +190,46 @@ class _ProofState extends State<_Proof> with SingleTickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// 번호 원 + 세로 연결선 + 문장
+class _Step extends StatelessWidget {
+  const _Step({required this.n, required this.text, required this.last});
+  final int n;
+  final String text;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Column(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: IntroColors.accent.withValues(alpha: 0.14),
+                border: Border.all(color: IntroColors.accent.withValues(alpha: 0.5)),
+              ),
+              child: Text('$n', style: numberStyle(13, color: IntroColors.accent)),
+            ),
+            if (!last) Expanded(child: Container(width: 1.5, color: IntroColors.accent.withValues(alpha: 0.3))),
+          ],
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(top: 5, bottom: last ? 0 : 22),
+            child: Text(text, style: const TextStyle(fontSize: 14.5, height: 1.45, fontWeight: FontWeight.w600, color: IntroColors.text)),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Benefit extends StatelessWidget {
@@ -238,11 +288,17 @@ class LockedTeaser extends StatelessWidget {
             children: [
               const Icon(Icons.lock_rounded, size: 22, color: IntroColors.accent),
               const SizedBox(width: 10),
-              Text('$count', style: numberStyle(34)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(l.gateLockedLabel, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: IntroColors.secondary)),
-              ),
+              if (count > 0) ...[
+                Text('$count', style: numberStyle(34)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(l.gateLockedLabel, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: IntroColors.secondary)),
+                ),
+              ] else
+                // 지금 공개된 경기가 없으면 '0' 대신 다음 공개 시각만(볼 게 없다로 읽히지 않게)
+                Expanded(
+                  child: Text(l.gateNextReveal(nextReveal ?? ''), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: IntroColors.text)),
+                ),
             ],
           ),
           if (leagues.isNotEmpty) ...[
@@ -272,11 +328,75 @@ class LockedTeaser extends StatelessWidget {
               ],
             ),
           ],
-          if (count == 0 && nextReveal != null) ...[
-            const SizedBox(height: 10),
-            Text(l.gateNextReveal(nextReveal!), style: const TextStyle(fontSize: 13, color: IntroColors.secondary)),
-          ],
         ],
+      ),
+    );
+  }
+}
+
+/// 내 픽 탭 맛보기: 로그인 후 보게 될 화면의 뼈대(요약 3칸 + 픽 두 줄). 숫자는 비워 둔다(지어낸 기록을 보이지 않게).
+class PicksPreview extends StatelessWidget {
+  const PicksPreview({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    Widget cell(String label) => Expanded(
+      child: Column(
+        children: [
+          Text('—', style: numberStyle(22, color: IntroColors.muted)),
+          const SizedBox(height: 2),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: IntroColors.muted)),
+        ],
+      ),
+    );
+    Widget bar(double w, {double h = 9}) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(4)),
+    );
+    Widget row({required bool hit}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: hit ? IntroColors.accent.withValues(alpha: 0.7) : null,
+              border: hit ? null : Border.all(color: IntroColors.muted, width: 1.4),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [bar(150), const SizedBox(height: 7), bar(96, h: 7)],
+            ),
+          ),
+          bar(34),
+        ],
+      ),
+    );
+    return ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+        decoration: BoxDecoration(
+          color: IntroColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: IntroColors.line),
+        ),
+        child: Column(
+          children: [
+            Row(children: [cell(l.picksHitRate), cell(l.picksPending), cell(l.picksComboHits)]),
+            const SizedBox(height: 10),
+            const Divider(height: 1, color: IntroColors.line),
+            row(hit: true),
+            const Divider(height: 1, color: IntroColors.line),
+            row(hit: false),
+          ],
+        ),
       ),
     );
   }

@@ -363,6 +363,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gatePicksLead => '픽과 조합을 담아 두면 경기 후 맞음·틀림을 채점하고, 내 적중률이 여기에 쌓여요.';
 
   @override
+  String get gateStepsTitle => '이렇게 쌓여요';
+
+  @override
+  String get gateStep1 => '경기 탭에서 픽을 담아요';
+
+  @override
+  String get gateStep2 => '두 경기 이상 담으면 조합으로 저장돼요';
+
+  @override
+  String get gateStep3 => '경기가 끝나면 맞음·틀림과 내 적중률이 여기에 쌓여요';
+
+  @override
   String get lockedTitle => '유력 경기는 멤버에게만 공개돼요';
 
   @override
