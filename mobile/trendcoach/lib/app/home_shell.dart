@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/intro/application/intro_gate.dart';
 import '../features/matches/data/matches_repository.dart';
+import '../l10n/l10n.dart';
 
 final introGateProvider = Provider<IntroGate>((ref) => IntroGate());
 
@@ -49,31 +50,32 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
+    final l = context.l10n;
     return Scaffold(
       body: shell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline),
-            selectedIcon: Icon(Icons.chat_bubble),
-            label: '코치',
+            icon: const Icon(Icons.chat_bubble_outline),
+            selectedIcon: const Icon(Icons.chat_bubble),
+            label: l.navCoach,
           ),
           NavigationDestination(
-            icon: Icon(Icons.sports_soccer_outlined),
-            selectedIcon: Icon(Icons.sports_soccer),
-            label: '경기',
+            icon: const Icon(Icons.sports_soccer_outlined),
+            selectedIcon: const Icon(Icons.sports_soccer),
+            label: l.navMatches,
           ),
           NavigationDestination(
-            icon: Icon(Icons.bookmark_border),
-            selectedIcon: Icon(Icons.bookmark),
-            label: '내 픽',
+            icon: const Icon(Icons.bookmark_border),
+            selectedIcon: const Icon(Icons.bookmark),
+            label: l.navMyPicks,
           ),
           NavigationDestination(
-            icon: Icon(Icons.fact_check_outlined),
-            selectedIcon: Icon(Icons.fact_check),
-            label: '성적표',
+            icon: const Icon(Icons.fact_check_outlined),
+            selectedIcon: const Icon(Icons.fact_check),
+            label: l.navRecord,
           ),
         ],
       ),

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../matches/presentation/widgets/match_tile.dart';
 import '../../domain/chat_message.dart';
 
@@ -13,11 +15,17 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final mine = message.role == ChatRole.user;
     final maxWidth = MediaQuery.sizeOf(context).width * 0.8;
+    final l = context.l10n;
+    final text = message.failed
+        ? describeError(message.error ?? const Object(), l, fallback: l.chatFailed)
+        : message.local && message.text.isEmpty
+            ? l.chatWelcome
+            : message.text;
 
     return Column(
       crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
-        if (message.pending || message.text.isNotEmpty)
+        if (message.pending || text.isNotEmpty)
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
             child: DecoratedBox(
@@ -35,7 +43,7 @@ class MessageBubble extends StatelessWidget {
                 child: message.pending
                     ? const _Typing()
                     : Text(
-                        message.text,
+                        text,
                         style: TextStyle(
                           height: 1.45,
                           color: mine ? Colors.white : (message.failed ? AppColors.loss : AppColors.text),

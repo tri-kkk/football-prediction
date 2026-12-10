@@ -1,15 +1,12 @@
 import '../../../core/domain/pick.dart';
 import '../../../core/util/json.dart';
 
-/// 담아 둔 픽(또는 경기 하나)의 결과 상태. 금액·배당은 없다.
+/// 담아 둔 픽(또는 경기 하나)의 결과 상태. 금액·배당은 없다. 화면 문구는 l10n/labels.dart.
 enum PickResult {
-  open('결과 대기'),
-  won('맞음'),
-  lost('틀림'),
-  voided('취소');
-
-  const PickResult(this.label);
-  final String label;
+  open,
+  won,
+  lost,
+  voided;
 
   bool get settled => this == won || this == lost;
 
@@ -49,12 +46,10 @@ class SlipLeg {
   final DateTime? kickoff;
   final PickResult result;
 
-  String get pickText => pick?.teamLabel(home, away) ?? '-';
-
   factory SlipLeg.fromJson(Map<String, dynamic> j) => SlipLeg(
         matchId: asString(j['match_id']) ?? '',
-        home: asString(j['home_team']) ?? '홈',
-        away: asString(j['away_team']) ?? '원정',
+        home: asString(j['home_team']) ?? '-',
+        away: asString(j['away_team']) ?? '-',
         pick: Pick.fromCode(j['pick']),
         tier: asString(j['tier']),
         modelProb: asDouble(j['model_prob']),

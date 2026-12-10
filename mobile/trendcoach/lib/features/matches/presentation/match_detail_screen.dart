@@ -14,6 +14,8 @@ import '../domain/match_detail.dart';
 import '../domain/match_signal.dart';
 import 'widgets/pick_line.dart';
 import 'widgets/prob_bar.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 
 /// 경기 상세: 요약 · 전력 탭 + 하단 고정 행동 바(내 픽 담기 · 코치에게 묻기).
 /// 픽·확률은 목록 데이터로 바로 그리고, 폼·상대 전적·순위는
@@ -38,12 +40,12 @@ class MatchDetailScreen extends ConsumerWidget {
         data: (r) {
           final m = r.matches.where((x) => x.matchId == matchId).firstOrNull;
           return m == null
-              ? const Center(child: Text('경기를 찾을 수 없어요.', style: TextStyle(color: AppColors.textMuted)))
+              ? Center(child: Text(context.l10n.detailNotFound, style: const TextStyle(color: AppColors.textMuted)))
               : _Detail(match: m);
         },
       );
     }
-    return Scaffold(appBar: AppBar(title: const Text('경기')), body: body);
+    return Scaffold(appBar: AppBar(title: Text(context.l10n.detailTitle)), body: body);
   }
 }
 
@@ -59,9 +61,10 @@ class _Detail extends ConsumerWidget {
   void _toggleCart(BuildContext context, WidgetRef ref) {
     final cart = ref.read(pickCartProvider.notifier);
     final had = cart.contains(match.matchId);
+    final l = context.l10n;
     if (!cart.toggle(match)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('한 번에 $maxCartLegs경기까지 담을 수 있어요.')),
+        SnackBar(content: Text(l.detailCartLimit(maxCartLegs))),
       );
       return;
     }
@@ -69,15 +72,15 @@ class _Detail extends ConsumerWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(had ? '내 픽에서 뺐어요.' : '내 픽에 담았어요 · $n경기'),
-        action: had || n == 0 ? null : SnackBarAction(label: '확인', onPressed: () => showPickCartSheet(context)),
+        content: Text(had ? l.detailRemovedFromPicks : l.detailAddedToPicks(n)),
+        action: had || n == 0 ? null : SnackBarAction(label: l.commonConfirm, onPressed: () => showPickCartSheet(context)),
       ));
   }
 
   /// 질문을 코치 입력창에 채우기만 한다. 보내기(메시지 1회 사용)는 사용자가 결정한다.
   void _askCoach(BuildContext context, WidgetRef ref) {
     ref.read(chatControllerProvider.notifier).prefill(ChatPrefill(
-          text: '${match.home} vs ${match.away} 픽 근거 알려 줘',
+          text: context.l10n.chatAskWhy(match.home, match.away),
           matchId: match.matchId,
           label: '${match.home} vs ${match.away}',
         ));
@@ -87,12 +90,13 @@ class _Detail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final m = match;
+    final l = context.l10n;
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${leagueLabel(m.league)} · ${kickoffLabel(m.kickoff)}${m.round != null ? ' · ${m.round}' : ''}', style: _muted),
+          Text('${context.leagueName(m.league)} · ${kickoffLabel(m.kickoff, l.localeName)}${m.round != null ? ' · ${m.round}' : ''}', style: _muted),
           const SizedBox(height: 6),
           Text('${m.home} vs ${m.away}',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
@@ -103,7 +107,7 @@ class _Detail extends ConsumerWidget {
     if (m.locked) {
       return Column(children: [
         header,
-        const Expanded(child: ErrorPanel(error: ApiException('멤버십 전용', statusCode: 402))),
+        const Expanded(child: ErrorPanel(error: ApiException(null, statusCode: 402))),
       ]);
     }
 
@@ -113,7 +117,7 @@ class _Detail extends ConsumerWidget {
       child: Column(
         children: [
           header,
-          const TabBar(tabs: [Tab(text: '요약'), Tab(text: '전력')]),
+          TabBar(tabs: [Tab(text: l.detailTabSummary), Tab(text: l.detailTabStrength)]),
           Expanded(
             child: TabBarView(
               children: [
@@ -145,34 +149,35 @@ class _SummaryTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = match;
     final d = detail.value;
+    final l = context.l10n;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         _Section(
-          title: '트렌드코치 픽',
+          title: l.detailSectionPick,
           child: PickLine(match: m, large: true),
         ),
         const SizedBox(height: 12),
         _Section(
-          title: '한눈에',
+          title: l.detailSectionGlance,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ProbBar(m.model),
               const SizedBox(height: 12),
               if (d != null) ...[
-                _FormLine(label: '${m.home} 최근 5경기', items: d.homeForm),
+                _FormLine(label: l.detailLast5(m.home), items: d.homeForm),
                 const SizedBox(height: 6),
-                _FormLine(label: '${m.away} 최근 5경기', items: d.awayForm),
+                _FormLine(label: l.detailLast5(m.away), items: d.awayForm),
                 if (d.h2h.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(
-                    '상대 전적 최근 ${d.h2h.length}경기 · ${m.home} ${d.h2hSummary.home}승 ${d.h2hSummary.draw}무 ${d.h2hSummary.away}패',
+                    l.detailH2hLine(d.h2h.length, m.home, d.h2hSummary.home, d.h2hSummary.draw, d.h2hSummary.away),
                     style: const TextStyle(color: AppColors.textSub, fontSize: 13),
                   ),
                 ],
                 const SizedBox(height: 6),
-                const Text('폼·상대 전적·순위 자세히는 전력 탭에서 볼 수 있어요.', style: _muted),
+                Text(l.detailMoreInStrength, style: _muted),
               ] else
                 _DetailState(detail: detail, compact: true),
             ],
@@ -181,26 +186,29 @@ class _SummaryTab extends StatelessWidget {
         if (d != null) ...[
           const SizedBox(height: 12),
           _Section(
-            title: '부상자 · 득점 선두',
+            title: l.detailSectionInjuries,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _KeyValue('${m.home} 부상', d.injuries.home.isEmpty ? '없음' : d.injuries.home.join(', ')),
-                _KeyValue('${m.away} 부상', d.injuries.away.isEmpty ? '없음' : d.injuries.away.join(', ')),
-                _KeyValue('득점 선두', _scorers(m, d)),
+                _KeyValue(l.detailInjuries(m.home), d.injuries.home.isEmpty ? l.detailNone : d.injuries.home.join(', ')),
+                _KeyValue(l.detailInjuries(m.away), d.injuries.away.isEmpty ? l.detailNone : d.injuries.away.join(', ')),
+                _KeyValue(l.detailTopScorers, _scorers(l, m, d)),
               ],
             ),
           ),
         ],
         const SizedBox(height: 14),
-        const Text('픽은 모델 확률에 근거한 참고 정보예요. 결과를 보장하지 않아요.', style: _muted, textAlign: TextAlign.center),
+        Text(l.commonDisclaimer, style: _muted, textAlign: TextAlign.center),
       ],
     );
   }
 
-  static String _scorers(MatchSignal m, MatchDetail d) {
-    String one(String team, TopScorer? t) =>
-        t?.name == null ? '$team 정보 없음' : '$team ${t!.name}${t.goals != null ? ' ${t.goals}골' : ''}';
+  static String _scorers(AppLocalizations l, MatchSignal m, MatchDetail d) {
+    String one(String team, TopScorer? t) => t?.name == null
+        ? l.detailScorerUnknown(team)
+        : t!.goals != null
+            ? l.detailScorerGoals(team, t.name!, t.goals!)
+            : l.detailScorer(team, t.name!);
     return '${one(m.home, d.topScorer.home)} · ${one(m.away, d.topScorer.away)}';
   }
 }
@@ -220,11 +228,13 @@ class _StrengthTab extends StatelessWidget {
     final st = d.standings;
     final ks = d.ksmStats;
     final deep = d.teamDeep;
+    final l = context.l10n;
+    String rank(int? r) => r == null ? '-' : l.detailRankValue(r);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         _Section(
-          title: '최근 5경기 폼',
+          title: l.detailSectionForm,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -237,25 +247,25 @@ class _StrengthTab extends StatelessWidget {
                       _FormChip(f.result),
                       const SizedBox(width: 8),
                       Expanded(child: Text('vs ${f.opponent}', overflow: TextOverflow.ellipsis)),
-                      Text(f.isHome ? '홈' : '원정', style: _muted),
+                      Text(f.isHome ? l.detailVenueHome : l.detailVenueAway, style: _muted),
                       const SizedBox(width: 12),
                       SizedBox(width: 40, child: Text(f.score, textAlign: TextAlign.right, style: _digits)),
                     ]),
                   ),
-                if (list.isEmpty) const Text('최근 경기 정보가 없어요.', style: _muted),
+                if (list.isEmpty) Text(l.detailNoRecentMatches, style: _muted),
               ],
             ],
           ),
         ),
         const SizedBox(height: 12),
         _Section(
-          title: '상대 전적 (최근 ${d.h2h.length}경기)',
+          title: l.detailSectionH2h(d.h2h.length),
           child: d.h2h.isEmpty
-              ? const Text('맞대결 기록이 없어요.', style: _muted)
+              ? Text(l.detailNoH2h, style: _muted)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('홈팀 기준 ${d.h2hSummary.home}승 ${d.h2hSummary.draw}무 ${d.h2hSummary.away}패',
+                    Text(l.detailH2hHomeBasis(d.h2hSummary.home, d.h2hSummary.draw, d.h2hSummary.away),
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
                     for (final r in d.h2h)
@@ -274,41 +284,41 @@ class _StrengthTab extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _Section(
-          title: '리그 순위 · 득실',
-          trailing: Text(st.isPrevious ? '직전 시즌 기준' : '${st.season ?? ''} 시즌', style: _muted),
+          title: l.detailSectionStandings,
+          trailing: Text(st.isPrevious ? l.detailPrevSeason : l.detailSeason('${st.season ?? ''}'), style: _muted),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _CompareRow(label: '순위', home: _n(st.home?.rank, suffix: '위'), away: _n(st.away?.rank, suffix: '위')),
-              _CompareRow(label: '승점', home: _n(st.home?.points), away: _n(st.away?.points)),
-              _CompareRow(label: '득/실', home: '${_n(st.home?.gf)}/${_n(st.home?.ga)}', away: '${_n(st.away?.gf)}/${_n(st.away?.ga)}'),
-              _CompareRow(label: '홈 성적 · 원정 성적', home: _wdl(st.home?.homeRec), away: _wdl(st.away?.awayRec)),
+              _CompareRow(label: l.detailRank, home: rank(st.home?.rank), away: rank(st.away?.rank)),
+              _CompareRow(label: l.detailPoints, home: _n(st.home?.points), away: _n(st.away?.points)),
+              _CompareRow(label: l.detailGoalsForAgainst, home: '${_n(st.home?.gf)}/${_n(st.home?.ga)}', away: '${_n(st.away?.gf)}/${_n(st.away?.ga)}'),
+              _CompareRow(label: l.detailHomeAwayRecord, home: _wdl(st.home?.homeRec), away: _wdl(st.away?.awayRec)),
             ],
           ),
         ),
         const SizedBox(height: 12),
         _Section(
-          title: '팀 스탯',
+          title: l.detailSectionTeamStats,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('모델 기준 · 여러 시즌 합산', style: _muted),
+              Text(l.detailModelBasis, style: _muted),
               const SizedBox(height: 4),
-              _CompareRow(label: '경기당 득점', home: _f(ks.home?.gpg), away: _f(ks.away?.gpg)),
-              _CompareRow(label: '경기당 실점', home: _f(ks.home?.gapg), away: _f(ks.away?.gapg)),
-              _CompareRow(label: '선제골 시 승률', home: pct(ks.home?.fgWinRate, digits: 0), away: pct(ks.away?.fgWinRate, digits: 0)),
+              _CompareRow(label: l.detailGoalsPerGame, home: _f(ks.home?.gpg), away: _f(ks.away?.gpg)),
+              _CompareRow(label: l.detailConcededPerGame, home: _f(ks.home?.gapg), away: _f(ks.away?.gapg)),
+              _CompareRow(label: l.detailWinAfterFirstGoal, home: pct(ks.home?.fgWinRate, digits: 0), away: pct(ks.away?.fgWinRate, digits: 0)),
               const Divider(height: 20),
               Text(
-                '${st.isPrevious ? '직전 시즌' : '이번 시즌'}${deep.home?.played != null ? ' · ${deep.home!.played}경기' : ''}',
+                '${st.isPrevious ? l.detailPrevSeasonShort : l.detailThisSeason}${deep.home?.played != null ? ' · ${l.commonMatchCount(deep.home!.played!)}' : ''}',
                 style: _muted,
               ),
               const SizedBox(height: 4),
-              _CompareRow(label: '클린시트', home: _n(deep.home?.cleanSheet), away: _n(deep.away?.cleanSheet)),
-              _CompareRow(label: '무득점 경기', home: _n(deep.home?.failedToScore), away: _n(deep.away?.failedToScore)),
-              _CompareRow(label: '최다 연승', home: _n(deep.home?.streakWin), away: _n(deep.away?.streakWin)),
-              _CompareRow(label: '최다 연패', home: _n(deep.home?.streakLose), away: _n(deep.away?.streakLose)),
-              _CompareRow(label: '주 포메이션', home: deep.home?.formation ?? '-', away: deep.away?.formation ?? '-'),
-              _CompareRow(label: '득점 많은 시간대', home: deep.home?.goalPeak ?? '-', away: deep.away?.goalPeak ?? '-'),
+              _CompareRow(label: l.detailCleanSheets, home: _n(deep.home?.cleanSheet), away: _n(deep.away?.cleanSheet)),
+              _CompareRow(label: l.detailFailedToScore, home: _n(deep.home?.failedToScore), away: _n(deep.away?.failedToScore)),
+              _CompareRow(label: l.detailLongestWinStreak, home: _n(deep.home?.streakWin), away: _n(deep.away?.streakWin)),
+              _CompareRow(label: l.detailLongestLossStreak, home: _n(deep.home?.streakLose), away: _n(deep.away?.streakLose)),
+              _CompareRow(label: l.detailFormation, home: deep.home?.formation ?? '-', away: deep.away?.formation ?? '-'),
+              _CompareRow(label: l.detailGoalPeak, home: deep.home?.goalPeak ?? '-', away: deep.away?.goalPeak ?? '-'),
             ],
           ),
         ),
@@ -316,7 +326,7 @@ class _StrengthTab extends StatelessWidget {
     );
   }
 
-  static String _n(int? v, {String suffix = ''}) => v == null ? '-' : '$v$suffix';
+  static String _n(int? v) => v == null ? '-' : '$v';
   static String _f(double? v) => v == null ? '-' : v.toStringAsFixed(2);
   static String _wdl(({int w, int d, int l})? r) => r == null ? '-' : '${r.w}-${r.d}-${r.l}';
   static String _date(DateTime? d) =>
@@ -340,15 +350,16 @@ class _DetailState extends StatelessWidget {
       );
     }
     final member = err is ApiException && err.isMembershipRequired;
+    final l = context.l10n;
     if (compact) {
-      return Text(member ? '폼·상대 전적·순위는 멤버십에서 볼 수 있어요.' : '상세 정보를 불러오지 못했어요.', style: _muted);
+      return Text(member ? l.detailMembersCompact : l.detailLoadFailed, style: _muted);
     }
     if (member) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(32),
-          child: Text('최근 폼·상대 전적·순위·팀 스탯은\nTrendCoach 멤버십에서 볼 수 있어요.',
-              textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, height: 1.5)),
+          padding: const EdgeInsets.all(32),
+          child: Text(l.detailMembersFull,
+              textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted, height: 1.5)),
         ),
       );
     }
@@ -367,6 +378,7 @@ class _ActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -383,12 +395,12 @@ class _ActionBar extends StatelessWidget {
                     ? OutlinedButton.icon(
                         onPressed: onToggle,
                         icon: const Icon(Icons.bookmark, size: 18),
-                        label: const Text('담음 · 빼기'),
+                        label: Text(l.detailInPicksRemove),
                       )
                     : FilledButton.icon(
                         onPressed: onToggle,
                         icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                        label: Text(onToggle == null ? '담을 수 없음' : '내 픽 담기'),
+                        label: Text(onToggle == null ? l.detailCannotAdd : l.detailAddToPicks),
                       ),
               ),
               const SizedBox(width: 8),
@@ -396,7 +408,7 @@ class _ActionBar extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onAsk,
                   icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                  label: const Text('코치에게 묻기'),
+                  label: Text(l.detailAskCoach),
                 ),
               ),
             ],
@@ -431,10 +443,11 @@ class _FormChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final (text, color) = switch (result) {
-      'W' => ('승', AppColors.win),
-      'L' => ('패', AppColors.loss),
-      _ => ('무', AppColors.textMuted),
+      'W' => (l.formWin, AppColors.win),
+      'L' => (l.formLoss, AppColors.loss),
+      _ => (l.formDraw, AppColors.textMuted),
     };
     return Container(
       width: 24,

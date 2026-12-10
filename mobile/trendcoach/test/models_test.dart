@@ -4,6 +4,9 @@ import 'package:trendcoach/features/chat/domain/chat_message.dart';
 import 'package:trendcoach/features/matches/domain/match_signal.dart';
 import 'package:trendcoach/features/picks/application/pick_cart.dart';
 import 'package:trendcoach/features/picks/domain/pick_slip.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
+import 'package:trendcoach/l10n/labels.dart';
+import 'package:trendcoach/l10n/l10n.dart';
 
 void main() {
   test('MatchSignal: /api/coach/matches 항목', () {
@@ -89,8 +92,14 @@ void main() {
     ];
     expect(slips.first.isCombo, isTrue);
     expect(slips.first.combinedProb, closeTo(0.5412, 1e-9));
-    expect(slips.first.legs.first.pickText, '아스널 승');
-    expect(slips[1].legs.single.pickText, '무승부');
+    final ko = lookupAppLocalizations(const Locale('ko'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    final first = slips.first.legs.first;
+    expect(first.pick!.teamLabel(ko, first.home, first.away), '아스널 승');
+    expect(first.pick!.teamLabel(en, first.home, first.away), '아스널 win', reason: '팀명은 서버가 언어에 맞게 준다');
+    final draw = slips[1].legs.single;
+    expect(draw.pick!.teamLabel(ko, draw.home, draw.away), '무승부');
+    expect(draw.pick!.teamLabel(en, draw.home, draw.away), 'Draw');
     expect(slips[2].legs.single.result, PickResult.open);
 
     final sum = PicksSummary.of(slips);
@@ -116,7 +125,7 @@ void main() {
     final a = CartLeg.fromMatch(m('1', {'side': 'HOME', 'prob': 0.8, 'tier': 'strong', 'group': 'main'}));
     final b = CartLeg.fromMatch(m('2', {'side': 'AWAY', 'prob': 0.5, 'tier': 'likely', 'group': 'main'}));
     expect(a, isNotNull);
-    expect(b!.pickText, 'A2 승');
+    expect(b!.side.teamLabel(lookupAppLocalizations(const Locale('ko')), b.home, b.away), 'A2 승');
     expect(CartLeg.fromMatch(m('3', {'side': 'HOME', 'prob': 0.6, 'tier': null, 'group': 'main'})), isNull);
     expect(CartLeg.fromMatch(m('4', {'side': null, 'prob': null, 'tier': 'strong', 'group': 'main'}, locked: true)), isNull);
     expect(combinedProb([a!, b]), closeTo(0.4, 1e-9));

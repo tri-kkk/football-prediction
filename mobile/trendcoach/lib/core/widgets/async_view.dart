@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/l10n.dart';
 import '../network/api_exception.dart';
 
 /// AsyncValue 공통 처리: 로딩 / 401 로그인 필요 / 402 멤버십 필요 / 일반 오류.
@@ -31,25 +32,26 @@ class ErrorPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final e = error is ApiException ? error as ApiException : null;
     final (IconData icon, String title, String body, Widget? action) = switch (e) {
       ApiException(isUnauthorized: true) => (
           Icons.lock_outline,
-          '로그인이 필요해요',
-          '소셜 로그인은 다음 단계에서 붙여요. 지금은 설정에서 개발용 토큰을 넣어 주세요.',
-          FilledButton(onPressed: () => context.push('/settings'), child: const Text('설정 열기')),
+          l.errorLoginTitle,
+          l.errorLoginBody,
+          FilledButton(onPressed: () => context.push('/settings'), child: Text(l.errorOpenSettings)),
         ),
       ApiException(isMembershipRequired: true) => (
           Icons.workspace_premium_outlined,
-          '멤버십 전용이에요',
-          'TrendCoach 멤버십에 가입하면 기록과 리포트를 쓸 수 있어요.',
+          l.errorMembershipTitle,
+          l.errorMembershipBody,
           null,
         ),
       _ => (
           Icons.error_outline,
-          '불러오지 못했어요',
-          e?.message ?? '잠시 후 다시 시도해 주세요.',
-          onRetry == null ? null : OutlinedButton(onPressed: onRetry, child: const Text('다시 시도')),
+          l.errorLoadTitle,
+          e?.describe(l) ?? l.errorTryLater,
+          onRetry == null ? null : OutlinedButton(onPressed: onRetry, child: Text(l.commonRetry)),
         ),
     };
 

@@ -1,6 +1,5 @@
 import '../../../core/domain/pick.dart';
 import '../../../core/util/json.dart';
-import 'leagues.dart';
 
 /// 서버 lib/coachMatchService.ts 의 MatchSignal 과 1:1.
 /// 확률은 0~1, gap.pp 는 퍼센트포인트.
@@ -174,9 +173,6 @@ class PublicPick {
   bool get isStrong => tier == 'strong';
   bool get isReference => group != 'main';
 
-  String get tierLabel => tierLabels[tier] ?? '';
-  String get groupLabel => groupLabels[group] ?? '';
-
   factory PublicPick.fromJson(Map<String, dynamic> j) => PublicPick(
         side: Pick.fromCode(j['side']),
         prob: asDouble(j['prob']),
@@ -186,9 +182,6 @@ class PublicPick {
         tierRate: asDouble(j['tierRate']),
       );
 }
-
-const tierLabels = {'strong': '매우 유력', 'likely': '유력'};
-const groupLabels = {'main': '주요 리그', 'ref_low': '참고 리그 · 정확도 낮음', 'ref_small': '참고 리그 · 표본 적음'};
 
 class MatchesResult {
   const MatchesResult({required this.member, required this.matches, this.revealHours = 72, this.nextRevealAt});
@@ -203,6 +196,3 @@ class MatchesResult {
   /// 지금 공개된 경기가 없을 때 다음 공개 예정 시각
   final DateTime? nextRevealAt;
 }
-
-/// 리그 코드 → 화면에 쓰는 이름. 목록·지역 묶음은 leagues.dart 의 leagueCatalog.
-String leagueLabel(String? code) => code == null ? '' : leagueByCode[code]?.name ?? code;

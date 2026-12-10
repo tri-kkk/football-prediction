@@ -9,10 +9,11 @@ import '../../../core/widgets/async_view.dart';
 import '../../intro/presentation/widgets/charts.dart';
 import '../../intro/presentation/widgets/motion.dart';
 import '../../matches/data/matches_repository.dart';
-import '../../matches/domain/match_signal.dart';
 import '../data/track_record_repository.dart';
 import '../domain/track_record.dart';
 import 'widgets/record_charts.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 
 /// 멤버 여부(성적표 하단 가입 바용). 모르면 null → 바를 띄우지 않는다.
 final recordMemberProvider = FutureProvider.autoDispose<bool>((ref) async => (await ref.watch(matchesProvider('ALL').future)).member);
@@ -224,27 +225,27 @@ class _Body extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Hero(v: v),
-                  const _SectionTitle('쌓아 온 기록', '한 번 반짝이 아니라\n계속 이어진 기록'),
+                  _SectionTitle(context.l10n.recordSectionHistory, context.l10n.recordSectionHistorySub),
                   _StreakPanel(v: v),
                   const SizedBox(height: 12),
                   _MonthlyPanel(v: v),
                   const SizedBox(height: 12),
                   _YearsWeeks(v: v),
-                  const _SectionTitle('확률대로', '말한 확률만큼 맞았어요'),
+                  _SectionTitle(context.l10n.recordSectionCalibration, context.l10n.recordSectionCalibrationSub),
                   _Calibration(bands: v.bands),
                   // 실제 공개 기록: 표본이 쌓이면 요약, 채점된 픽이 있으면 목록. 둘 다 없으면 구역 자체를 숨긴다.
                   if (live.all.n >= 20 || graded.isNotEmpty) ...[
-                    const _SectionTitle('실제 공개 기록', '공개한 픽 그대로 채점해요'),
+                    _SectionTitle(context.l10n.recordSectionLive, context.l10n.recordSectionLiveSub),
                     if (live.all.n >= 20) ...[_LiveTiles(live: live), const SizedBox(height: 12)],
                     if (graded.isNotEmpty) _RecentList(graded.take(8).toList()),
                   ],
-                  const _SectionTitle('리그', '리그별 적중률'),
+                  _SectionTitle(context.l10n.recordSectionLeagues, context.l10n.recordSectionLeaguesSub),
                   _Leagues(leagues: d.leagues),
                   const SizedBox(height: 28),
-                  const Text(
-                    '검증 기록은 지난 경기를 그 시점까지의 데이터로만 예측해 채점한 결과이며, 실제 공개 기록과 따로 집계해요. 적중률은 앞으로의 결과를 보장하지 않아요.',
+                  Text(
+                    context.l10n.recordFootnote,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, height: 1.55, color: IntroColors.muted),
+                    style: const TextStyle(fontSize: 11, height: 1.55, color: IntroColors.muted),
                   ),
                 ],
               ),
@@ -297,7 +298,7 @@ class _Hero extends StatelessWidget {
                 tl: tl,
                 start: 0,
                 len: 220,
-                child: Text('성적표 · 검증 기록 ${v.period}', style: _overline),
+                child: Text(context.l10n.recordOverline(v.period), style: _overline),
               ),
               const SizedBox(height: 10),
               Reveal(
@@ -306,7 +307,7 @@ class _Hero extends StatelessWidget {
                 len: 260,
                 dy: 10,
                 child: Text(
-                  '골라서 공개한 경기,\n이만큼 맞았어요',
+                  context.l10n.recordHeadline,
                   style: TextStyle(
                     fontSize: compact ? 24 : 28,
                     fontWeight: FontWeight.w800,
@@ -346,7 +347,7 @@ class _Hero extends StatelessWidget {
                 tl: tl,
                 start: 200,
                 child: Text(
-                  '매우 유력 적중률 · ${v.strong.n}경기 중 ${v.strong.hits}경기',
+                  context.l10n.recordStrongRate(v.strong.n, v.strong.hits),
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: IntroColors.secondary),
                 ),
               ),
@@ -354,9 +355,9 @@ class _Hero extends StatelessWidget {
               Reveal(
                 tl: tl,
                 start: 380,
-                child: const Text(
-                  '선택의 차이',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: IntroColors.text),
+                child: Text(
+                  context.l10n.recordGapTitle,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: IntroColors.text),
                 ),
               ),
               const SizedBox(height: 12),
@@ -370,7 +371,7 @@ class _Hero extends StatelessWidget {
                   tl: tl,
                   scanStart: 450,
                   scanLen: 800,
-                  rows: [('모든 경기를 다 찍으면', v.baseline.n, base, IntroColors.muted), ('트렌드코치가 고른 경기', v.picks.n, picks, IntroColors.accent)],
+                  rows: [(context.l10n.recordGapAll, v.baseline.n, base, IntroColors.muted), (context.l10n.recordGapPicked, v.picks.n, picks, IntroColors.accent)],
                   delta: picks - base,
                 ),
               ),
@@ -405,9 +406,9 @@ class _StreakPanel extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(text: '$n', style: numberStyle(48)),
-                    const TextSpan(
-                      text: '  경기 연속 적중',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: IntroColors.text),
+                    TextSpan(
+                      text: context.l10n.recordStreakUnit,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: IntroColors.text),
                     ),
                   ],
                 ),
@@ -417,14 +418,14 @@ class _StreakPanel extends StatelessWidget {
             Reveal(
               tl: tl,
               start: 60,
-              child: const Text('매우 유력 최장 기록 · 한 번도 틀리지 않고 이어진 경기 수', style: _caption),
+              child: Text(context.l10n.recordStreakCaption, style: _caption),
             ),
             const SizedBox(height: 14),
             if (n > 0)
               SizedBox(
                 height: 14,
                 child: Semantics(
-                  label: '$n경기 연속 적중',
+                  label: context.l10n.recordStreakSemantics(n),
                   child: AnimatedBuilder(
                     animation: tl.controller,
                     builder: (_, _) => CustomPaint(
@@ -474,9 +475,9 @@ class _MonthlyPanel extends StatelessWidget {
                       text: '  / ${v.monthsQualified}',
                       style: numberStyle(20, color: IntroColors.secondary, weight: FontWeight.w500),
                     ),
-                    const TextSpan(
-                      text: '개월',
-                      style: TextStyle(fontSize: 17, color: IntroColors.secondary),
+                    TextSpan(
+                      text: context.l10n.recordMonthsUnit,
+                      style: const TextStyle(fontSize: 17, color: IntroColors.secondary),
                     ),
                   ],
                 ),
@@ -486,14 +487,14 @@ class _MonthlyPanel extends StatelessWidget {
             Reveal(
               tl: tl,
               start: 60,
-              child: const Text('월 적중률 65% 이상 · 공개 픽 10경기 이상인 달', style: _caption),
+              child: Text(context.l10n.recordMonthsCaption, style: _caption),
             ),
             const SizedBox(height: 16),
             if (months.length > 1)
               SizedBox(
                 height: 170,
                 child: Semantics(
-                  label: '월별 적중률 그래프. ${v.monthsQualified}개월 중 ${v.monthsAbove65}개월이 65% 이상',
+                  label: context.l10n.recordMonthsSemantics(v.monthsQualified, v.monthsAbove65),
                   child: Stack(
                     children: [
                       Positioned.fill(
@@ -521,7 +522,7 @@ class _MonthlyPanel extends StatelessWidget {
               Reveal(
                 tl: tl,
                 start: 800,
-                child: Text('아래 작은 점 = 표본 부족 $thin개월(집계 제외)', style: _caption.copyWith(fontSize: 11.5)),
+                child: Text(context.l10n.recordThinMonths(thin), style: _caption.copyWith(fontSize: 11.5)),
               ),
             ],
           ],
@@ -553,7 +554,7 @@ class _YearsWeeks extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('해가 바뀌어도', style: _label),
+                      Text(context.l10n.recordYearsTitle, style: _label),
                       const SizedBox(height: 10),
                       for (final e in years) ...[
                         Row(
@@ -575,7 +576,7 @@ class _YearsWeeks extends StatelessWidget {
                         const SizedBox(height: 8),
                       ],
                       const Spacer(),
-                      const Text('공개 기준 통과 경기 전체', style: _caption),
+                      Text(context.l10n.recordYearsCaption, style: _caption),
                     ],
                   ),
                 ),
@@ -591,7 +592,7 @@ class _YearsWeeks extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('주간 70% 이상', style: _label),
+                      Text(context.l10n.recordWeeksTitle, style: _label),
                       const SizedBox(height: 10),
                       Row(
                         children: [
@@ -620,9 +621,9 @@ class _YearsWeeks extends StatelessWidget {
                                       text: ' / ${v.weeksQualified}',
                                       style: numberStyle(14, color: IntroColors.secondary, weight: FontWeight.w500),
                                     ),
-                                    const TextSpan(
-                                      text: '주',
-                                      style: TextStyle(fontSize: 13, color: IntroColors.secondary),
+                                    TextSpan(
+                                      text: context.l10n.recordWeeksUnit,
+                                      style: const TextStyle(fontSize: 13, color: IntroColors.secondary),
                                     ),
                                   ],
                                 ),
@@ -633,7 +634,7 @@ class _YearsWeeks extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       const Spacer(),
-                      const Text('공개 픽 5경기 이상인 주', style: _caption),
+                      Text(context.l10n.recordWeeksCaption, style: _caption),
                     ],
                   ),
                 ),
@@ -665,7 +666,7 @@ class _Calibration extends StatelessWidget {
             Reveal(
               tl: tl,
               start: 0,
-              child: const Text('모델이 본 확률(옅은 칸)과 실제 적중률(점)', style: _caption),
+              child: Text(context.l10n.recordCalibrationCaption, style: _caption),
             ),
             const SizedBox(height: 12),
             for (final (i, b) in bands.indexed)
@@ -725,11 +726,11 @@ class _LiveTiles extends StatelessWidget {
         len: 280,
         child: Row(
           children: [
-            tile(_p(live.all.rate, digits: 0), '적중률', '${live.all.n}경기'),
+            tile(_p(live.all.rate, digits: 0), context.l10n.recordLiveHitRate, context.l10n.commonMatchCount(live.all.n)),
             const SizedBox(width: 8),
-            tile(live.strong.n == 0 ? '—' : _p(live.strong.rate, digits: 0), '매우 유력', '${live.strong.n}경기'),
+            tile(live.strong.n == 0 ? '—' : _p(live.strong.rate, digits: 0), context.l10n.tierStrong, context.l10n.commonMatchCount(live.strong.n)),
             const SizedBox(width: 8),
-            tile('${live.currentStreak}', '지금 연속 적중', '최장 ${live.longestStreak}'),
+            tile('${live.currentStreak}', context.l10n.recordLiveStreak, context.l10n.recordLiveLongest(live.longestStreak)),
           ],
         ),
       ),
@@ -770,7 +771,8 @@ class _RecentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hit = r.hit == true;
-    final side = r.pick?.teamLabel(r.home, r.away) ?? '';
+    final l = context.l10n;
+    final side = r.pick?.teamLabel(l, r.home, r.away) ?? '';
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(
@@ -794,7 +796,7 @@ class _RecentRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${tierLabels[r.tier] ?? ''} · $side',
+                  '${tierLabel(l, r.tier)} · $side',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: IntroColors.text),
@@ -803,9 +805,9 @@ class _RecentRow extends StatelessWidget {
                 Text(
                   [
                     '${r.home} vs ${r.away}${r.score != null ? ' ${r.score}' : ''}',
-                    if (r.result == 'VOID') '취소',
-                    leagueLabel(r.league),
-                    if (r.kickoff != null) kickoffLabel(r.kickoff!),
+                    if (r.result == 'VOID') l.resultVoid,
+                    context.leagueName(r.league),
+                    if (r.kickoff != null) kickoffLabel(r.kickoff!, l.localeName),
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -819,10 +821,10 @@ class _RecentRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                hit ? '적중' : '실패',
+                hit ? l.recordHit : l.recordMiss,
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hit ? IntroColors.accent : IntroColors.muted),
               ),
-              if (r.hoursBefore != null) Text('${r.hoursBefore}시간 전 공개', style: _caption.copyWith(fontSize: 11)),
+              if (r.hoursBefore != null) Text(l.recordRevealedBefore(r.hoursBefore!), style: _caption.copyWith(fontSize: 11)),
             ],
           ),
         ],
@@ -844,14 +846,16 @@ class _Leagues extends StatefulWidget {
 class _LeaguesState extends State<_Leagues> {
   bool _all = false;
 
-  static const _refTitle = {'ref_low': '참고 리그 · 정확도 낮음 (매우 유력만 공개)', 'ref_small': '참고 리그 · 표본 적음 (매우 유력만 공개)'};
+  static const _refGroups = ['ref_low', 'ref_small'];
+
+  static String _refTitle(AppLocalizations l, String group) => group == 'ref_low' ? l.recordRefLow : l.recordRefSmall;
 
   @override
   Widget build(BuildContext context) {
     final main = widget.leagues.where((l) => l.group == 'main').toList()..sort((a, b) => (b.rate ?? 0).compareTo(a.rate ?? 0));
     final top = main.take(6).toList();
     final rest = main.skip(6).toList();
-    final refs = {for (final k in _refTitle.keys) k: widget.leagues.where((l) => l.group == k).toList()};
+    final refs = {for (final k in _refGroups) k: widget.leagues.where((l) => l.group == k).toList()};
     final hidden = rest.length + refs.values.fold<int>(0, (a, l) => a + l.length);
     final reduced = IntroMotion.reduced(context);
     return OnView(
@@ -876,7 +880,7 @@ class _LeaguesState extends State<_Leagues> {
                           if (value.isNotEmpty) ...[
                             Padding(
                               padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
-                              child: Text(_refTitle[key]!, style: _caption.copyWith(fontWeight: FontWeight.w700)),
+                              child: Text(_refTitle(context.l10n, key), style: _caption.copyWith(fontWeight: FontWeight.w700)),
                             ),
                             for (final l in value) _LeagueRow(l, muted: true),
                           ],
@@ -887,7 +891,7 @@ class _LeaguesState extends State<_Leagues> {
               TextButton(
                 style: TextButton.styleFrom(foregroundColor: IntroColors.secondary, splashFactory: NoSplash.splashFactory),
                 onPressed: () => setState(() => _all = !_all),
-                child: Text(_all ? '접기' : '전체 리그 보기 · ${main.length + refs.values.fold<int>(0, (a, l) => a + l.length)}개'),
+                child: Text(_all ? context.l10n.recordCollapse : context.l10n.recordShowAllLeagues(main.length + refs.values.fold<int>(0, (a, l) => a + l.length))),
               ),
           ],
         ),
@@ -919,7 +923,7 @@ class _LeagueRow extends StatelessWidget {
           Expanded(
             flex: 5,
             child: Text(
-              leagueLabel(l.code),
+              context.leagueName(l.code),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: muted ? IntroColors.secondary : IntroColors.text),
@@ -948,7 +952,7 @@ class _LeagueRow extends StatelessWidget {
           const SizedBox(width: 8),
           SizedBox(
             width: 52,
-            child: Text('${l.n}경기', textAlign: TextAlign.right, maxLines: 1, style: _caption.copyWith(fontSize: 11.5)),
+            child: Text(context.l10n.commonMatchCount(l.n), textAlign: TextAlign.right, maxLines: 1, style: _caption.copyWith(fontSize: 11.5)),
           ),
         ],
       ),
@@ -1006,19 +1010,19 @@ class _MemberBarState extends State<_MemberBar> {
             ),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '다음 유력 경기를 72시간 전에',
+                        context.l10n.recordCtaTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: IntroColors.text),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: IntroColors.text),
                       ),
-                      SizedBox(height: 2),
-                      Text('멤버만 경기 전에 픽을 받아요', maxLines: 1, overflow: TextOverflow.ellipsis, style: _caption),
+                      const SizedBox(height: 2),
+                      Text(context.l10n.recordCtaSub, maxLines: 1, overflow: TextOverflow.ellipsis, style: _caption),
                     ],
                   ),
                 ),
@@ -1031,7 +1035,7 @@ class _MemberBarState extends State<_MemberBar> {
                       textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                     ),
                     onPressed: () => context.push('/intro?mode=paywall'),
-                    child: const Text('멤버십 보기'),
+                    child: Text(context.l10n.commonViewMembership),
                   ),
                 ),
               ],

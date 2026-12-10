@@ -7,4 +7,5 @@ String pct(double? v, {int digits = 1, bool signed = false}) {
   return '${signed && v > 0 ? '+' : ''}$s%';
 }
 
-String kickoffLabel(DateTime t) => DateFormat('M/d (E) HH:mm', 'ko').format(t.toLocal());
+/// 킥오프 시각. [locale]은 화면 언어(context.l10n.localeName): ko '12/10 (목) 20:00', en '12/10 (Thu) 20:00'.
+String kickoffLabel(DateTime t, String locale) => DateFormat('M/d (E) HH:mm', locale).format(t.toLocal());

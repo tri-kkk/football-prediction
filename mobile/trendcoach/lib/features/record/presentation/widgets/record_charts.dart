@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../intro/presentation/widgets/charts.dart';
 import '../../../intro/presentation/widgets/motion.dart';
 import '../../domain/track_record.dart';
+import '../../../../l10n/l10n.dart';
 
 // 성적표 전용 차트. 인트로와 같은 문법: 판독선이 지나가며 값을 "읽어 내고", 값 글자는 그 뒤에 나타난다.
 
@@ -27,7 +28,7 @@ class GapBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final end = scanStart + scanLen;
     return Semantics(
-      label: [for (final (l, n, r, _) in rows) '$l ${(r * 100).toStringAsFixed(1)}퍼센트, $n경기'].join('. '),
+      label: [for (final (l, n, r, _) in rows) context.l10n.chartGapRowSemantics(l, (r * 100).toStringAsFixed(1), n)].join('. '),
       excludeSemantics: true,
       child: Stack(
         children: [
@@ -49,7 +50,7 @@ class GapBars extends StatelessWidget {
                               style: const TextStyle(color: IntroColors.secondary),
                             ),
                             TextSpan(
-                              text: '  ${_n.format(n)}경기',
+                              text: '  ${context.l10n.commonMatchCountFormatted(_n.format(n))}',
                               style: numberStyle(11.5, color: IntroColors.muted, weight: FontWeight.w500),
                             ),
                           ],
@@ -191,7 +192,7 @@ class CalibRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final (lo, hi) = CalibScale.range(band.label);
     return Semantics(
-      label: '모델 ${band.label}, 실제 ${(band.rate * 100).toStringAsFixed(1)}퍼센트, ${band.n}경기',
+      label: context.l10n.chartCalibSemantics(band.label, (band.rate * 100).toStringAsFixed(1), band.n),
       excludeSemantics: true,
       child: Row(
         children: [
@@ -234,7 +235,7 @@ class CalibRow extends StatelessWidget {
           SizedBox(
             width: CalibScale.nW,
             child: Text(
-              '${band.n}경기',
+              context.l10n.commonMatchCount(band.n),
               textAlign: TextAlign.right,
               maxLines: 1,
               style: const TextStyle(fontSize: 11, color: IntroColors.muted),

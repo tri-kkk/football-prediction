@@ -7,6 +7,9 @@ import 'package:trendcoach/features/matches/domain/match_signal.dart';
 import 'package:trendcoach/features/record/data/track_record_repository.dart';
 import 'package:trendcoach/features/record/domain/track_record.dart';
 import 'package:trendcoach/features/record/presentation/record_screen.dart';
+import 'package:trendcoach/core/locale/app_locale.dart';
+import 'package:trendcoach/l10n/l10n.dart';
+import 'package:trendcoach/l10n/labels.dart';
 
 final _json = {
   'backtestPeriod': '2025년 1월 ~ 2026년 12월',
@@ -96,8 +99,12 @@ void main() {
     expect(p.isPublic, isTrue);
     expect(p.isStrong, isTrue);
     expect(p.side, isNull);
-    expect(p.tierLabel, '매우 유력');
-    expect(p.groupLabel, '참고 리그 · 정확도 낮음');
+    final ko = lookupAppLocalizations(const Locale('ko'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(tierLabel(ko, p.tier), '매우 유력');
+    expect(groupLabel(ko, p.group), '참고 리그 · 정확도 낮음');
+    expect(tierLabel(en, p.tier), 'Strong');
+    expect(groupLabel(en, p.group), 'Reference league · lower accuracy');
   });
 
   test('성적표 파싱: 검증 기록과 실제 공개 기록을 나눠 읽는다', () {
@@ -112,13 +119,16 @@ void main() {
     expect(TrackRecord.fromJson({}).validation.picks.n, 0, reason: '필드 없어도 터지지 않음');
   });
 
-  Widget app(Map<String, dynamic> json, {bool member = false, bool reduce = false, double scale = 1}) => ProviderScope(
+  Widget app(Map<String, dynamic> json, {bool member = false, bool reduce = false, double scale = 1, String lang = 'ko'}) => ProviderScope(
     overrides: [
       trackRecordProvider.overrideWith((ref) async => TrackRecord.fromJson(json)),
       recordMemberProvider.overrideWith((ref) async => member),
     ],
     child: MaterialApp(
       theme: AppTheme.dark(),
+      locale: Locale(lang),
+      supportedLocales: supportedAppLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: Builder(
         builder: (context) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: reduce, textScaler: TextScaler.linear(scale)),
@@ -200,16 +210,17 @@ void main() {
     expect(opacityOf(find.text('말한 확률만큼 맞았어요')).opacity, 1);
   });
 
+  for (final (lang, showAll) in [('ko', '전체 리그 보기'), ('en', 'Show all leagues')])
   for (final (name, size, scale) in [
     ('360×640', const Size(360, 640), 1.0),
     ('SE 글씨 1.3배', const Size(375, 667), 1.3),
     ('360×640 글씨 2배', const Size(360, 640), 2.0),
   ]) {
-    testWidgets('작은 화면·큰 글씨 넘침 없음: $name', (tester) async {
+    testWidgets('작은 화면·큰 글씨 넘침 없음($lang): $name', (tester) async {
       screen(tester, Size(size.width, 4200));
-      await tester.pumpWidget(app(_json, scale: scale));
+      await tester.pumpWidget(app(_json, scale: scale, lang: lang));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('전체 리그 보기'));
+      await tester.tap(find.textContaining(showAll));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

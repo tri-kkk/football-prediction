@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trendcoach/features/chat/application/chat_controller.dart';
 import 'package:trendcoach/features/matches/domain/match_detail.dart';
 import 'package:trendcoach/features/matches/domain/leagues.dart';
-import 'package:trendcoach/features/matches/domain/match_signal.dart';
 
 void main() {
   test('MatchDetail: /api/coach/match/[id] 상세', () {
@@ -59,11 +58,14 @@ void main() {
     expect(s.withPrefill(null).prefill, isNull);
   });
 
-  test('리그 이름: 에레디비시·프리메이라리가 추가, 모르는 코드는 그대로', () {
-    expect(leagueLabel('DED'), '에레디비시');
-    expect(leagueLabel('PPL'), '프리메이라리가');
-    expect(leagueLabel('FL1'), '리그1');
-    expect(leagueLabel('XYZ'), 'XYZ');
+  test('리그 이름: 한국어·영어 둘 다 있고, 모르는 코드는 목록에 없음', () {
+    expect(leagueByCode['DED']!.name, '에레디비시');
+    expect(leagueByCode['PPL']!.name, '프리메이라리가');
+    expect(leagueByCode['FL1']!.name, '리그1');
+    expect(leagueByCode['DED']!.en, 'Eredivisie');
+    expect(leagueByCode['PL']!.shortEn, 'EPL');
+    expect(leagueByCode['XYZ'], isNull);
+    expect(leagueCatalog.every((l) => l.en.isNotEmpty && l.shortEn.isNotEmpty), isTrue);
     // 목록의 코드는 겹치지 않고, 지역 묶음은 모두 한 리그 이상
     expect(leagueCatalog.map((l) => l.code).toSet().length, leagueCatalog.length);
     for (final r in LeagueRegion.values) {

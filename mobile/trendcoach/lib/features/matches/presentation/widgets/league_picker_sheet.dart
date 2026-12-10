@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme.dart';
 import '../../application/favorite_leagues.dart';
 import '../../domain/leagues.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../../l10n/labels.dart';
 
 /// 리그 선택 시트. 고른 리그 코드('ALL' 포함)를 돌려주고, 닫기만 하면 null.
 Future<String?> showLeaguePicker(BuildContext context, {required String selected, Map<String, int>? counts}) {
@@ -39,6 +41,7 @@ class _LeaguePickerSheetState extends ConsumerState<LeaguePickerSheet> {
     final counts = widget.counts;
     final total = counts?.values.fold<int>(0, (a, b) => a + b);
     final hits = leagueCatalog.where((l) => l.matches(_query)).toList();
+    final t = context.l10n;
 
     return Column(
       children: [
@@ -46,10 +49,10 @@ class _LeaguePickerSheetState extends ConsumerState<LeaguePickerSheet> {
           padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
           child: Row(
             children: [
-              const Expanded(
-                child: Text('리그 선택', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Expanded(
+                child: Text(t.leaguePickerTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               ),
-              Text('★ 누르면 위 칩에 고정', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              Text(t.leaguePickerPinHint, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ],
           ),
         ),
@@ -58,11 +61,11 @@ class _LeaguePickerSheetState extends ConsumerState<LeaguePickerSheet> {
           child: TextField(
             key: const ValueKey('league-search'),
             onChanged: (v) => setState(() => _query = v.trim()),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search, size: 20),
-              hintText: '리그·나라 검색',
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search, size: 20),
+              hintText: t.leagueSearchHint,
               isDense: true,
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
           ),
         ),
@@ -73,26 +76,26 @@ class _LeaguePickerSheetState extends ConsumerState<LeaguePickerSheet> {
               if (_query.isEmpty)
                 _Row(
                   flag: '🌐',
-                  name: '전체 리그',
+                  name: t.leagueAll,
                   count: total,
                   selected: widget.selected == 'ALL',
                   onTap: () => Navigator.pop(context, 'ALL'),
                 ),
               if (hits.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
+                Padding(
+                  padding: const EdgeInsets.all(32),
                   child: Center(
-                    child: Text('맞는 리그가 없어요.', style: TextStyle(color: AppColors.textMuted)),
+                    child: Text(t.leagueNoMatch, style: const TextStyle(color: AppColors.textMuted)),
                   ),
                 ),
               for (final region in LeagueRegion.values)
                 if (hits.where((l) => l.region == region).toList() case final ls when ls.isNotEmpty) ...[
-                  _RegionHeader(region.label),
+                  _RegionHeader(region.label(t)),
                   for (final l in ls)
                     _Row(
                       key: ValueKey('league-${l.code}'),
                       flag: l.flag,
-                      name: l.name,
+                      name: context.leagueName(l.code),
                       count: counts == null ? null : counts[l.code] ?? 0,
                       selected: widget.selected == l.code,
                       favorite: favs.contains(l.code),
@@ -167,7 +170,7 @@ class _Row extends StatelessWidget {
             ),
             if (count != null)
               Text(
-                empty ? '경기 없음' : '$count경기',
+                empty ? context.l10n.leagueNoGames : context.l10n.commonMatchCount(count!),
                 style: TextStyle(
                   color: empty ? AppColors.textMuted : AppColors.textSub,
                   fontSize: 12.5,
@@ -181,7 +184,7 @@ class _Row extends StatelessWidget {
               ),
             if (onFavorite != null)
               IconButton(
-                tooltip: favorite == true ? '칩에서 빼기' : '칩에 고정',
+                tooltip: favorite == true ? context.l10n.leagueUnpin : context.l10n.leaguePin,
                 onPressed: onFavorite,
                 icon: Icon(
                   favorite == true ? Icons.star_rounded : Icons.star_outline_rounded,

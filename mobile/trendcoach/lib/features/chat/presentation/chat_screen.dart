@@ -5,10 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/config/env.dart';
+import '../../../l10n/l10n.dart';
 import '../application/chat_controller.dart';
 import 'widgets/message_bubble.dart';
-
-const _suggestions = ['오늘 유력한 경기?', '매우 유력 적중률은?', '내 픽 어때?'];
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
@@ -44,6 +43,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final chat = ref.watch(chatControllerProvider);
+    final l = context.l10n;
+    final suggestions = [l.chatSuggestToday, l.chatSuggestStrongRate, l.chatSuggestMyPicks];
     _applyPrefill(chat.prefill);
     final signedIn = ref.watch(authProvider).value != null;
     final messages = chat.messages;
@@ -51,11 +52,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('TrendCoach'),
+        title: Text(l.appTitle),
         actions: [
           if (chat.remaining != null)
             Center(
-              child: Text('오늘 ${chat.remaining}회 남음', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              child: Text(l.chatRemainingToday(chat.remaining!), style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ),
           IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings')),
         ],
@@ -65,8 +66,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           if (Env.fakeChat || !signedIn)
             _Notice(
               text: [
-                if (Env.fakeChat) '미리보기 모드: 서버 AI 대신 앱 안 응답기가 답해요.',
-                if (!signedIn) '로그인 전이라 기록 저장은 안 돼요(설정에서 개발용 토큰 입력).',
+                if (Env.fakeChat) l.chatPreviewNotice,
+                if (!signedIn) l.chatSignedOutNotice,
               ].join('\n'),
             ),
           Expanded(
@@ -90,11 +91,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _suggestions.length,
+                itemCount: suggestions.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 6),
                 itemBuilder: (_, i) => ActionChip(
-                  label: Text(_suggestions[i]),
-                  onPressed: chat.sending ? null : () => _send(_suggestions[i]),
+                  label: Text(suggestions[i]),
+                  onPressed: chat.sending ? null : () => _send(suggestions[i]),
                 ),
               ),
             ),
@@ -122,9 +123,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(
-                        hintText: '예: 오늘 유력한 경기?',
-                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: InputDecoration(
+                        hintText: l.chatInputHint,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       ),
                     ),
                   ),
@@ -132,7 +133,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   IconButton.filled(
                     onPressed: chat.sending ? null : _send,
                     icon: const Icon(Icons.arrow_upward),
-                    tooltip: '보내기',
+                    tooltip: l.chatSend,
                   ),
                 ],
               ),
@@ -163,7 +164,7 @@ class _MatchContextBar extends StatelessWidget {
             flex: 3,
             child: ActionChip(
               avatar: const Icon(Icons.arrow_back, size: 16),
-              label: Text('${prefill.label} · 경기로 돌아가기', overflow: TextOverflow.ellipsis),
+              label: Text(context.l10n.chatBackToMatch(prefill.label), overflow: TextOverflow.ellipsis),
               onPressed: onBack,
             ),
           ),
@@ -171,14 +172,14 @@ class _MatchContextBar extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Text(
-              remaining == null ? '보내면 1회 사용' : '보내면 1회 사용 · $remaining회 남음',
+              remaining == null ? context.l10n.chatCostOne : context.l10n.chatCostOneRemaining(remaining!),
               textAlign: TextAlign.right,
               style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
               overflow: TextOverflow.ellipsis,
             ),
           ),
           IconButton(
-            tooltip: '닫기',
+            tooltip: context.l10n.commonClose,
             icon: const Icon(Icons.close, size: 18),
             onPressed: onClose,
           ),

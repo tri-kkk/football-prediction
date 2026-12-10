@@ -1,0 +1,755 @@
+{
+  "@@locale": "en",
+  "appTitle": "TrendCoach",
+  "commonRetry": "Try again",
+  "commonClose": "Close",
+  "commonConfirm": "View",
+  "commonViewMembership": "See membership",
+  "commonSeeRecordFirst": "See the track record first",
+  "commonMatchCount": "{count, plural, =1{1 match} other{{count} matches}}",
+  "@commonMatchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonMatchCountFormatted": "{count} matches",
+  "@commonMatchCountFormatted": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "commonDisclaimer": "Picks are for reference only, based on model probabilities. Past results do not guarantee future results.",
+  "navCoach": "Coach",
+  "navMatches": "Matches",
+  "navMyPicks": "My picks",
+  "navRecord": "Record",
+  "errorBadResponse": "The server sent an unexpected response.",
+  "errorTimeout": "The server is slow to respond. Please try again shortly.",
+  "errorOffline": "Check your internet connection.",
+  "errorUnknown": "We couldn't process the request.",
+  "errorLoginTitle": "Sign-in required",
+  "errorLoginBody": "Social sign-in is coming next. For now, add a developer token in Settings.",
+  "errorOpenSettings": "Open Settings",
+  "errorMembershipTitle": "Members only",
+  "errorMembershipBody": "Join TrendCoach membership to unlock this.",
+  "errorLoadTitle": "Couldn't load",
+  "errorTryLater": "Please try again shortly.",
+  "chatWelcome": "Ask about likely matches and why, the track record, or how your picks did.\nE.g. \"Likely matches today?\", \"How does the Arsenal match look?\"",
+  "chatFailed": "Couldn't get a reply. Please try again.",
+  "chatSuggestToday": "Likely matches today?",
+  "chatSuggestStrongRate": "Hit rate for Strong picks?",
+  "chatSuggestMyPicks": "How are my picks doing?",
+  "chatRemainingToday": "{count} left today",
+  "@chatRemainingToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPreviewNotice": "Preview mode: an in-app responder answers instead of the server AI.",
+  "chatSignedOutNotice": "You're not signed in, so nothing is saved (add a developer token in Settings).",
+  "chatInputHint": "E.g. Likely matches today?",
+  "chatSend": "Send",
+  "chatBackToMatch": "{match} · Back to match",
+  "@chatBackToMatch": {
+    "placeholders": {
+      "match": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCostOne": "Uses 1 message",
+  "chatCostOneRemaining": "Uses 1 message · {count} left",
+  "@chatCostOneRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAskWhy": "Why this pick for {home} vs {away}?",
+  "@chatAskWhy": {
+    "placeholders": {
+      "home": {
+        "type": "String"
+      },
+      "away": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPreviewHelp": "Preview mode can only list likely matches.\nE.g. \"Likely matches today?\"\nTrack record and pick questions open once server chat is connected.",
+  "chatPreviewNone": "No matches are public at Likely or above right now.",
+  "chatPreviewTop": "The {count} matches the model rates most likely. Check the tier and its past hit rate too.",
+  "@chatPreviewTop": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "settingsTokenSaved": "Token saved.",
+  "settingsAccount": "Account",
+  "settingsSignedOut": "Not signed in",
+  "settingsTokenInUse": "Using token (…{suffix})",
+  "@settingsTokenInUse": {
+    "placeholders": {
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSocialLater": "Social sign-in (Google, Naver, Apple) is coming next. For now, test with a developer mobile JWT.",
+  "settingsTokenHint": "Paste developer token",
+  "settingsSaveToken": "Save token",
+  "settingsSignOut": "Sign out",
+  "settingsLanguage": "Language",
+  "settingsLanguageSystem": "Device default",
+  "settingsConnection": "Connection",
+  "settingsApiServer": "API server",
+  "settingsChat": "Chat",
+  "settingsChatPreview": "Preview responder",
+  "settingsChatServer": "Server (/api/coach/chat)",
+  "settingsAbout": "TrendCoach is a match analysis information service. Predictions are for reference only and do not guarantee results. If gambling is causing you problems, help is available (in Korea: KCGP, call 1336).",
+  "pickHome": "Home win",
+  "pickDraw": "Draw",
+  "pickAway": "Away win",
+  "pickTeamWin": "{team} win",
+  "@pickTeamWin": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "tierStrong": "Strong",
+  "tierLikely": "Likely",
+  "groupMain": "Main leagues",
+  "groupRefLow": "Reference league · lower accuracy",
+  "groupRefSmall": "Reference league · small sample",
+  "resultOpen": "Pending",
+  "resultWon": "Correct",
+  "resultLost": "Wrong",
+  "resultVoid": "Void",
+  "regionBig5": "Europe · Big 5",
+  "regionEurope": "Europe · Other",
+  "regionAsia": "Asia · Oceania",
+  "regionAmericas": "Americas",
+  "regionAfrica": "Africa",
+  "matchFreePreview": "Free preview",
+  "pickLockedMembership": "Unlocked with membership",
+  "pickBelowThreshold": "Below the publish bar — no pick for this match",
+  "pickTierHistory": "This tier: {rate} correct across {count} past matches",
+  "@pickTierHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "probHome": "Home",
+  "probDraw": "Draw",
+  "probAway": "Away",
+  "leaguePickerTitle": "Choose league",
+  "leaguePickerPinHint": "Tap ★ to pin to the chips above",
+  "leagueSearchHint": "Search league or country",
+  "leagueAll": "All leagues",
+  "leagueNoMatch": "No leagues match.",
+  "leagueNoGames": "No matches",
+  "leagueUnpin": "Unpin from chips",
+  "leaguePin": "Pin to chips",
+  "matchesTitle": "Likely matches",
+  "matchesAll": "All",
+  "matchesLeagueCount": "Leagues {count}",
+  "@matchesLeagueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "matchesEmptyLeague": "No matches are public in {league} right now.",
+  "@matchesEmptyLeague": {
+    "placeholders": {
+      "league": {
+        "type": "String"
+      }
+    }
+  },
+  "matchesEmptyNext": "No likely matches are public right now.\nNext reveal: {time}",
+  "@matchesEmptyNext": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "matchesEmptyRule": "No likely matches are public right now.\nMatches that clear the bar are revealed {hours} hours before kickoff.",
+  "@matchesEmptyRule": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "lockedTitle": "Likely matches are for members only",
+  "lockedBody": "We reveal Strong and Likely matches {hours} hours before kickoff and grade each pick exactly as published. Anyone can see past results in the Record tab.",
+  "@lockedBody": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "detailNotFound": "Match not found.",
+  "detailTitle": "Match",
+  "detailCartLimit": "You can add up to {count} matches at a time.",
+  "@detailCartLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailRemovedFromPicks": "Removed from My picks.",
+  "detailAddedToPicks": "Added to My picks · {count, plural, =1{1 match} other{{count} matches}}",
+  "@detailAddedToPicks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailTabSummary": "Summary",
+  "detailTabStrength": "Form & stats",
+  "detailSectionPick": "TrendCoach pick",
+  "detailSectionGlance": "At a glance",
+  "detailLast5": "{team} · last 5",
+  "@detailLast5": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "detailH2hLine": "Last {count} meetings · {team} {w}W {d}D {l}L",
+  "@detailH2hLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "team": {
+        "type": "String"
+      },
+      "w": {
+        "type": "int"
+      },
+      "d": {
+        "type": "int"
+      },
+      "l": {
+        "type": "int"
+      }
+    }
+  },
+  "detailMoreInStrength": "See form, head-to-head and standings in the Form & stats tab.",
+  "detailSectionInjuries": "Injuries · Top scorers",
+  "detailInjuries": "{team} injuries",
+  "@detailInjuries": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "detailNone": "None",
+  "detailTopScorers": "Top scorers",
+  "detailScorerUnknown": "{team}: no data",
+  "@detailScorerUnknown": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "detailScorer": "{team} {name}",
+  "@detailScorer": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detailScorerGoals": "{team} {name} {goals} goals",
+  "@detailScorerGoals": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "goals": {
+        "type": "int"
+      }
+    }
+  },
+  "detailSectionForm": "Last 5 matches",
+  "detailVenueHome": "Home",
+  "detailVenueAway": "Away",
+  "detailNoRecentMatches": "No recent match data.",
+  "detailSectionH2h": "Head-to-head (last {count})",
+  "@detailSectionH2h": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailNoH2h": "No previous meetings.",
+  "detailH2hHomeBasis": "For the home side: {w}W {d}D {l}L",
+  "@detailH2hHomeBasis": {
+    "placeholders": {
+      "w": {
+        "type": "int"
+      },
+      "d": {
+        "type": "int"
+      },
+      "l": {
+        "type": "int"
+      }
+    }
+  },
+  "detailSectionStandings": "Standings · Goals",
+  "detailPrevSeason": "Previous season",
+  "detailSeason": "{season} season",
+  "@detailSeason": {
+    "placeholders": {
+      "season": {
+        "type": "String"
+      }
+    }
+  },
+  "detailRank": "Position",
+  "detailRankValue": "#{rank}",
+  "@detailRankValue": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "detailPoints": "Points",
+  "detailGoalsForAgainst": "GF/GA",
+  "detailHomeAwayRecord": "Home · Away record",
+  "detailSectionTeamStats": "Team stats",
+  "detailModelBasis": "Model data · multiple seasons combined",
+  "detailGoalsPerGame": "Goals per game",
+  "detailConcededPerGame": "Conceded per game",
+  "detailWinAfterFirstGoal": "Win % after scoring first",
+  "detailPrevSeasonShort": "Previous season",
+  "detailThisSeason": "This season",
+  "detailCleanSheets": "Clean sheets",
+  "detailFailedToScore": "Failed to score",
+  "detailLongestWinStreak": "Longest win streak",
+  "detailLongestLossStreak": "Longest losing streak",
+  "detailFormation": "Main formation",
+  "detailGoalPeak": "Peak scoring period",
+  "detailMembersCompact": "Form, head-to-head and standings are for members.",
+  "detailLoadFailed": "Couldn't load match details.",
+  "detailMembersFull": "Recent form, head-to-head, standings and team stats\nare available with TrendCoach membership.",
+  "detailInPicksRemove": "Added · Remove",
+  "detailCannotAdd": "Can't add",
+  "detailAddToPicks": "Add to My picks",
+  "detailAskCoach": "Ask the coach",
+  "formWin": "W",
+  "formLoss": "L",
+  "formDraw": "D",
+  "picksTitle": "My picks",
+  "picksFilterAll": "All",
+  "picksFilterOpen": "Pending",
+  "picksFilterSettled": "Settled",
+  "picksEmptySettled": "No settled picks yet.\nResults fill in about 2 hours after the final whistle.",
+  "picksEmpty": "No picks yet.\nTap \"Add to My picks\" on a likely match in the Matches tab.",
+  "picksHitRate": "Match hit rate",
+  "picksPending": "Pending",
+  "picksPendingCount": "{count}",
+  "@picksPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "picksComboHits": "Combos won",
+  "picksCombo": "Combo · {count, plural, =1{1 match} other{{count} matches}}",
+  "@picksCombo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "picksSingle": "Single pick",
+  "picksComboProbAtSave": "Chance all hit (model, when added) {prob}",
+  "@picksComboProbAtSave": {
+    "placeholders": {
+      "prob": {
+        "type": "String"
+      }
+    }
+  },
+  "cartBarCount": "{count, plural, =1{1 match in My picks} other{{count} matches in My picks}}",
+  "@cartBarCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartAllHitProb": "Chance all hit {prob}",
+  "@cartAllHitProb": {
+    "placeholders": {
+      "prob": {
+        "type": "String"
+      }
+    }
+  },
+  "cartSaved": "Added to My picks. Correct/wrong fills in after the match.",
+  "cartViewPicks": "View My picks",
+  "cartSaveFailed": "Couldn't save. Please try again.",
+  "cartTitleCombo": "My picks · {count} matches · Combo",
+  "@cartTitleCombo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartEmpty": "No matches added.",
+  "cartRemove": "Remove",
+  "cartAllHitProbModel": "Chance all hit (model)",
+  "cartNoBetting": "You can't place bets in this app. Saved picks are marked correct or wrong automatically after the match.",
+  "cartSaving": "Saving…",
+  "cartSave": "Save to My picks",
+  "recordSectionHistory": "The record so far",
+  "recordSectionHistorySub": "Not a one-off hot streak,\na record that keeps going",
+  "recordSectionCalibration": "As forecast",
+  "recordSectionCalibrationSub": "Right as often as we said",
+  "recordSectionLive": "Live record",
+  "recordSectionLiveSub": "Every pick graded exactly as published",
+  "recordSectionLeagues": "Leagues",
+  "recordSectionLeaguesSub": "Hit rate by league",
+  "recordFootnote": "The backtest predicts past matches using only data available at the time, and is counted separately from the live record. Hit rates do not guarantee future results.",
+  "recordOverline": "Track record · Backtest {period}",
+  "@recordOverline": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "recordHeadline": "The matches we chose to publish,\nand how often they hit",
+  "recordStrongRate": "Strong hit rate · {hits} of {count} matches",
+  "@recordStrongRate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "hits": {
+        "type": "int"
+      }
+    }
+  },
+  "recordGapTitle": "What selection changes",
+  "recordGapAll": "Picking every match",
+  "recordGapPicked": "Matches TrendCoach chose",
+  "recordStreakUnit": "  in a row",
+  "recordStreakCaption": "Longest Strong streak · consecutive correct picks without a miss",
+  "recordStreakSemantics": "{count} correct in a row",
+  "@recordStreakSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordMonthsUnit": " months",
+  "recordMonthsCaption": "Months at 65%+ · months with 10+ published picks",
+  "recordMonthsSemantics": "Monthly hit rate chart. {above} of {count} months at 65% or higher",
+  "@recordMonthsSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "above": {
+        "type": "int"
+      }
+    }
+  },
+  "recordThinMonths": "Small dots below = {count} months with too few picks (not counted)",
+  "@recordThinMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordYearsTitle": "Year after year",
+  "recordYearsCaption": "All matches that cleared the bar",
+  "recordWeeksTitle": "Weeks at 70%+",
+  "recordWeeksUnit": " wks",
+  "recordWeeksCaption": "Weeks with 5+ published picks",
+  "recordCalibrationCaption": "Model probability (shaded) vs actual hit rate (dot)",
+  "recordLiveHitRate": "Hit rate",
+  "recordLiveStreak": "Current streak",
+  "recordLiveLongest": "Best {count}",
+  "@recordLiveLongest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordHit": "Hit",
+  "recordMiss": "Miss",
+  "recordRevealedBefore": "Published {hours}h before",
+  "@recordRevealedBefore": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "recordRefLow": "Reference leagues · lower accuracy (Strong only)",
+  "recordRefSmall": "Reference leagues · small sample (Strong only)",
+  "recordCollapse": "Show less",
+  "recordShowAllLeagues": "Show all leagues · {count}",
+  "@recordShowAllLeagues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordCtaTitle": "Get the next likely matches 72 hours early",
+  "recordCtaSub": "Only members get picks before kickoff",
+  "chartGapRowSemantics": "{label} {rate} percent, {count, plural, =1{1 match} other{{count} matches}}",
+  "@chartGapRowSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chartCalibSemantics": "Model {band}, actual {rate} percent, {count, plural, =1{1 match} other{{count} matches}}",
+  "@chartCalibSemantics": {
+    "placeholders": {
+      "band": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "introPaymentSoon": "Payments open soon. Take a look at the track record first.",
+  "introP1Over": "Backtest · 2 years",
+  "introP1Title": "We only publish\nhigh-probability matches",
+  "introP1StrongRate": "Strong hit rate · {hits} of {count} matches",
+  "@introP1StrongRate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "hits": {
+        "type": "int"
+      }
+    }
+  },
+  "introP1AllPicks": "Including Likely, all published picks: {rate} · {count} matches",
+  "@introP1AllPicks": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "introP1DotsSemantics": "Dot chart of {count} Strong picks. {hits} hits, {misses} misses",
+  "@introP1DotsSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "hits": {
+        "type": "int"
+      },
+      "misses": {
+        "type": "int"
+      }
+    }
+  },
+  "introLegendHit": "Hit {count}",
+  "@introLegendHit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "introLegendMiss": "Miss {count}",
+  "@introLegendMiss": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "introLegendOrder": "In order · misses included",
+  "introP2Over": "Selection",
+  "introP2Title": "Out of 100 matches,\nwe pick just 9",
+  "introP2Sub": "We publish only matches with a high enough probability and leave the rest out.",
+  "introP2GridSemantics": "Illustration: 9 of 100 matches picked",
+  "introP2OutOf": "  / {total} matches published",
+  "@introP2OutOf": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "introP2Calibrated": "Right as often as we said",
+  "introBandRange": "Model {lo}–{hi}%",
+  "@introBandRange": {
+    "placeholders": {
+      "lo": {
+        "type": "int"
+      },
+      "hi": {
+        "type": "int"
+      }
+    }
+  },
+  "introBandOver": "Model {lo}%+",
+  "@introBandOver": {
+    "placeholders": {
+      "lo": {
+        "type": "int"
+      }
+    }
+  },
+  "introP3Over": "Consistency",
+  "introP3Title": "Not one hot month,\nbut steady month after month",
+  "introP3Caption": "Months at 65%+ · only months with 10+ qualifying matches counted",
+  "introP3Semantics": "Monthly hit rate chart. {above} of {count} months at 65% or higher",
+  "@introP3Semantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "above": {
+        "type": "int"
+      }
+    }
+  },
+  "introP3Thin": "Small dots below = {count} months with too few picks (under 10, not counted)",
+  "@introP3Thin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "introYear": "{year}",
+  "@introYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "introYearUntil": "{count} matches · through {date}",
+  "@introYearUntil": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "introP4Over": "TRENDCOACH MEMBERSHIP",
+  "introP4Title": "The next likely matches,\n72 hours before kickoff",
+  "introP4Recent": "Last {count} Strong picks: {hits} hits · overall {rate} ({total} matches)",
+  "@introP4Recent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "hits": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "introBenefit1": "Every Strong and Likely match, 72 hours before kickoff",
+  "introBenefit2": "Picks never change once published · graded automatically",
+  "introBenefit3": "Ask the AI coach why it made a pick",
+  "introBenefit4": "Full track record by tier and league",
+  "introPlanName": "Premium membership",
+  "introPlanTerms": "Monthly · cancel anytime",
+  "introPerMonth": "/mo",
+  "introLegal": "Restore purchases · Terms · Privacy\nThe backtest recalculates past matches using only data available at the time and does not guarantee future results. Gambling help (Korea): 1336",
+  "introProgress": "Progress",
+  "introLogin": "Sign in",
+  "introSkip": "Skip",
+  "introStart": "Start for {price}/month",
+  "@introStart": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "introNext": "Next",
+  "introAutoRenew": "Renews monthly · cancel anytime",
+  "introSource": "Backtest · {period} · predicted using only data available at the time",
+  "@introSource": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  }
+}

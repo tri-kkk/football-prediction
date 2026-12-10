@@ -5,6 +5,8 @@ import '../application/intro_gate.dart';
 import '../domain/intro_data.dart';
 import 'widgets/charts.dart';
 import 'widgets/motion.dart';
+import 'package:intl/intl.dart';
+import '../../../l10n/l10n.dart';
 
 /// 첫 실행 가입 유도 인트로(Figma 03 Screens › 15 첫 실행).
 /// 결론(79.2%) → 선별(100경기 중 9경기) → 꾸준함(월별) → 멤버십.
@@ -144,7 +146,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
   void _subscribe() {
     IntroHaptics.primary();
     if (widget.onSubscribe != null) return widget.onSubscribe!();
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('결제는 곧 열려요. 지금은 성적표를 먼저 둘러보세요.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.introPaymentSoon)));
   }
 
   @override
@@ -368,7 +370,7 @@ class _HeadlinePage extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ..._heading(context, tl, '검증 기록 · 백테스트 2년', '확률이 높은 경기만\n골라서 공개해요'),
+            ..._heading(context, tl, context.l10n.introP1Over, context.l10n.introP1Title),
             const SizedBox(height: 18),
             // 큰 글씨 설정에서도 한 줄 유지(폭이 모자라면 비례 축소)
             FittedBox(
@@ -400,21 +402,21 @@ class _HeadlinePage extends StatelessWidget {
             Reveal(
               tl: tl,
               start: 200,
-              child: const Text(
-                '매우 유력 적중률 · 418경기 중 331경기',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: IntroColors.secondary),
+              child: Text(
+                context.l10n.introP1StrongRate(IntroData.strongN, IntroData.strongHits),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: IntroColors.secondary),
               ),
             ),
             const SizedBox(height: 4),
             Reveal(
               tl: tl,
               start: 240,
-              child: const Text('유력까지 합친 전체 공개 기준 71.9% · 1,133경기', style: _caption),
+              child: Text(context.l10n.introP1AllPicks('${(IntroData.picksRate * 100).toStringAsFixed(1)}%', NumberFormat.decimalPattern(context.l10n.localeName).format(IntroData.picksN)), style: _caption),
             ),
             const SizedBox(height: 16),
             _chartSlot(
               child: Semantics(
-                label: '매우 유력 418경기 결과 점 그래프. 적중 331, 실패 87',
+                label: context.l10n.introP1DotsSemantics(IntroData.strongN, IntroData.strongHits, IntroData.strongN - IntroData.strongHits),
                 child: AnimatedBuilder(
                   animation: tl.controller,
                   builder: (_, _) => CustomPaint(
@@ -437,14 +439,14 @@ class _HeadlinePage extends StatelessWidget {
                 children: [
                   const _LegendDot(hit: true),
                   const SizedBox(width: 6),
-                  Text('적중 ${IntroData.strongHits}', style: _caption.copyWith(color: IntroColors.secondary)),
+                  Text(context.l10n.introLegendHit(IntroData.strongHits), style: _caption.copyWith(color: IntroColors.secondary)),
                   const SizedBox(width: 14),
                   const _LegendDot(hit: false),
                   const SizedBox(width: 6),
-                  Text('실패 ${IntroData.strongN - IntroData.strongHits}', style: _caption.copyWith(color: IntroColors.secondary)),
+                  Text(context.l10n.introLegendMiss(IntroData.strongN - IntroData.strongHits), style: _caption.copyWith(color: IntroColors.secondary)),
                   const SizedBox(width: 14),
-                  const Flexible(
-                    child: Text('시간순 · 틀린 경기도 그대로', style: _caption, overflow: TextOverflow.ellipsis),
+                  Flexible(
+                    child: Text(context.l10n.introLegendOrder, style: _caption, overflow: TextOverflow.ellipsis),
                   ),
                 ],
               ),
@@ -486,12 +488,12 @@ class _SelectionPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ..._heading(context, tl, '선별', '100경기 중\n9경기만 골라요', sub: '확률이 충분히 높은 경기만 공개하고, 나머지는 내보내지 않아요.'),
+        ..._heading(context, tl, context.l10n.introP2Over, context.l10n.introP2Title, sub: context.l10n.introP2Sub),
         const SizedBox(height: 16),
         _chartSlot(
           max: 300,
           child: Semantics(
-            label: '100경기 중 9경기를 고른 그림',
+            label: context.l10n.introP2GridSemantics,
             child: AnimatedBuilder(
               animation: tl.controller,
               builder: (_, _) => CustomPaint(
@@ -514,10 +516,10 @@ class _SelectionPage extends StatelessWidget {
           child: Text.rich(
             TextSpan(
               children: [
-                TextSpan(text: '1,133', style: numberStyle(24)),
-                const TextSpan(
-                  text: '  / 12,303경기 공개',
-                  style: TextStyle(fontSize: 13, color: IntroColors.secondary),
+                TextSpan(text: NumberFormat.decimalPattern(context.l10n.localeName).format(IntroData.picksN), style: numberStyle(24)),
+                TextSpan(
+                  text: context.l10n.introP2OutOf(NumberFormat.decimalPattern(context.l10n.localeName).format(IntroData.allMatches)),
+                  style: const TextStyle(fontSize: 13, color: IntroColors.secondary),
                 ),
               ],
             ),
@@ -527,9 +529,9 @@ class _SelectionPage extends StatelessWidget {
         Reveal(
           tl: tl,
           start: 820,
-          child: const Text(
-            '말한 확률만큼 맞았어요',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: IntroColors.text),
+          child: Text(
+            context.l10n.introP2Calibrated,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: IntroColors.text),
           ),
         ),
         const SizedBox(height: 10),
@@ -554,11 +556,12 @@ class _BandRow extends StatelessWidget {
   const _BandRow({required this.tl, required this.start, required this.band});
   final Timeline tl;
   final double start;
-  final (String, int, int) band;
+  final (int, int?, int, int) band;
 
   @override
   Widget build(BuildContext context) {
-    final (label, n, hits) = band;
+    final (lo, hi, n, hits) = band;
+    final label = hi == null ? context.l10n.introBandOver(lo) : context.l10n.introBandRange(lo, hi);
     final rate = hits / n;
     return Row(
       children: [
@@ -602,7 +605,7 @@ class _BandRow extends StatelessWidget {
           child: Text('${(rate * 100).toStringAsFixed(1)}%', style: numberStyle(14).copyWith(height: 1.2)),
         ),
         const SizedBox(width: 8),
-        Text('$n경기', maxLines: 1, style: const TextStyle(fontSize: 11, color: IntroColors.muted)),
+        Text(context.l10n.commonMatchCount(n), maxLines: 1, style: const TextStyle(fontSize: 11, color: IntroColors.muted)),
       ],
     );
   }
@@ -625,7 +628,7 @@ class _ConsistencyPage extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ..._heading(context, tl, '꾸준함', '한 달 반짝이 아니라,\n매달 비슷하게'),
+            ..._heading(context, tl, context.l10n.introP3Over, context.l10n.introP3Title),
             const SizedBox(height: 14),
             Reveal(
               tl: tl,
@@ -639,9 +642,9 @@ class _ConsistencyPage extends StatelessWidget {
                       text: '  / ${IntroData.qualifiedMonths}',
                       style: numberStyle(20, color: IntroColors.secondary, weight: FontWeight.w500),
                     ),
-                    const TextSpan(
-                      text: '개월',
-                      style: TextStyle(fontSize: 18, color: IntroColors.secondary),
+                    TextSpan(
+                      text: context.l10n.recordMonthsUnit,
+                      style: const TextStyle(fontSize: 18, color: IntroColors.secondary),
                     ),
                   ],
                 ),
@@ -651,13 +654,13 @@ class _ConsistencyPage extends StatelessWidget {
             Reveal(
               tl: tl,
               start: 160,
-              child: const Text('월 적중률 65% 이상 · 공개 기준 통과 경기가 10경기 이상인 달만 셌어요', style: _caption),
+              child: Text(context.l10n.introP3Caption, style: _caption),
             ),
             const SizedBox(height: 18),
             _chartSlot(
               max: 230,
               child: Semantics(
-                label: '월별 적중률 그래프. 18개월 중 16개월이 65% 이상',
+                label: context.l10n.introP3Semantics(IntroData.qualifiedMonths, IntroData.monthsAbove65),
                 child: Stack(
                   children: [
                     Positioned.fill(
@@ -682,7 +685,7 @@ class _ConsistencyPage extends StatelessWidget {
             Reveal(
               tl: tl,
               start: 650,
-              child: Text('아래 작은 점 = 표본 부족 $thin개월(10경기 미만, 집계 제외)', style: _caption.copyWith(fontSize: 11.5)),
+              child: Text(context.l10n.introP3Thin(thin), style: _caption.copyWith(fontSize: 11.5)),
             ),
             const SizedBox(height: 14),
             Reveal(
@@ -704,11 +707,11 @@ class _ConsistencyPage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '$y ${(h / n * 100).toStringAsFixed(1)}%',
+                              '${context.l10n.introYear(y)} ${(h / n * 100).toStringAsFixed(1)}%',
                               style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: IntroColors.text),
                             ),
                             const SizedBox(height: 2),
-                            Text(i == 1 ? '$n경기 · 12/6까지' : '$n경기', style: _caption),
+                            Text(i == 1 ? context.l10n.introYearUntil(n, '12/6') : context.l10n.commonMatchCount(n), style: _caption),
                           ],
                         ),
                       ),
@@ -771,16 +774,16 @@ class _MembershipPage extends StatelessWidget {
   const _MembershipPage(this.tl);
   final Timeline tl;
 
-  static const benefits = ['매우 유력·유력 경기 전체를 킥오프 72시간 전에', '공개 후 바뀌지 않는 픽 · 경기 후 자동 채점', 'AI 코치에게 이 픽의 근거 묻기', '단계·리그별 성적표 전체'];
-
   @override
   Widget build(BuildContext context) {
     final tail = IntroData.strongSequence.substring(IntroData.strongSequence.length - 44);
     final tailHits = tail.split('').where((c) => c == '1').length;
+    final l = context.l10n;
+    final benefits = [l.introBenefit1, l.introBenefit2, l.introBenefit3, l.introBenefit4];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ..._heading(context, tl, 'TRENDCOACH 멤버십', '다음 유력 경기를\n킥오프 72시간 전에'),
+        ..._heading(context, tl, l.introP4Over, l.introP4Title),
         const SizedBox(height: 16),
         SizedBox(
           height: 16,
@@ -801,7 +804,7 @@ class _MembershipPage extends StatelessWidget {
         Reveal(
           tl: tl,
           start: 200,
-          child: Text('최근 매우 유력 44경기 중 $tailHits적중 · 전체 79.2%(418경기)', style: _caption.copyWith(color: IntroColors.secondary)),
+          child: Text(l.introP4Recent(tail.length, tailHits, IntroData.strongN, '${(IntroData.strongRate * 100).toStringAsFixed(1)}%'), style: _caption.copyWith(color: IntroColors.secondary)),
         ),
         const SizedBox(height: 18),
         for (final (i, b) in benefits.indexed)
@@ -840,21 +843,21 @@ class _MembershipPage extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '프리미엄 멤버십',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: IntroColors.text),
+                        l.introPlanName,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: IntroColors.text),
                       ),
-                      SizedBox(height: 2),
-                      Text('월 구독 · 언제든 해지', style: _caption),
+                      const SizedBox(height: 2),
+                      Text(l.introPlanTerms, style: _caption),
                     ],
                   ),
                 ),
                 Text('₩55,000', style: numberStyle(24)),
-                const Text('/월', style: TextStyle(fontSize: 12.5, color: IntroColors.secondary)),
+                Text(l.introPerMonth, style: const TextStyle(fontSize: 12.5, color: IntroColors.secondary)),
               ],
             ),
           ),
@@ -864,9 +867,9 @@ class _MembershipPage extends StatelessWidget {
         Reveal(
           tl: tl,
           start: 700,
-          child: const Text(
-            '구매 복원 · 이용약관 · 개인정보처리방침\n검증 기록은 지난 경기를 그 시점까지의 데이터로만 다시 계산한 결과이며 앞으로의 결과를 보장하지 않아요. 도박 문제 상담 1336',
-            style: TextStyle(fontSize: 11, height: 1.5, color: IntroColors.muted),
+          child: Text(
+            l.introLegal,
+            style: const TextStyle(fontSize: 11, height: 1.5, color: IntroColors.muted),
           ),
         ),
         const SizedBox(height: 8),
@@ -908,7 +911,7 @@ class _TopBar extends StatelessWidget {
           children: [
             if (count > 1)
               Semantics(
-                label: '진행 단계',
+                label: context.l10n.introProgress,
                 child: AnimatedBuilder(
                   animation: controller,
                   builder: (_, _) {
@@ -941,10 +944,10 @@ class _TopBar extends StatelessWidget {
                         if (onLogin != null)
                           TextButton(
                             onPressed: onLogin,
-                            child: const Text('로그인', style: link),
+                            child: Text(context.l10n.introLogin, style: link),
                           ),
                         IconButton(
-                          tooltip: '닫기',
+                          tooltip: context.l10n.commonClose,
                           onPressed: onClose,
                           icon: const Icon(Icons.close, color: IntroColors.secondary, size: 22),
                         ),
@@ -953,7 +956,7 @@ class _TopBar extends StatelessWidget {
                   : TextButton(
                       key: const ValueKey('skip'),
                       onPressed: onSkip,
-                      child: const Text('건너뛰기', style: link),
+                      child: Text(context.l10n.introSkip, style: link),
                     ),
             ),
           ],
@@ -995,7 +998,7 @@ class _BottomBar extends StatelessWidget {
                     child: c,
                   ),
                 ),
-                child: Text(last ? '월 ₩55,000로 시작하기' : '다음', key: ValueKey(last)),
+                child: Text(last ? context.l10n.introStart('₩55,000') : context.l10n.introNext, key: ValueKey(last)),
               ),
             ),
           ),
@@ -1013,23 +1016,23 @@ class _BottomBar extends StatelessWidget {
                       children: [
                         const SizedBox(height: 8),
                         PressScale(
-                          child: OutlinedButton(style: introSecondaryStyle(), onPressed: onRecord, child: const Text('성적표 먼저 보기')),
+                          child: OutlinedButton(style: introSecondaryStyle(), onPressed: onRecord, child: Text(context.l10n.commonSeeRecordFirst)),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          '매월 자동 갱신 · 언제든 해지할 수 있어요',
+                        Text(
+                          context.l10n.introAutoRenew,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 11.5, color: IntroColors.secondary),
+                          style: const TextStyle(fontSize: 11.5, color: IntroColors.secondary),
                         ),
                       ],
                     )
-                  : const Padding(
-                      key: ValueKey('src'),
-                      padding: EdgeInsets.only(top: 10),
+                  : Padding(
+                      key: const ValueKey('src'),
+                      padding: const EdgeInsets.only(top: 10),
                       child: Text(
-                        IntroData.source,
+                        context.l10n.introSource(IntroData.period),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 11, height: 1.4, color: IntroColors.muted),
+                        style: const TextStyle(fontSize: 11, height: 1.4, color: IntroColors.muted),
                       ),
                     ),
             ),

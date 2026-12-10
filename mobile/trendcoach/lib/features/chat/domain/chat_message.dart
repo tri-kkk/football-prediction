@@ -28,6 +28,7 @@ class ChatMessage {
     this.pending = false,
     this.failed = false,
     this.local = false,
+    this.error,
   });
 
   final String id;
@@ -41,8 +42,11 @@ class ChatMessage {
   /// 전송 실패(서버로 다시 보내는 대화 기록에서 뺀다).
   final bool failed;
 
-  /// 앱이 만든 안내 메시지(서버로 보내지 않는다).
+  /// 앱이 만든 안내 메시지(서버로 보내지 않는다). text 가 비어 있으면 화면이 환영 문구를 넣는다.
   final bool local;
+
+  /// 실패 원인. 화면이 언어에 맞는 문구로 바꾼다(서버 문구가 있으면 그것).
+  final Object? error;
 }
 
 class ChatReply {

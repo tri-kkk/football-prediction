@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
 import '../config/env.dart';
+import '../locale/app_locale.dart';
 import 'api_exception.dart';
 
 /// 코치 API 호출 래퍼. 모든 요청에 Bearer JWT 를 붙인다
@@ -26,7 +27,7 @@ class ApiClient {
       final res = await call();
       final data = res.data;
       if (data is Map<String, dynamic>) return data;
-      throw ApiException('응답 형식이 올바르지 않아요.', statusCode: res.statusCode);
+      throw ApiException(null, statusCode: res.statusCode, kind: ApiErrorKind.badResponse);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
@@ -46,6 +47,8 @@ final dioProvider = Provider<Dio>((ref) {
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }
+      // 서버가 팀명·채팅 답변·오류 문구를 이 언어로 내려준다(en 기본, ko 번역).
+      options.headers['Accept-Language'] = ref.read(appLocaleProvider).languageCode;
       handler.next(options);
     },
   ));

@@ -6,6 +6,6 @@ import 'app/app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('ko');
+  await initializeDateFormatting(); // 앱 언어(en·ko)에 맞는 날짜 형식
   runApp(const ProviderScope(child: TrendCoachApp()));
 }
