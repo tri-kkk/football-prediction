@@ -475,8 +475,8 @@
     }
   },
   "recordGapTitle": "What selection changes",
-  "recordGapAll": "Picking every match",
-  "recordGapPicked": "Matches TrendCoach chose",
+  "recordGapAll": "Every match",
+  "recordGapPicked": "TrendCoach's picks",
   "recordStreakUnit": "  in a row",
   "recordStreakCaption": "Longest Strong streak · consecutive correct picks without a miss",
   "recordStreakSemantics": "{count} correct in a row",

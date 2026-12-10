@@ -1262,13 +1262,13 @@ abstract class AppLocalizations {
   /// No description provided for @recordGapAll.
   ///
   /// In en, this message translates to:
-  /// **'Picking every match'**
+  /// **'Every match'**
   String get recordGapAll;
 
   /// No description provided for @recordGapPicked.
   ///
   /// In en, this message translates to:
-  /// **'Matches TrendCoach chose'**
+  /// **'TrendCoach's picks'**
   String get recordGapPicked;
 
   /// No description provided for @recordStreakUnit.

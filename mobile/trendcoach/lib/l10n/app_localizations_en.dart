@@ -708,10 +708,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordGapTitle => 'What selection changes';
 
   @override
-  String get recordGapAll => 'Picking every match';
+  String get recordGapAll => 'Every match';
 
   @override
-  String get recordGapPicked => 'Matches TrendCoach chose';
+  String get recordGapPicked => 'TrendCoach\'s picks';
 
   @override
   String get recordStreakUnit => '  in a row';

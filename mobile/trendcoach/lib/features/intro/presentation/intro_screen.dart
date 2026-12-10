@@ -692,32 +692,36 @@ class _ConsistencyPage extends StatelessWidget {
               tl: tl,
               start: 680,
               len: 260,
-              child: Row(
-                children: [
-                  for (final (i, (y, n, h)) in IntroData.years.indexed) ...[
-                    if (i > 0) const SizedBox(width: 10),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: IntroColors.line),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${context.l10n.introYear(y)} ${(h / n * 100).toStringAsFixed(1)}%',
-                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: IntroColors.text),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(i == 1 ? context.l10n.introYearUntil(n, '12/6') : context.l10n.commonMatchCount(n), style: _caption),
-                          ],
+              // 두 카드 높이를 맞춘다(영어에서 한쪽 설명이 두 줄이 돼도 나란히).
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, (y, n, h)) in IntroData.years.indexed) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: IntroColors.line),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${context.l10n.introYear(y)} ${(h / n * 100).toStringAsFixed(1)}%',
+                                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: IntroColors.text),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(i == 1 ? context.l10n.introYearUntil(n, context.isKorean ? '12/6' : 'Dec 6') : context.l10n.commonMatchCount(n), style: _caption),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 4),
