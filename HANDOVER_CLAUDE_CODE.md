@@ -121,7 +121,7 @@
 | 147 | `coach-picks-settle` | `20 * * * *` | `hit`·`revealed_hit` 채점 |
 | 117 | `settle-coach-bets` | `*/15 * * * *` | 예전 베팅 기록 정산 |
 
-- 117번은 지갑 제거 이후 필요 없을 수 있으니 확인할 것.
+- 117번은 지갑 제거 이후 필요 없을 수 있으니 확인할 것. 실제로는 `/api/cron/settle-bets`를 부르므로, 정리 전에 이 경로를 쓰는 다른 곳이 있는지 같이 본다.
 - 크론 기록은 `cron.job_run_details`를 `jobid`로 거른다(`jobname` 아님).
 - 날짜는 DB에 UTC로 저장하고 화면에서 변환한다.
 
@@ -148,6 +148,7 @@
 ## 7. 확인·검증 방법
 
 - Flutter (`mobile/trendcoach`): `flutter analyze` → `flutter test`.
+- 서버 (레포 루트): `npm run lint` → `npm run build`. 로컬 실행은 `npm run dev`, 값은 `.env.local`.
 - 인트로·성적표를 웹으로 녹화하던 방법 (Cowork에서 쓰던 방식, 레포에는 없음)
   - `lib/main_preview.dart` / `main_record.dart`를 임시로 만들어 provider를 실서버 JSON으로 override한다.
   - `?slow=4`로 `timeDilation`을 걸어 느리게 찍는다.
@@ -185,6 +186,8 @@
 - `dart format`을 레포 전체에 돌리지 말 것. 수정한 파일만 돌린다(관계없는 diff 방지).
 
 ## 10. 참고 문서 (claude.ai 프로젝트 "승부예측 프로그램 제작"의 `claude/` 폴더)
+
+> 이 문서들은 **레포에 없다**. Claude Code는 열 수 없으니, 필요하면 오스카님께 해당 문서를 레포에 올려 달라고 요청한다.
 
 | 문서 | 내용 |
 |---|---|
