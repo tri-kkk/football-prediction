@@ -27,24 +27,38 @@ flutter test
 ```
 lib/
   main.dart
-  app/            앱 셸: 테마, 라우터(탭 4개 + 설정), 하단 내비
+  app/            앱 셸: 테마, 라우터(탭 4개 코치·경기·내 픽·성적표 + 설정·인트로), 하단 내비
   core/
     auth/         토큰 저장소, AuthController (소셜 로그인은 여기에 추가)
+    session/      sessionProvider — GET /api/coach/me 로 로그인·멤버 판정(회원 여부는 여기만 본다)
+    locale/       앱 언어(기기 언어 → en/ko, 설정에서 변경), l10nProvider(위젯 밖 문구)
     config/       Env (dart-define)
-    domain/       Pick(HOME/DRAW/AWAY)
-    network/      ApiClient(Bearer JWT 자동 첨부), ApiException(401/402 구분)
+    domain/       Pick(HOME/DRAW/AWAY) — 문구 없음
+    network/      ApiClient(Bearer JWT·X-Coach-Lang 자동 첨부), ApiException(401/402, 오류 종류)
     util/         JSON 파싱, 숫자·날짜 포맷
     widgets/      AsyncView(로딩/로그인 필요/멤버십 필요/오류), 등급 배지
+  l10n/           app_en.arb(기준)·app_ko.arb, labels.dart(도메인 값 → 문구)
   features/
-    chat/         채팅 탭 — 컨트롤러, 저장소(서버/미리보기), 문장 파서, 말풍선
-    matches/      경기 탭 — /api/coach/matches, 상세(추천라인·모델 vs 시장)
-    bets/         기록 탭 — /api/coach/bets, 확인 카드(BetConfirmCard)
-    report/       리포트 탭 — /api/coach/dashboard, /api/coach/report
-    settings/     개발용 토큰, 연결 정보, 뱅크롤 자리
+    chat/         코치 탭 — 컨트롤러, 저장소(서버/미리보기), 말풍선
+    matches/      경기 탭 — /api/coach/matches, 상세 /api/coach/match/[id], 리그 선택
+    picks/        내 픽 탭 — 담기 바구니, /api/coach/slips
+    record/       성적표 탭 — /api/coach/track-record (로그인 없이 공개)
+    intro/        첫 실행 인트로 4장·멤버십 장
+    settings/     개발용 토큰, 언어, 연결 정보
 ```
 
-기능마다 `domain`(모델) → `data`(API 저장소 + Provider) → `presentation`(화면) 순서로 의존한다.
-숫자(확률·배당·ROI)는 전부 서버 값을 그대로 보여 주고 앱에서 다시 계산하지 않는다.
+기능마다 `domain`(모델) → `data`(API 저장소 + Provider) → `application`(상태) → `presentation`(화면) 순서로 의존한다.
+숫자(확률·적중률)는 전부 서버 값을 그대로 보여 주고 앱에서 다시 계산하지 않는다.
+
+## 다국어 (영어 기준)
+
+- 기준 문구는 `lib/l10n/app_en.arb`, 한국어는 `app_ko.arb`. 새 문구는 en 에 먼저 넣고 ko 에 같은 키로 넣는다.
+  `flutter pub get`/`run`/`test` 때 `app_localizations*.dart` 가 다시 만들어진다(`l10n.yaml`).
+- 화면에서는 `context.l10n.키`, 리그 이름은 `context.leagueName(code)`, 단계·픽 문구는 `l10n/labels.dart`.
+- 앱 언어: 기기 언어가 한국어면 ko, 그 밖은 en. 설정 › 언어에서 바꿀 수 있다.
+- 서버는 `X-Coach-Lang: en` 이면 팀명(team_translations.english_name)·채팅 답변·오류 문구를 영어로 준다.
+  헤더가 없으면 한국어(웹과 같음). 서버 쪽은 `lib/coachLang.ts`.
+- `test/l10n_test.dart` 가 en/ko 키 일치, 영어 문구의 한글, 금지 문구를 검사한다.
 
 ## 채팅 API 계약 (`app/api/coach/chat/route.ts`)
 

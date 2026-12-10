@@ -47,8 +47,10 @@ final dioProvider = Provider<Dio>((ref) {
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }
-      // 서버가 팀명·채팅 답변·오류 문구를 이 언어로 내려준다(en 기본, ko 번역).
-      options.headers['Accept-Language'] = ref.read(appLocaleProvider).languageCode;
+      // 서버(lib/coachLang.ts)가 팀명·채팅 답변·오류 문구를 이 언어로 내려준다. 헤더가 없으면 서버는 한국어(웹 호환).
+      final lang = ref.read(appLocaleProvider).languageCode;
+      options.headers['X-Coach-Lang'] = lang;
+      options.headers['Accept-Language'] = lang;
       handler.next(options);
     },
   ));

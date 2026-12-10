@@ -42,6 +42,8 @@ export async function runCoachChat(opts: {
   member: boolean;
   history: InMessage[];
   remaining: number;
+  /** 앱 언어. 'en'이면 영어로 답한다(기본 'ko'). */
+  lang?: 'en' | 'ko';
 }): Promise<ChatTurnResult> {
   const tools = createToolRunner({ userId: opts.userId, member: opts.member });
   const trace: TraceEntry[] = [];
@@ -49,7 +51,7 @@ export async function runCoachChat(opts: {
   const model = MODEL;
   const system: Anthropic.TextBlockParam[] = [
     { type: 'text', text: STATIC_SYSTEM, cache_control: { type: 'ephemeral' } },
-    { type: 'text', text: contextSystem({ nowKST: kstLabel(new Date().toISOString()), member: opts.member, remaining: opts.remaining }) },
+    { type: 'text', text: contextSystem({ nowKST: kstLabel(new Date().toISOString()), member: opts.member, remaining: opts.remaining, lang: opts.lang }) },
   ];
   const convo: Anthropic.MessageParam[] = opts.history.map((m) => ({ role: m.role, content: m.content }));
 

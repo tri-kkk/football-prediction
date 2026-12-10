@@ -40,10 +40,20 @@ export const STATIC_SYSTEM = `너는 TrendCoach 의 AI 코치다. TrendCoach 는
 - 카드에 나오는 숫자를 전부 되풀이하지 않는다.
 - 축구 경기·픽·성적표와 상관없는 요청은 정중히 범위 밖이라고 말한다.`;
 
-export function contextSystem(c: { nowKST: string; member: boolean; remaining: number }) {
+// 영어 앱 사용자. 고정부(캐시)는 그대로 두고 상황부에서 언어만 바꾼다. 규칙(숫자·하지 않는 것)은 그대로 지킨다.
+const ENGLISH_REPLY = [
+  '응답 언어: 영어(English). 위의 "말투"에서 한국어 해요체 규칙 대신 아래를 따른다.',
+  '- Reply in natural, plain English. Short and clear, usually 2–5 sentences. No markdown, no emoji.',
+  '- Tier names: 매우 유력 = "Strong", 유력 = "Likely". Button names: 내 픽 담기 = "Add to My picks", 성적표 = "Record" tab.',
+  '- Tool results may contain Korean team or league names. Always write the common English name (e.g. 맨체스터 시티 → Manchester City).',
+  '- Never say "guaranteed", "sure thing" or "can\'t lose". If the user seems distressed about gambling, suggest taking a break and mention help is available (in Korea: 1336).',
+].join('\n');
+
+export function contextSystem(c: { nowKST: string; member: boolean; remaining: number; lang?: 'en' | 'ko' }) {
   return [
     `지금(KST): ${c.nowKST}`,
     `사용자 요금제: ${c.member ? 'TrendCoach 멤버십(공개된 유력 경기 전체·내 픽 담기 가능)' : '무료(다가오는 경기 픽은 볼 수 없음, 성적표만)'}`,
     `오늘 남은 메시지: ${c.remaining}`,
+    ...(c.lang === 'en' ? [ENGLISH_REPLY] : []),
   ].join('\n');
 }

@@ -16,6 +16,7 @@ import { sanitizeMessages } from '@/lib/coachChat/messages';
 import { runCoachChat } from '@/lib/coachChat/engine';
 import { CHAT_LIMITS, takeMessage, refundMessage, addUsage } from '@/lib/coachChat/usage';
 import { PUBLIC_TOOLS, replyCacheKey, getCachedReply, putCachedReply } from '@/lib/coachChat/replyCache';
+import { coachLang, localizeTeamNames, localizeTeamNamesInText, tr } from '@/lib/coachLang';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -28,12 +29,18 @@ function isEval(req: NextRequest): boolean {
 }
 
 export async function POST(req: NextRequest) {
-  if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'AI 코치 설정이 아직 안 됐어요' }, { status: 503 });
+  const lang = coachLang(req);
+  if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: tr(lang, 'AI 코치 설정이 아직 안 됐어요', 'The AI coach isn\'t set up yet') }, { status: 503 });
 
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'JSON 파싱 실패' }, { status: 400 }); }
   const history = sanitizeMessages(body?.messages);
-  if (!history) return NextResponse.json({ error: '보낼 메시지가 없어요' }, { status: 400 });
+  if (!history) return NextResponse.json({ error: tr(lang, '보낼 메시지가 없어요', 'There\'s no message to send') }, { status: 400 });
+  // 영어 요청이면 답변 본문·카드의 한글 팀명을 영어로(LLM 에도 영어로 쓰라고 하지만 한 번 더 막는다).
+  const out = async (reply: string, cards: unknown[]) => ({
+    reply: await localizeTeamNamesInText(reply, lang),
+    cards: await localizeTeamNames(cards, lang),
+  });
 
   // ── 평가 모드 ──
   if (isEval(req)) {
@@ -42,7 +49,7 @@ export async function POST(req: NextRequest) {
     }
     const member = body.evalMember !== false;
     try {
-      const r = await runCoachChat({ userId: body.evalUserId, member, history, remaining: 99 });
+      const r = await runCoachChat({ userId: body.evalUserId, member, history, remaining: 99, lang });
       return NextResponse.json({
         reply: r.reply, rawReply: r.rawReply, cards: r.cards, trace: r.trace,
         model: r.model, usage: r.usage, costUsd: r.costUsd, llmCalls: r.llmCalls,
@@ -55,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   // ── 일반 ──
   const user = await getCoachUser(req);
-  if (!user) return NextResponse.json({ error: '로그인이 필요해요' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: tr(lang, '로그인이 필요해요', 'Please sign in') }, { status: 401 });
 
   const member = await checkCoachMembership(user.userId);
   const plan = member ? 'member' : 'free';
@@ -66,13 +73,13 @@ export async function POST(req: NextRequest) {
     used = await takeMessage(user.userId, limit);
   } catch (e: any) {
     console.error('[coach-chat] usage', e?.message);
-    return NextResponse.json({ error: '잠시 후 다시 시도해 주세요' }, { status: 500 });
+    return NextResponse.json({ error: tr(lang, '잠시 후 다시 시도해 주세요', 'Please try again shortly') }, { status: 500 });
   }
   if (used == null) {
     return NextResponse.json({
       error: member
-        ? `오늘 메시지 ${limit}회를 모두 썼어요. 자정(한국 시간)에 다시 열려요.`
-        : `무료 메시지 ${limit}회를 모두 썼어요. 멤버십이면 하루 ${CHAT_LIMITS.member}회까지 쓸 수 있어요.`,
+        ? tr(lang, `오늘 메시지 ${limit}회를 모두 썼어요. 자정(한국 시간)에 다시 열려요.`, `You've used all ${limit} messages for today. They reset at midnight (Korea time).`)
+        : tr(lang, `무료 메시지 ${limit}회를 모두 썼어요. 멤버십이면 하루 ${CHAT_LIMITS.member}회까지 쓸 수 있어요.`, `You've used all ${limit} free messages. Members get up to ${CHAT_LIMITS.member} a day.`),
       code: 'CHAT_LIMIT',
       usage: { remaining: 0, limit, plan },
     }, { status: 429 });
@@ -81,24 +88,24 @@ export async function POST(req: NextRequest) {
 
   // 공용 질문(첫 질문) 답변 재사용 — 같은 요금제·같은 질문이면 10분간 LLM 없이 응답
   const firstTurn = history.length === 1;
-  const cacheKey = firstTurn ? replyCacheKey(member, history[0].content) : null;
+  const cacheKey = firstTurn ? replyCacheKey(member, history[0].content, lang) : null;
   if (cacheKey) {
     const hit = await getCachedReply(cacheKey);
     if (hit) {
       await addUsage(user.userId, { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }, 0, true);
-      return NextResponse.json({ reply: hit.reply, cards: hit.cards, usage: { remaining, limit, plan } });
+      return NextResponse.json({ ...(await out(hit.reply, hit.cards)), usage: { remaining, limit, plan } });
     }
   }
 
   try {
-    const r = await runCoachChat({ userId: user.userId, member, history, remaining });
+    const r = await runCoachChat({ userId: user.userId, member, history, remaining, lang });
     await addUsage(user.userId, r.usage, r.costUsd);
     const publicOnly = r.trace.length > 0 && r.trace.every((t) => PUBLIC_TOOLS.has(t.name) && !t.isError);
     if (cacheKey && publicOnly) await putCachedReply(cacheKey, r.reply, r.cards);
-    return NextResponse.json({ reply: r.reply, cards: r.cards, usage: { remaining, limit, plan } });
+    return NextResponse.json({ ...(await out(r.reply, r.cards)), usage: { remaining, limit, plan } });
   } catch (e: any) {
     console.error('[coach-chat] llm', e?.status, e?.message);
     await refundMessage(user.userId);
-    return NextResponse.json({ error: 'AI 코치가 잠시 답하지 못했어요. 다시 시도해 주세요.' }, { status: 502 });
+    return NextResponse.json({ error: tr(lang, 'AI 코치가 잠시 답하지 못했어요. 다시 시도해 주세요.', 'The AI coach couldn\'t answer just now. Please try again.') }, { status: 502 });
   }
 }
