@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/session/session.dart';
 import '../features/intro/application/intro_gate.dart';
+import '../features/matches/data/matches_repository.dart';
+import '../features/record/data/track_record_repository.dart';
 import '../l10n/l10n.dart';
 
 final introGateProvider = Provider<IntroGate>((ref) => IntroGate());
@@ -51,6 +53,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final shell = widget.shell;
     final l = context.l10n;
+    // 탭을 처음 눌렀을 때 기다리지 않게, 앱이 켜질 때 경기·성적표를 미리 불러 두고 계속 들고 있는다.
+    // (서버 왕복이 1~4초라 탭에서 그때 부르면 스피너가 보인다. 회원·언어가 바뀌면 각 provider가 알아서 다시 부른다.)
+    ref.listen(matchesProvider('ALL'), (_, _) {});
+    ref.listen(trackRecordProvider, (_, _) {});
     return Scaffold(
       body: shell,
       bottomNavigationBar: NavigationBar(
