@@ -197,21 +197,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguageSystem => 'Device default';
 
   @override
-  String get settingsConnection => 'Connection';
-
-  @override
-  String get settingsApiServer => 'API server';
-
-  @override
-  String get settingsChat => 'Chat';
-
-  @override
-  String get settingsChatPreview => 'Preview responder';
-
-  @override
-  String get settingsChatServer => 'Server (/api/coach/chat)';
-
-  @override
   String get settingsAbout =>
       'TrendCoach is a match analysis information service. Predictions are for reference only and do not guarantee results. If gambling is causing you problems, help is available (in Korea: KCGP, call 1336).';
 
@@ -1034,4 +1019,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get introSource =>
       'Backtest · predicted using only data available at the time';
+
+  @override
+  String get loadingGeneric => 'Loading';
+
+  @override
+  String get loadingMatches1 => 'Reading upcoming matches';
+
+  @override
+  String get loadingMatches2 => 'Checking published picks';
+
+  @override
+  String get loadingRecord1 => 'Reading the backtest record';
+
+  @override
+  String get loadingRecord2 => 'Matching recent results';
+
+  @override
+  String get loadingDetail1 => 'Reading form and head-to-head';
+
+  @override
+  String get loadingPicks1 => 'Opening your picks';
+
+  @override
+  String get loadingAlmost => 'Almost there';
 }

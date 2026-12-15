@@ -185,21 +185,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsLanguageSystem => '기기 설정';
 
   @override
-  String get settingsConnection => '연결 정보';
-
-  @override
-  String get settingsApiServer => 'API 서버';
-
-  @override
-  String get settingsChat => '채팅';
-
-  @override
-  String get settingsChatPreview => '미리보기 응답기';
-
-  @override
-  String get settingsChatServer => '서버 (/api/coach/chat)';
-
-  @override
   String get settingsAbout =>
       'TrendCoach 는 경기 분석 정보 서비스예요. 예측은 참고용이며 결과를 보장하지 않아요. 도박 문제로 도움이 필요하면 한국도박문제예방치유원 1336에 연락할 수 있어요.';
 
@@ -967,4 +952,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get introSource => '검증 기록(백테스트) · 그 시점까지의 데이터로만 예측';
+
+  @override
+  String get loadingGeneric => '불러오는 중';
+
+  @override
+  String get loadingMatches1 => '다가오는 경기를 읽는 중';
+
+  @override
+  String get loadingMatches2 => '공개된 픽을 확인하는 중';
+
+  @override
+  String get loadingRecord1 => '검증 기록을 읽는 중';
+
+  @override
+  String get loadingRecord2 => '최근 결과를 맞춰 보는 중';
+
+  @override
+  String get loadingDetail1 => '최근 흐름과 상대 전적을 읽는 중';
+
+  @override
+  String get loadingPicks1 => '내 픽을 여는 중';
+
+  @override
+  String get loadingAlmost => '거의 다 됐어요';
 }

@@ -69,6 +69,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
                 child: AsyncView(
                   value: value,
                   onRetry: () => ref.invalidate(trackRecordProvider),
+                  loadingLines: (l) => [l.loadingRecord1, l.loadingRecord2, l.loadingAlmost],
                   data: (d) => _Body(d, bottomPad: showCta ? 104 : 32),
                 ),
               ),

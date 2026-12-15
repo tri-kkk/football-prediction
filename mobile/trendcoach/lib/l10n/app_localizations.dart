@@ -407,36 +407,6 @@ abstract class AppLocalizations {
   /// **'Device default'**
   String get settingsLanguageSystem;
 
-  /// No description provided for @settingsConnection.
-  ///
-  /// In en, this message translates to:
-  /// **'Connection'**
-  String get settingsConnection;
-
-  /// No description provided for @settingsApiServer.
-  ///
-  /// In en, this message translates to:
-  /// **'API server'**
-  String get settingsApiServer;
-
-  /// No description provided for @settingsChat.
-  ///
-  /// In en, this message translates to:
-  /// **'Chat'**
-  String get settingsChat;
-
-  /// No description provided for @settingsChatPreview.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview responder'**
-  String get settingsChatPreview;
-
-  /// No description provided for @settingsChatServer.
-  ///
-  /// In en, this message translates to:
-  /// **'Server (/api/coach/chat)'**
-  String get settingsChatServer;
-
   /// No description provided for @settingsAbout.
   ///
   /// In en, this message translates to:
@@ -1750,6 +1720,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backtest · predicted using only data available at the time'**
   String get introSource;
+
+  /// No description provided for @loadingGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loadingGeneric;
+
+  /// No description provided for @loadingMatches1.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading upcoming matches'**
+  String get loadingMatches1;
+
+  /// No description provided for @loadingMatches2.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking published picks'**
+  String get loadingMatches2;
+
+  /// No description provided for @loadingRecord1.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the backtest record'**
+  String get loadingRecord1;
+
+  /// No description provided for @loadingRecord2.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching recent results'**
+  String get loadingRecord2;
+
+  /// No description provided for @loadingDetail1.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading form and head-to-head'**
+  String get loadingDetail1;
+
+  /// No description provided for @loadingPicks1.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening your picks'**
+  String get loadingPicks1;
+
+  /// No description provided for @loadingAlmost.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost there'**
+  String get loadingAlmost;
 }
 
 class _AppLocalizationsDelegate

@@ -58,6 +58,7 @@ class _MyPicksScreenState extends ConsumerState<MyPicksScreen> {
         child: AsyncView(
           value: value,
           onRetry: () => ref.invalidate(mySlipsProvider),
+          loadingLines: (l) => [l.loadingPicks1, l.loadingAlmost],
           // 비로그인·비회원: 오류 대신 '내 픽' 소개(로그인하면 / 멤버가 되면 무엇이 쌓이는지)
           errorBuilder: (e) => switch (e) {
             ApiException(isUnauthorized: true) => GuestGate(

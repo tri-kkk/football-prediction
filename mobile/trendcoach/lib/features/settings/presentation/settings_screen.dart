@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/env.dart';
 import '../../../core/locale/app_locale.dart';
 import '../../../l10n/l10n.dart';
 
@@ -81,9 +80,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             showSelectedIcon: false,
             onSelectionChanged: (s) => ref.read(languageChoiceProvider.notifier).set(s.first),
           ),
-          _Header(l.settingsConnection),
-          _Row(l.settingsApiServer, Env.apiBaseUrl),
-          _Row(l.settingsChat, Env.fakeChat ? l.settingsChatPreview : l.settingsChatServer),
           const SizedBox(height: 24),
           Text(l.settingsAbout, style: muted),
         ],
@@ -101,23 +97,5 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 8),
         child: Text(text, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700, fontSize: 13)),
-      );
-}
-
-class _Row extends StatelessWidget {
-  const _Row(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            SizedBox(width: 80, child: Text(label, style: const TextStyle(color: AppColors.textMuted))),
-            Expanded(child: Text(value)),
-          ],
-        ),
       );
 }

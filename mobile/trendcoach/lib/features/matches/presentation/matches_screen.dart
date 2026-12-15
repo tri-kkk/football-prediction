@@ -81,6 +81,7 @@ class _MatchesScreenState extends ConsumerState<MatchesScreen> {
               child: AsyncView(
                 value: value,
                 onRetry: () => ref.invalidate(matchesProvider('ALL')),
+                loadingLines: (l) => [l.loadingMatches1, l.loadingMatches2, l.loadingAlmost],
                 data: (r) {
                   final all = publicPicks(r.matches);
                   return _MatchList(
