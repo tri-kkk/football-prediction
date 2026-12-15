@@ -787,11 +787,12 @@ class _RecentRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
+                  // 날짜를 앞에(잘려도 날짜는 남게), 긴 리그 이름이 맨 뒤
                   [
+                    if (r.kickoff != null) kickoffLabel(r.kickoff!, l.localeName),
                     '${r.home} vs ${r.away}${r.score != null ? ' ${r.score}' : ''}',
                     if (r.result == 'VOID') l.resultVoid,
                     context.leagueName(r.league),
-                    if (r.kickoff != null) kickoffLabel(r.kickoff!, l.localeName),
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

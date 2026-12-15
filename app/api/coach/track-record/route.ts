@@ -2,13 +2,14 @@
 // GET — 공개 성적표(로그인 불필요). 회원제라 비회원이 보는 유일한 화면 = 가입 이유를 보여 주는 곳.
 //   validation: 검증 기록(백테스트) — 기준선 대비, 단계별, 연속 적중, 월별, 연도별, 확률 구간별.
 //   live:       실제 공개 기록 — 킥오프 72시간 전 멤버에게 공개·고정된 픽의 채점(revealed_hit). 공개 시각 포함.
-//   tiers/leagues: 기존(백테스트 + 실제 합산) — 경기 카드의 "이 단계 과거 n경기 중 n%"와 같은 숫자.
+//   tiers: 기존(백테스트 + 실제 합산) — 경기 카드의 "이 단계 과거 n경기 중 n%"와 같은 숫자.
+//   leagues: 검증 기록(백테스트)만 — 성적표의 '리그별 적중률'은 검증 기록 구역이라 실제 기록을 섞지 않는다.
 // 두 출처는 섞지 않고 나눠서 준다(실제 기록을 검증 기록처럼 보이게 하지 않기 위해).
 import { NextRequest, NextResponse } from 'next/server';
 import { coachLang, localizeTeamNames, type CoachLang } from '@/lib/coachLang';
 import { supabaseAdmin } from '@/lib/supabase';
 import { loadRecords } from '@/lib/coachLeagueGroups';
-import { BACKTEST_PERIOD, SECOND_TIER, TIER_STRONG, TIER_LIKELY, REVEAL_HOURS, type Tier } from '@/lib/coachTier';
+import { BACKTEST_BASE, BACKTEST_PERIOD, SECOND_TIER, TIER_STRONG, TIER_LIKELY, REVEAL_HOURS, leagueGroup, type Tier } from '@/lib/coachTier';
 import { BACKTEST_STATS } from '@/lib/coachBacktestStats';
 import { LEAGUES } from '@/lib/ksmModel';
 
@@ -77,8 +78,11 @@ export async function GET(req: NextRequest) {
   try {
     const [rec, rows] = await Promise.all([loadRecords(), liveRows()]);
     const leagues = Object.keys(LEAGUES)
-      .filter((c) => !SECOND_TIER.has(c) && rec.leagues[c])
-      .map((c) => ({ code: c, ...rec.leagues[c] }))
+      .filter((c) => !SECOND_TIER.has(c) && BACKTEST_BASE[c])
+      .map((c) => {
+        const [n, hits] = BACKTEST_BASE[c];
+        return { code: c, n, hits, rate: n ? hits / n : null, group: leagueGroup(n, hits), liveN: 0 };
+      })
       .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0));
     const since = Date.now() - 14 * 86400_000;
     return NextResponse.json(await localizeTeamNames({

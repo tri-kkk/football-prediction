@@ -53,6 +53,13 @@ void main() {
     expect(find.textContaining('확실'), findsNothing);
   });
 
+  testWidgets('영어: 1경기는 단수', (tester) async {
+    final one = MatchesResult(member: false, matches: const [], lockedCount: 1, lockedLeagues: const [('PL', 1)]);
+    await tester.pumpWidget(app(PicksLocked(result: one), lang: 'en'));
+    await tester.pumpAndSettle();
+    expect(find.text('match open to members now'), findsOneWidget);
+  });
+
   testWidgets('지금 공개된 경기가 없으면 다음 공개 시각', (tester) async {
     final none = MatchesResult(member: false, matches: const [], nextRevealAt: DateTime(2026, 12, 12, 21));
     await tester.pumpWidget(app(PicksLocked(result: none)));

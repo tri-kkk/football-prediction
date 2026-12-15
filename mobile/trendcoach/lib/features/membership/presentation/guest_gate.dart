@@ -292,7 +292,7 @@ class LockedTeaser extends StatelessWidget {
                 Text('$count', style: numberStyle(34)),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(l.gateLockedLabel, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: IntroColors.secondary)),
+                  child: Text(l.gateLockedLabel(count), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: IntroColors.secondary)),
                 ),
               ] else
                 // 지금 공개된 경기가 없으면 '0' 대신 다음 공개 시각만(볼 게 없다로 읽히지 않게)

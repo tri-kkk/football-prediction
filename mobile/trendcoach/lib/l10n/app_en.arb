@@ -214,7 +214,14 @@
   },
   "gateNoGuarantee": "Past results do not guarantee future results.",
   "gateBenefitsTitle": "What members get",
-  "gateLockedLabel": "matches open to members now",
+  "gateLockedLabel": "{count, plural, =1{match open to members now} other{matches open to members now}}",
+  "@gateLockedLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "gateNextReveal": "Next reveal {time}",
   "@gateNextReveal": {
     "placeholders": {

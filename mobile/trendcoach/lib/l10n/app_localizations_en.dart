@@ -357,7 +357,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gateBenefitsTitle => 'What members get';
 
   @override
-  String get gateLockedLabel => 'matches open to members now';
+  String gateLockedLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'matches open to members now',
+      one: 'match open to members now',
+    );
+    return '$_temp0';
+  }
 
   @override
   String gateNextReveal(String time) {
