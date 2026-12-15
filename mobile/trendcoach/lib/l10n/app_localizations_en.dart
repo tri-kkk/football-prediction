@@ -1024,7 +1024,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get introAutoRenew => 'Renews monthly · cancel anytime';
 
   @override
-  String introSource(String period) {
-    return 'Backtest · $period · predicted using only data available at the time';
-  }
+  String get introSource =>
+      'Backtest · predicted using only data available at the time';
 }

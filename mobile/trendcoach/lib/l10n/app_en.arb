@@ -786,12 +786,5 @@
   },
   "introNext": "Next",
   "introAutoRenew": "Renews monthly · cancel anytime",
-  "introSource": "Backtest · {period} · predicted using only data available at the time",
-  "@introSource": {
-    "placeholders": {
-      "period": {
-        "type": "String"
-      }
-    }
-  }
+  "introSource": "Backtest · predicted using only data available at the time"
 }

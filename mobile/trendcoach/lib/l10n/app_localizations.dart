@@ -1748,8 +1748,8 @@ abstract class AppLocalizations {
   /// No description provided for @introSource.
   ///
   /// In en, this message translates to:
-  /// **'Backtest · {period} · predicted using only data available at the time'**
-  String introSource(String period);
+  /// **'Backtest · predicted using only data available at the time'**
+  String get introSource;
 }
 
 class _AppLocalizationsDelegate

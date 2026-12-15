@@ -1034,7 +1034,7 @@ class _BottomBar extends StatelessWidget {
                       key: const ValueKey('src'),
                       padding: const EdgeInsets.only(top: 10),
                       child: Text(
-                        context.l10n.introSource(IntroData.period),
+                        context.l10n.introSource,
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 11, height: 1.4, color: IntroColors.muted),
                       ),

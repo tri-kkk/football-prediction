@@ -275,5 +275,5 @@
   "introStart": "월 {price}로 시작하기",
   "introNext": "다음",
   "introAutoRenew": "매월 자동 갱신 · 언제든 해지할 수 있어요",
-  "introSource": "검증 기록(백테스트) · {period} · 그 시점까지의 데이터로만 예측"
+  "introSource": "검증 기록(백테스트) · 그 시점까지의 데이터로만 예측"
 }

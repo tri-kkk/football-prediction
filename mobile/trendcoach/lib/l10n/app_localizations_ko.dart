@@ -964,7 +964,5 @@ class AppLocalizationsKo extends AppLocalizations {
   String get introAutoRenew => '매월 자동 갱신 · 언제든 해지할 수 있어요';
 
   @override
-  String introSource(String period) {
-    return '검증 기록(백테스트) · $period · 그 시점까지의 데이터로만 예측';
-  }
+  String get introSource => '검증 기록(백테스트) · 그 시점까지의 데이터로만 예측';
 }
