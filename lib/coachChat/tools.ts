@@ -7,7 +7,7 @@ import type { MatchSignal } from '../coachMatchService';
 import { publicView } from '../coachGate';
 import { getPublishedMatches, getPublishedMatch } from '../coachReveal';
 import { LEAGUES } from '../ksmModel';
-import { SECOND_TIER, TIER_KO, GROUP_KO, BACKTEST_PERIOD, type Tier } from '../coachTier';
+import { SECOND_TIER, TIER_KO, GROUP_KO, BACKTEST_PERIOD, BACKTEST_BASE, TIER_BASE, type Tier } from '../coachTier';
 import { loadRecords } from '../coachLeagueGroups';
 import { getServerSupabase } from '../mobile-auth';
 import { memo } from './data';
@@ -219,28 +219,39 @@ export function createToolRunner(ctx: ToolContext) {
       addMatchCard(m);
       const rec = await records();
       const lr = rec.leagues[m.league];
+      const bt = BACKTEST_BASE[m.league];
       return {
         ...detail(m),
-        leagueRecord: lr ? { matches: lr.n, hitPct: pct(lr.rate), group: GROUP_KO[lr.group] } : null,
+        // 리그 기록은 검증 기록(백테스트)만. 실제 공개 기록과 섞지 않는다(성적표와 같은 숫자).
+        leagueBacktest: bt && lr ? { matches: bt[0], hitPct: pct(bt[0] ? bt[1] / bt[0] : null), group: GROUP_KO[lr.group] } : null,
       };
     },
 
     async get_track_record(input) {
+      // 검증 기록(백테스트)과 실제 공개 기록은 따로 준다. 합친 숫자를 만들지 않는다(성적표와 같은 숫자).
       const rec = await records();
-      const tiers = Object.fromEntries((Object.keys(rec.tiers) as Tier[]).map((t) => {
+      const backtest = Object.fromEntries((Object.keys(TIER_BASE) as Tier[]).map((t) => {
+        const [n, hits] = TIER_BASE[t];
+        return [TIER_KO[t], { matches: n, hits, hitPct: pct(n ? hits / n : null) }];
+      }));
+      const live = Object.fromEntries((Object.keys(rec.tiers) as Tier[]).map((t) => {
         const r = rec.tiers[t];
-        return [TIER_KO[t], { matches: r.n, hitPct: pct(r.rate), liveMatches: r.liveN }];
+        return [TIER_KO[t], { matches: r.liveN, hits: r.liveHits, hitPct: r.liveN ? pct(r.liveHits / r.liveN) : null }];
       }));
       const code = typeof input.league === 'string' ? input.league : null;
-      const leagues = Object.entries(rec.leagues)
+      const leagues = Object.entries(BACKTEST_BASE)
         .filter(([c]) => !SECOND_TIER.has(c) && (!code || c === code))
-        .map(([c, r]) => ({ league: leagueName(c), matches: r.n, hitPct: pct(r.rate), group: GROUP_KO[r.group] }))
+        .map(([c, [n, hits]]) => ({
+          league: leagueName(c),
+          matches: n,
+          hitPct: pct(n ? hits / n : null),
+          group: rec.leagues[c] ? GROUP_KO[rec.leagues[c].group] : null,
+        }))
         .sort((a, b) => (b.hitPct ?? 0) - (a.hitPct ?? 0));
       return {
-        period: `${BACKTEST_PERIOD} 백테스트 + 실제 공개 픽 누적`,
-        rule: '매우 유력=모델 확률 72% 이상, 유력=65% 이상(주요 리그만). 참고 리그는 매우 유력만 공개.',
-        tiers,
-        leagues,
+        backtest: { period: `${BACKTEST_PERIOD} 백테스트(그 시점까지의 데이터로만 예측)`, tiers: backtest, leagues },
+        live: { note: '킥오프 72시간 전 멤버에게 공개·고정한 픽의 실제 채점. 표본이 적으면 적다고 말할 것.', tiers: live },
+        rule: '매우 유력=모델 확률 72% 이상, 유력=65% 이상(주요 리그만). 참고 리그는 매우 유력만 공개. 검증 기록과 실제 기록 숫자를 합치거나 섞어 말하지 말 것.',
       };
     },
 
