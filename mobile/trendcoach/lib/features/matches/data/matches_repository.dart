@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/locale/app_locale.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/util/json.dart';
 import '../domain/match_detail.dart';
@@ -33,6 +34,7 @@ class MatchesRepository {
 }
 
 final matchDetailProvider = FutureProvider.autoDispose.family<MatchDetail, String>((ref, matchId) async {
+  ref.watch(appLocaleProvider); // 언어가 바뀌면 팀 이름 등을 새 언어로 다시 불러온다
   await ref.watch(authProvider.future);
   return ref.watch(matchesRepositoryProvider).detail(matchId);
 });
@@ -42,6 +44,7 @@ final matchesRepositoryProvider = Provider<MatchesRepository>(
 );
 
 final matchesProvider = FutureProvider.autoDispose.family<MatchesResult, String>((ref, league) async {
+  ref.watch(appLocaleProvider); // 언어가 바뀌면 팀 이름 등을 새 언어로 다시 불러온다
   await ref.watch(authProvider.future); // 토큰 로딩 후 호출, 토큰 바뀌면 다시 불러옴
   return ref.watch(matchesRepositoryProvider).fetch(league: league);
 });
