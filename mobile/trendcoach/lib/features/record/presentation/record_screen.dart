@@ -787,10 +787,10 @@ class _RecentRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  // 날짜를 앞에(잘려도 날짜는 남게), 긴 리그 이름이 맨 뒤
+                  // 날짜를 앞에(잘려도 날짜는 남게), 긴 리그 이름이 맨 뒤. 점수는 오른쪽 적중/실패 옆.
                   [
                     if (r.kickoff != null) kickoffLabel(r.kickoff!, l.localeName),
-                    '${r.home} vs ${r.away}${r.score != null ? ' ${r.score}' : ''}',
+                    '${r.home} vs ${r.away}',
                     if (r.result == 'VOID') l.resultVoid,
                     context.leagueName(r.league),
                   ].join(' · '),
@@ -805,8 +805,13 @@ class _RecentRow extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                hit ? l.recordHit : l.recordMiss,
+              Text.rich(
+                TextSpan(
+                  children: [
+                    if (r.score != null) TextSpan(text: '${r.score}  ', style: numberStyle(12.5, color: IntroColors.secondary, weight: FontWeight.w500)),
+                    TextSpan(text: hit ? l.recordHit : l.recordMiss),
+                  ],
+                ),
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hit ? IntroColors.accent : IntroColors.muted),
               ),
               if (r.hoursBefore != null) Text(l.recordRevealedBefore(r.hoursBefore!), style: _caption.copyWith(fontSize: 11)),

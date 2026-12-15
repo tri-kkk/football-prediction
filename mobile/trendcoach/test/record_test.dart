@@ -163,7 +163,7 @@ void main() {
     expect(find.text('지금 연속 적중'), findsNothing);
     expect(find.text('실제 공개 기록'), findsOneWidget);
     expect(find.text('유력 · 리버풀 승'), findsOneWidget);
-    expect(find.text('실패'), findsOneWidget, reason: '틀린 픽도 보여 준다');
+    expect(find.text('1-1  실패', findRichText: true), findsOneWidget, reason: '틀린 픽도 보여 준다, 점수는 오른쪽');
     expect(find.text('71시간 전 공개'), findsOneWidget);
     // 리그: 주요 리그 먼저, 참고 리그는 전체 보기에서
     expect(find.text('참고 리그 · 정확도 낮음 (매우 유력만 공개)'), findsNothing);
