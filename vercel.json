@@ -1,6 +1,7 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": ".next",
+  "regions": ["syd1"],
   "headers": [
     {
       "source": "/api/(.*)",
