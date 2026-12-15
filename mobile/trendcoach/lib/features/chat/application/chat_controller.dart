@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/api_exception.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat_message.dart';
 
@@ -34,9 +33,6 @@ class ChatState {
       ChatState(messages: messages, sending: sending, remaining: remaining, prefill: p);
 }
 
-const _welcome = '유력 경기와 근거, 성적표, 내 픽 결과를 물어보세요.\n'
-    '예: "오늘 유력한 경기?", "아스널 경기 어때?"';
-
 class ChatController extends Notifier<ChatState> {
   int _seq = 0;
 
@@ -44,7 +40,8 @@ class ChatController extends Notifier<ChatState> {
 
   @override
   ChatState build() => ChatState(messages: [
-        ChatMessage(id: _id(), role: ChatRole.assistant, text: _welcome, local: true),
+        // 환영 문구는 화면이 언어에 맞게 채운다(MessageBubble).
+        ChatMessage(id: _id(), role: ChatRole.assistant, text: '', local: true),
       ]);
 
   bool get hasConversation => state.messages.any((m) => !m.local);
@@ -82,8 +79,9 @@ class ChatController extends Notifier<ChatState> {
       _replace(placeholder.id, ChatMessage(
         id: placeholder.id,
         role: ChatRole.assistant,
-        text: e is ApiException ? e.message : '답변을 받지 못했어요. 다시 시도해 주세요.',
+        text: '',
         failed: true,
+        error: e,
       ));
       state = state.copyWith(sending: false);
     }

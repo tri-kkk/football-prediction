@@ -3,10 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trendcoach/app/theme.dart';
+import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/features/matches/domain/match_signal.dart';
 import 'package:trendcoach/features/record/data/track_record_repository.dart';
 import 'package:trendcoach/features/record/domain/track_record.dart';
 import 'package:trendcoach/features/record/presentation/record_screen.dart';
+import 'package:trendcoach/l10n/l10n.dart';
+import 'package:trendcoach/l10n/labels.dart';
 
 final _json = {
   'backtestPeriod': '2025년 1월 ~ 2026년 12월',
@@ -96,8 +99,12 @@ void main() {
     expect(p.isPublic, isTrue);
     expect(p.isStrong, isTrue);
     expect(p.side, isNull);
-    expect(p.tierLabel, '매우 유력');
-    expect(p.groupLabel, '참고 리그 · 정확도 낮음');
+    final ko = lookupAppLocalizations(const Locale('ko'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(tierLabel(ko, p.tier), '매우 유력');
+    expect(groupLabel(ko, p.group), '참고 리그 · 정확도 낮음');
+    expect(tierLabel(en, p.tier), 'Strong');
+    expect(groupLabel(en, p.group), 'Reference league · lower accuracy');
   });
 
   test('성적표 파싱: 검증 기록과 실제 공개 기록을 나눠 읽는다', () {
@@ -112,13 +119,16 @@ void main() {
     expect(TrackRecord.fromJson({}).validation.picks.n, 0, reason: '필드 없어도 터지지 않음');
   });
 
-  Widget app(Map<String, dynamic> json, {bool member = false, bool reduce = false, double scale = 1}) => ProviderScope(
+  Widget app(Map<String, dynamic> json, {bool member = false, bool reduce = false, double scale = 1, String lang = 'ko'}) => ProviderScope(
     overrides: [
       trackRecordProvider.overrideWith((ref) async => TrackRecord.fromJson(json)),
       recordMemberProvider.overrideWith((ref) async => member),
     ],
     child: MaterialApp(
       theme: AppTheme.dark(),
+      locale: Locale(lang),
+      supportedLocales: supportedAppLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: Builder(
         builder: (context) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: reduce, textScaler: TextScaler.linear(scale)),
@@ -143,13 +153,15 @@ void main() {
     expect(find.text('48.6%'), findsOneWidget, reason: '다 찍기');
     expect(find.text('71.9%'), findsOneWidget, reason: '고른 경기');
     expect(find.text('+23.3%p'), findsOneWidget);
-    expect(find.textContaining('경기 연속 적중', findRichText: true), findsOneWidget);
-    expect(find.text('말한 확률만큼 맞았어요'), findsOneWidget);
+    expect(find.text('연속 적중'), findsOneWidget, reason: '기록은 숫자 칩');
+    expect(find.text('23'), findsOneWidget);
+    expect(find.textContaining('매우 유력 최장 기록'), findsNothing, reason: '기준 설명은 (i)를 눌러야');
+    expect(find.text('예측 확률 vs 실제'), findsOneWidget);
     expect(find.text('67.7%'), findsOneWidget);
     expect(find.text('79.1%'), findsOneWidget);
     // 실제 공개 12경기(<20)는 요약 타일 없이 채점 목록만
     expect(find.text('지금 연속 적중'), findsNothing);
-    expect(find.text('공개한 픽 그대로 채점해요'), findsOneWidget);
+    expect(find.text('실제 공개 기록'), findsOneWidget);
     expect(find.text('유력 · 리버풀 승'), findsOneWidget);
     expect(find.text('실패'), findsOneWidget, reason: '틀린 픽도 보여 준다');
     expect(find.text('71시간 전 공개'), findsOneWidget);
@@ -160,7 +172,23 @@ void main() {
     expect(find.text('참고 리그 · 정확도 낮음 (매우 유력만 공개)'), findsOneWidget);
     expect(find.text('멤버십 보기'), findsOneWidget, reason: '비회원 하단 바');
     expect(find.textContaining('확실'), findsNothing);
+    // (i): 기준 설명은 시트로
+    await tester.tap(find.byIcon(Icons.info_outline).first);
+    await tester.pumpAndSettle();
+    expect(find.text('집계 기준'), findsWidgets);
+    expect(find.textContaining('매우 유력 최장 기록'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('가입 바는 첫 화면을 가리지 않고, 아래로 내린 뒤에 올라온다', (tester) async {
+    screen(tester, const Size(390, 844));
+    await tester.pumpWidget(app(_json));
+    await tester.pumpAndSettle();
+    AnimatedOpacity bar() => tester.widget<AnimatedOpacity>(find.ancestor(of: find.text('멤버십 보기'), matching: find.byType(AnimatedOpacity)));
+    expect(bar().opacity, 0);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(bar().opacity, 1);
   });
 
   testWidgets('멤버에겐 가입 바 없음 · 실제 공개 20경기 이상이면 요약 타일', (tester) async {
@@ -184,7 +212,7 @@ void main() {
     final json = {..._json, 'recent': <Object>[], 'live': <String, dynamic>{}};
     await tester.pumpWidget(app(json));
     await tester.pumpAndSettle();
-    expect(find.text('공개한 픽 그대로 채점해요'), findsNothing);
+    expect(find.text('실제 공개 기록'), findsNothing);
     expect(find.textContaining('쌓고 있어요'), findsNothing);
   });
 
@@ -193,37 +221,41 @@ void main() {
     await tester.pumpWidget(app(_json));
     await tester.pumpAndSettle();
     Opacity opacityOf(Finder f) => tester.widget<Opacity>(find.ancestor(of: f, matching: find.byType(Opacity)).first);
-    expect(opacityOf(find.text('말한 확률만큼 맞았어요')).opacity, 0, reason: '아직 화면 밖');
-    await tester.scrollUntilVisible(find.text('말한 확률만큼 맞았어요'), 300, scrollable: find.byType(Scrollable).first);
+    expect(opacityOf(find.text('예측 확률 vs 실제')).opacity, 0, reason: '아직 화면 밖');
+    await tester.scrollUntilVisible(find.text('예측 확률 vs 실제'), 300, scrollable: find.byType(Scrollable).first);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(opacityOf(find.text('말한 확률만큼 맞았어요')).opacity, 1);
+    expect(opacityOf(find.text('예측 확률 vs 실제')).opacity, 1);
   });
 
+  for (final (lang, showAll) in [('ko', '전체 리그 보기'), ('en', 'Show all leagues')]) {
   for (final (name, size, scale) in [
     ('360×640', const Size(360, 640), 1.0),
     ('SE 글씨 1.3배', const Size(375, 667), 1.3),
     ('360×640 글씨 2배', const Size(360, 640), 2.0),
   ]) {
-    testWidgets('작은 화면·큰 글씨 넘침 없음: $name', (tester) async {
+    testWidgets('작은 화면·큰 글씨 넘침 없음($lang): $name', (tester) async {
       screen(tester, Size(size.width, 4200));
-      await tester.pumpWidget(app(_json, scale: scale));
+      await tester.pumpWidget(app(_json, scale: scale, lang: lang));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('전체 리그 보기'));
+      await tester.tap(find.textContaining(showAll));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      await tester.tap(find.byIcon(Icons.info_outline).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '기준 설명 시트');
     });
   }
+  }
 
-  testWidgets('모션 줄이기: 첫 프레임부터 최종 값과 가입 바', (tester) async {
+  testWidgets('모션 줄이기: 첫 프레임부터 최종 값', (tester) async {
     screen(tester, const Size(390, 3600));
     await tester.pumpWidget(app(_json, reduce: true));
     await tester.pump();
     await tester.pump();
     expect(find.text('79.2'), findsWidgets);
     expect(find.text('+23.3%p'), findsOneWidget);
-    final bar = tester.widget<AnimatedOpacity>(find.ancestor(of: find.text('멤버십 보기'), matching: find.byType(AnimatedOpacity)));
-    expect(bar.opacity, 1);
+    expect(find.text('연속 적중'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 }

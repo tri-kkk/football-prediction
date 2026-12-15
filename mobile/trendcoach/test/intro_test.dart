@@ -3,11 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/features/intro/application/intro_gate.dart';
 import 'package:trendcoach/features/intro/domain/intro_data.dart';
 import 'package:trendcoach/features/intro/presentation/intro_screen.dart';
+import 'package:trendcoach/l10n/l10n.dart';
 
-Widget _app(Widget child, {bool reduce = false, double scale = 1}) => MaterialApp(
+Widget _app(Widget child, {bool reduce = false, double scale = 1, Locale locale = const Locale('ko')}) => MaterialApp(
+  locale: locale,
+  supportedLocales: supportedAppLocales,
+  localizationsDelegates: appLocalizationsDelegates,
   home: Builder(
     builder: (context) => MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: reduce, textScaler: TextScaler.linear(scale)),
@@ -105,23 +110,26 @@ void main() {
     expect(haptics, 1);
   });
 
+  for (final (lang, next) in [('ko', '다음'), ('en', 'Next')]) {
   for (final (name, size, scale) in [
     ('360×640', const Size(360, 640), 1.0),
     ('SE 375×667', const Size(375, 667), 1.0),
     ('390×844 글씨 1.3배', const Size(390, 844), 1.3),
     ('360×640 글씨 2배(1.3으로 제한)', const Size(360, 640), 2.0),
   ]) {
-    testWidgets('작은 화면·큰 글씨에서 넘침 없음: $name', (tester) async {
+    testWidgets('작은 화면·큰 글씨에서 넘침 없음($lang): $name', (tester) async {
       SharedPreferences.setMockInitialValues({});
       _screen(tester, size);
       await tester.pumpWidget(
         _app(
           IntroScreen(onClose: () {}, onRecord: () {}),
           scale: scale,
+          locale: Locale(lang),
         ),
       );
       final errs = <String>[];
       final prev = FlutterError.onError;
+      addTearDown(() => FlutterError.onError = prev); // expect 실패해도 원래대로
       FlutterError.onError = (d) => errs.add(
         d
             .toString()
@@ -139,10 +147,11 @@ void main() {
             .map((e) => e.size!)
             .where((s) => s.width > 200 && s.height > 40 && s.height < size.height * 0.8);
         if (i < 3) expect(charts.any((s) => s.height >= 140), isTrue, reason: '${i + 1}장 차트 최소 높이');
-        if (i < 3) await tester.tap(find.text('다음'));
+        if (i < 3) await tester.tap(find.text(next));
       }
       FlutterError.onError = prev;
     });
+  }
   }
 
   testWidgets('재방문(paywall)은 멤버십 장 하나, 모션 줄이기면 첫 프레임부터 최종 상태', (tester) async {

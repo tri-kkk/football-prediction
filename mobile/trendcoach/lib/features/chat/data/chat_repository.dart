@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/locale/app_locale.dart';
 import '../../../core/network/api_client.dart';
 import '../../matches/data/matches_repository.dart';
 import '../domain/chat_message.dart';
@@ -38,7 +39,7 @@ class ApiChatRepository implements ChatRepository {
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   if (Env.fakeChat) {
     final matches = ref.watch(matchesRepositoryProvider);
-    return FakeChatRepository(() async => (await matches.fetch()).matches);
+    return FakeChatRepository(() async => (await matches.fetch()).matches, l10n: ref.watch(l10nProvider));
   }
   return ApiChatRepository(ref.watch(apiClientProvider));
 });

@@ -25,8 +25,6 @@ class CartLeg {
   final double prob;
   final String tier;
 
-  String get pickText => side.teamLabel(home, away);
-
   /// 담을 수 없으면 null(잠금·공개 기준 미달·이미 시작).
   static CartLeg? fromMatch(MatchSignal m) {
     final p = m.pick;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/util/format.dart';
+import '../../../../l10n/l10n.dart';
 import '../../domain/match_signal.dart';
 
 /// 홈·무·원정 모델 확률 막대.
@@ -15,7 +16,8 @@ class ProbBar extends StatelessWidget {
     int flex(double v) => (v * 1000).round().clamp(1, 1000);
     const colors = [AppColors.accent, AppColors.textMuted, AppColors.pending];
     final values = [probs.home, probs.draw, probs.away];
-    const labels = ['홈', '무', '원정'];
+    final l = context.l10n;
+    final labels = [l.probHome, l.probDraw, l.probAway];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

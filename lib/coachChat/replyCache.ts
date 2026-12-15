@@ -18,8 +18,10 @@ export function normalizeQuestion(q: string): string {
     .trim();
 }
 
-export function replyCacheKey(member: boolean, q: string): string {
-  return createHash('sha256').update(`${member ? 'member' : 'free'}|${normalizeQuestion(q)}`).digest('hex');
+export function replyCacheKey(member: boolean, q: string, lang: 'en' | 'ko' = 'ko'): string {
+  // 한국어 키는 예전과 같게(기존 캐시 유지). 영어 답은 따로 담는다.
+  const prefix = `${member ? 'member' : 'free'}${lang === 'en' ? '|en' : ''}`;
+  return createHash('sha256').update(`${prefix}|${normalizeQuestion(q)}`).digest('hex');
 }
 
 export async function getCachedReply(key: string): Promise<{ reply: string; cards: unknown[] } | null> {

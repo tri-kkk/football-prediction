@@ -3,20 +3,26 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
-import '../../matches/domain/match_signal.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 import '../../matches/presentation/widgets/pick_line.dart';
+import '../../membership/presentation/guest_gate.dart';
 import '../data/picks_repository.dart';
 import '../domain/pick_slip.dart';
 
 enum PicksFilter {
-  all('전체'),
-  open('결과 대기'),
-  settled('결과 나옴');
+  all,
+  open,
+  settled;
 
-  const PicksFilter(this.label);
-  final String label;
+  String label(AppLocalizations l) => switch (this) {
+        PicksFilter.all => l.picksFilterAll,
+        PicksFilter.open => l.picksFilterOpen,
+        PicksFilter.settled => l.picksFilterSettled,
+      };
 
   bool matches(PickSlip s) => switch (this) {
         PicksFilter.all => true,
@@ -39,9 +45,10 @@ class _MyPicksScreenState extends ConsumerState<MyPicksScreen> {
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(mySlipsProvider);
+    final t = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('내 픽'),
+        title: Text(t.picksTitle),
         actions: [
           IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings')),
         ],
@@ -51,6 +58,30 @@ class _MyPicksScreenState extends ConsumerState<MyPicksScreen> {
         child: AsyncView(
           value: value,
           onRetry: () => ref.invalidate(mySlipsProvider),
+          // 비로그인·비회원: 오류 대신 '내 픽' 소개(로그인하면 / 멤버가 되면 무엇이 쌓이는지)
+          errorBuilder: (e) => switch (e) {
+            ApiException(isUnauthorized: true) => GuestGate(
+              title: t.gatePicksTitle,
+              lead: t.gatePicksLead,
+              steps: [t.gateStep1, t.gateStep2, t.gateStep3],
+              top: const PicksPreview(),
+              primaryLabel: t.introLogin,
+              onPrimary: () => context.push('/settings'),
+              secondaryLabel: t.commonViewMembership,
+              onSecondary: GuestGate.toMembership(context),
+            ),
+            ApiException(isMembershipRequired: true) => GuestGate(
+              title: t.gatePicksTitle,
+              lead: t.gatePicksLead,
+              steps: [t.gateStep1, t.gateStep2, t.gateStep3],
+              top: const PicksPreview(),
+              primaryLabel: t.commonViewMembership,
+              onPrimary: GuestGate.toMembership(context),
+              secondaryLabel: t.commonSeeRecordFirst,
+              onSecondary: GuestGate.toRecord(context),
+            ),
+            _ => null,
+          },
           data: (slips) {
             final summary = PicksSummary.of(slips);
             final shown = slips.where(_filter.matches).toList();
@@ -61,7 +92,7 @@ class _MyPicksScreenState extends ConsumerState<MyPicksScreen> {
                 const SizedBox(height: 12),
                 SegmentedButton<PicksFilter>(
                   showSelectedIcon: false,
-                  segments: [for (final f in PicksFilter.values) ButtonSegment(value: f, label: Text(f.label))],
+                  segments: [for (final f in PicksFilter.values) ButtonSegment(value: f, label: Text(f.label(t)))],
                   selected: {_filter},
                   onSelectionChanged: (s) => setState(() => _filter = s.first),
                 ),
@@ -71,8 +102,8 @@ class _MyPicksScreenState extends ConsumerState<MyPicksScreen> {
                     padding: const EdgeInsets.only(top: 60),
                     child: Text(
                       _filter == PicksFilter.settled
-                          ? '결과가 나온 픽이 아직 없어요.\n경기가 끝나면 2시간쯤 뒤 채워져요.'
-                          : '아직 담은 픽이 없어요.\n경기 탭에서 유력 경기를 "내 픽 담기" 해 보세요.',
+                          ? t.picksEmptySettled
+                          : t.picksEmpty,
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: AppColors.textMuted, height: 1.5),
                     ),
@@ -97,6 +128,7 @@ class SummaryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = summary;
+    final t = context.l10n;
     Widget cell(String k, String v) => Expanded(
           child: Column(
             children: [
@@ -111,9 +143,9 @@ class SummaryStrip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
-            cell('경기 적중률', s.hitRate == null ? '—' : pct(s.hitRate, digits: 0)),
-            cell('결과 대기', '${s.open}건'),
-            cell('조합 적중', s.combosDone == 0 ? '—' : '${s.combosWon}/${s.combosDone}'),
+            cell(t.picksHitRate, s.hitRate == null ? '—' : pct(s.hitRate, digits: 0)),
+            cell(t.picksPending, t.picksPendingCount(s.open)),
+            cell(t.picksComboHits, s.combosDone == 0 ? '—' : '${s.combosWon}/${s.combosDone}'),
           ],
         ),
       ),
@@ -136,6 +168,7 @@ class SlipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = slip;
+    final t = context.l10n;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -146,7 +179,7 @@ class SlipCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    s.isCombo ? '조합 · ${s.legs.length}경기' : '단일 픽',
+                    s.isCombo ? t.picksCombo(s.legs.length) : t.picksSingle,
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: s.isCombo ? const Color(0xFF9CC4F4) : AppColors.textMuted,
@@ -154,14 +187,14 @@ class SlipCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(s.result.label, style: TextStyle(color: colorOf(s.result), fontWeight: FontWeight.w800, fontSize: 13)),
+                Text(s.result.label(t), style: TextStyle(color: colorOf(s.result), fontWeight: FontWeight.w800, fontSize: 13)),
               ],
             ),
             if (s.isCombo && s.combinedProb != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  '모두 맞을 확률(담을 때 모델) ${pct(s.combinedProb, digits: s.combinedProb! < 0.1 ? 1 : 0)}',
+                  t.picksComboProbAtSave(pct(s.combinedProb, digits: s.combinedProb! < 0.1 ? 1 : 0)),
                   style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
               ),
@@ -183,18 +216,18 @@ class SlipCard extends StatelessWidget {
                           Row(
                             children: [
                               if (l.tier != null) ...[
-                                TierBadge(tierLabels[l.tier] ?? '', strong: l.tier == 'strong'),
+                                TierBadge(tierLabel(t, l.tier), strong: l.tier == 'strong'),
                                 const SizedBox(width: 6),
                               ],
                               Flexible(
-                                child: Text(l.pickText,
+                                child: Text(l.pick?.teamLabel(t, l.home, l.away) ?? '-',
                                     style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
                               ),
                             ],
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${l.home} vs ${l.away}${l.kickoff != null ? ' · ${kickoffLabel(l.kickoff!)}' : ''}',
+                            '${l.home} vs ${l.away}${l.kickoff != null ? ' · ${kickoffLabel(l.kickoff!, t.localeName)}' : ''}',
                             style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
                             overflow: TextOverflow.ellipsis,
                           ),

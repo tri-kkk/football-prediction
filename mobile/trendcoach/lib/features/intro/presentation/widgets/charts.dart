@@ -73,6 +73,7 @@ class PickDotGridPainter extends CustomPainter {
     const settle = 5.0; // 점이 자리 잡는 데 걸리는 열 수(약 180ms)
     for (var i = 0; i < sequence.length; i++) {
       final c = i ~/ rows, row = i % rows;
+      if (sequence.codeUnitAt(i) == 32) continue; // 빈칸 = 자리만 차지(점 간격 고정용)
       final t = _ease((x / sx - c) / settle);
       if (t <= 0) continue;
       final center = Offset(c * sx + sx / 2, row * sy + sy / 2);

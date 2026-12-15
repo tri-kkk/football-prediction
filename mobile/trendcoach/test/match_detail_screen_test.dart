@@ -5,11 +5,13 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trendcoach/app/theme.dart';
 import 'package:trendcoach/core/auth/token_store.dart';
+import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/core/network/api_exception.dart';
 import 'package:trendcoach/features/matches/data/matches_repository.dart';
 import 'package:trendcoach/features/matches/domain/match_detail.dart';
 import 'package:trendcoach/features/matches/domain/match_signal.dart';
 import 'package:trendcoach/features/matches/presentation/match_detail_screen.dart';
+import 'package:trendcoach/l10n/l10n.dart';
 
 MatchSignal _match() => MatchSignal.fromJson({
       'matchId': '9',
@@ -26,7 +28,13 @@ MatchSignal _match() => MatchSignal.fromJson({
 
 Widget _app(Override detail) => ProviderScope(
       overrides: [tokenStoreProvider.overrideWithValue(MemoryTokenStore()), detail],
-      child: MaterialApp(theme: AppTheme.dark(), home: MatchDetailScreen(matchId: '9', initial: _match())),
+      child: MaterialApp(
+        theme: AppTheme.dark(),
+        locale: const Locale('ko'),
+        supportedLocales: supportedAppLocales,
+        localizationsDelegates: appLocalizationsDelegates,
+        home: MatchDetailScreen(matchId: '9', initial: _match()),
+      ),
     );
 
 void main() {
@@ -105,7 +113,7 @@ void main() {
 
   testWidgets('비회원: 전력 탭은 멤버십 안내', (tester) async {
     await tester.pumpWidget(_app(matchDetailProvider('9').overrideWith(
-      (ref) async => throw const ApiException('멤버쉽 전용', statusCode: 402),
+      (ref) async => throw const ApiException(null, statusCode: 402),
     )));
     await tester.pumpAndSettle();
     expect(find.text('폼·상대 전적·순위는 멤버십에서 볼 수 있어요.'), findsOneWidget);

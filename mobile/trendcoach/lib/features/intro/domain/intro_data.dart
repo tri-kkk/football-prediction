@@ -3,7 +3,6 @@
 /// 서버 /api/coach/track-record 가 같은 값을 주지만, 인트로는 첫 실행(로그인 전·오프라인)에도 떠야 해서 앱에 넣어 둔다.
 abstract final class IntroData {
   static const period = '2025.1~2026.12.6';
-  static const source = '검증 기록(백테스트) · $period · 그 시점까지의 데이터로만 예측';
 
   /// 매우 유력(모델 확률 72% 이상)
   static const strongN = 418;
@@ -52,9 +51,10 @@ abstract final class IntroData {
   static const minMonthSample = 10;
 
   /// 모델 확률 구간별 실제 적중 [라벨, 경기 수, 적중 수]
-  static const bands = <(String, int, int)>[('모델 65~72%', 715, 484), ('모델 72~80%', 388, 307), ('모델 80% 이상', 30, 24)];
+  /// (구간 하한 %, 상한 %(없으면 이상), 경기 수, 적중). 화면 문구는 l10n introBandRange·introBandOver.
+  static const bands = <(int, int?, int, int)>[(65, 72, 715, 484), (72, 80, 388, 307), (80, null, 30, 24)];
 
-  static const years = <(String, int, int)>[('2025년', 420, 303), ('2026년', 713, 512)];
+  static const years = <(String, int, int)>[('2025', 420, 303), ('2026', 713, 512)];
 
   static double get strongRate => strongHits / strongN;
   static double get picksRate => picksHits / picksN;

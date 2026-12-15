@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trendcoach/app/theme.dart';
 import 'package:trendcoach/core/auth/token_store.dart';
+import 'package:trendcoach/core/locale/app_locale.dart';
 import 'package:trendcoach/features/matches/application/favorite_leagues.dart';
 import 'package:trendcoach/features/matches/data/matches_repository.dart';
 import 'package:trendcoach/features/matches/domain/match_signal.dart';
 import 'package:trendcoach/features/matches/presentation/matches_screen.dart';
+import 'package:trendcoach/l10n/l10n.dart';
 
 MatchSignal _m(String id, String league, String home, String away) => MatchSignal.fromJson({
       'matchId': id,
@@ -42,7 +44,13 @@ Widget _app() => ProviderScope(
         tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
         matchesProvider('ALL').overrideWith((ref) async => _all),
       ],
-      child: MaterialApp(theme: AppTheme.dark(), home: const MatchesScreen()),
+      child: MaterialApp(
+        theme: AppTheme.dark(),
+        locale: const Locale('ko'),
+        supportedLocales: supportedAppLocales,
+        localizationsDelegates: appLocalizationsDelegates,
+        home: const MatchesScreen(),
+      ),
     );
 
 void main() {

@@ -10,6 +10,8 @@ dependencies:
   dio: ^5.11.1
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   flutter_riverpod: ^3.5.0
   flutter_secure_storage: ^11.2.0
   go_router: ^18.1.5
@@ -25,6 +27,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # 문구는 lib/l10n/app_en.arb(기준)·app_ko.arb. flutter pub get/run/test 때 app_localizations*.dart 생성.
+  generate: true
   # 인트로·성적표 숫자용 Inter(OFL). 숫자·라틴·₩만 남긴 서브셋(각 21KB). 고정폭 숫자(tnum) 포함.
   fonts:
     - family: Inter
