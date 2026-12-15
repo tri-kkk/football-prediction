@@ -793,5 +793,13 @@
   },
   "introNext": "Next",
   "introAutoRenew": "Renews monthly · cancel anytime",
-  "introSource": "Backtest · predicted using only data available at the time"
+  "introSource": "Backtest · predicted using only data available at the time",
+  "loadingGeneric": "Loading",
+  "loadingMatches1": "Reading upcoming matches",
+  "loadingMatches2": "Checking published picks",
+  "loadingRecord1": "Reading the backtest record",
+  "loadingRecord2": "Matching recent results",
+  "loadingDetail1": "Reading form and head-to-head",
+  "loadingPicks1": "Opening your picks",
+  "loadingAlmost": "Almost there"
 }

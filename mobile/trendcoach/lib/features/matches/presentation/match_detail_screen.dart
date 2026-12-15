@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/signal_loader.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/labels.dart';
 import '../../chat/application/chat_controller.dart';
@@ -37,6 +38,7 @@ class MatchDetailScreen extends ConsumerWidget {
       body = AsyncView(
         value: ref.watch(matchesProvider('ALL')),
         onRetry: () => ref.invalidate(matchesProvider('ALL')),
+        loadingLines: (l) => [l.loadingMatches1, l.loadingAlmost],
         data: (r) {
           final m = r.matches.where((x) => x.matchId == matchId).firstOrNull;
           return m == null
@@ -344,9 +346,16 @@ class _DetailState extends StatelessWidget {
   Widget build(BuildContext context) {
     final err = detail.error;
     if (err == null) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      if (compact) {
+        return const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        );
+      }
+      final l = context.l10n;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32),
+        child: SignalLoader(lines: [l.loadingDetail1, l.loadingAlmost]),
       );
     }
     final member = err is ApiException && err.isMembershipRequired;

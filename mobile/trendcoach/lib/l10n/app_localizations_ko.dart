@@ -967,4 +967,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get introSource => '검증 기록(백테스트) · 그 시점까지의 데이터로만 예측';
+
+  @override
+  String get loadingGeneric => '불러오는 중';
+
+  @override
+  String get loadingMatches1 => '다가오는 경기를 읽는 중';
+
+  @override
+  String get loadingMatches2 => '공개된 픽을 확인하는 중';
+
+  @override
+  String get loadingRecord1 => '검증 기록을 읽는 중';
+
+  @override
+  String get loadingRecord2 => '최근 결과를 맞춰 보는 중';
+
+  @override
+  String get loadingDetail1 => '최근 흐름과 상대 전적을 읽는 중';
+
+  @override
+  String get loadingPicks1 => '내 픽을 여는 중';
+
+  @override
+  String get loadingAlmost => '거의 다 됐어요';
 }

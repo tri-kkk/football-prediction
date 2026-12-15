@@ -1034,4 +1034,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get introSource =>
       'Backtest · predicted using only data available at the time';
+
+  @override
+  String get loadingGeneric => 'Loading';
+
+  @override
+  String get loadingMatches1 => 'Reading upcoming matches';
+
+  @override
+  String get loadingMatches2 => 'Checking published picks';
+
+  @override
+  String get loadingRecord1 => 'Reading the backtest record';
+
+  @override
+  String get loadingRecord2 => 'Matching recent results';
+
+  @override
+  String get loadingDetail1 => 'Reading form and head-to-head';
+
+  @override
+  String get loadingPicks1 => 'Opening your picks';
+
+  @override
+  String get loadingAlmost => 'Almost there';
 }
