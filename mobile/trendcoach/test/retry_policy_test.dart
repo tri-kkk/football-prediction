@@ -6,6 +6,7 @@ import 'package:trendcoach/core/network/retry_policy.dart';
 import 'package:trendcoach/features/picks/data/picks_repository.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized(); // 내 픽이 앱 언어(기기 언어)를 읽는다
   test('401·402·시간 초과는 재시도하지 않고, 끊김·5xx만 두 번까지', () {
     expect(appRetry(0, const ApiException(null, statusCode: 401)), isNull);
     expect(appRetry(0, const ApiException(null, statusCode: 402)), isNull);

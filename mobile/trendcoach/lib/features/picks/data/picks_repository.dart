@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/locale/app_locale.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/util/json.dart';
@@ -33,6 +34,7 @@ final picksRepositoryProvider = Provider<PicksRepository>(
 );
 
 final mySlipsProvider = FutureProvider.autoDispose<List<PickSlip>>((ref) async {
+  ref.watch(appLocaleProvider); // 언어가 바뀌면 팀 이름 등을 새 언어로 다시 불러온다
   final token = await ref.watch(authProvider.future);
   // 비로그인이면 서버에 묻지 않고 바로 '로그인 필요' 화면으로.
   if (token == null) throw const ApiException(null, statusCode: 401);
