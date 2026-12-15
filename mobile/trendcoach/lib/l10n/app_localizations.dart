@@ -698,8 +698,8 @@ abstract class AppLocalizations {
   /// No description provided for @gateLockedLabel.
   ///
   /// In en, this message translates to:
-  /// **'matches open to members now'**
-  String get gateLockedLabel;
+  /// **'{count, plural, =1{match open to members now} other{matches open to members now}}'**
+  String gateLockedLabel(int count);
 
   /// No description provided for @gateNextReveal.
   ///

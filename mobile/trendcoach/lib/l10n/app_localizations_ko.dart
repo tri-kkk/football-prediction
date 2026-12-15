@@ -344,7 +344,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gateBenefitsTitle => '멤버가 받는 것';
 
   @override
-  String get gateLockedLabel => '지금 멤버에게 공개된 경기';
+  String gateLockedLabel(int count) {
+    return '지금 멤버에게 공개된 경기';
+  }
 
   @override
   String gateNextReveal(String time) {
