@@ -407,36 +407,6 @@ abstract class AppLocalizations {
   /// **'Device default'**
   String get settingsLanguageSystem;
 
-  /// No description provided for @settingsConnection.
-  ///
-  /// In en, this message translates to:
-  /// **'Connection'**
-  String get settingsConnection;
-
-  /// No description provided for @settingsApiServer.
-  ///
-  /// In en, this message translates to:
-  /// **'API server'**
-  String get settingsApiServer;
-
-  /// No description provided for @settingsChat.
-  ///
-  /// In en, this message translates to:
-  /// **'Chat'**
-  String get settingsChat;
-
-  /// No description provided for @settingsChatPreview.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview responder'**
-  String get settingsChatPreview;
-
-  /// No description provided for @settingsChatServer.
-  ///
-  /// In en, this message translates to:
-  /// **'Server (/api/coach/chat)'**
-  String get settingsChatServer;
-
   /// No description provided for @settingsAbout.
   ///
   /// In en, this message translates to:

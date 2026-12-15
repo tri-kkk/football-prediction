@@ -185,21 +185,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsLanguageSystem => '기기 설정';
 
   @override
-  String get settingsConnection => '연결 정보';
-
-  @override
-  String get settingsApiServer => 'API 서버';
-
-  @override
-  String get settingsChat => '채팅';
-
-  @override
-  String get settingsChatPreview => '미리보기 응답기';
-
-  @override
-  String get settingsChatServer => '서버 (/api/coach/chat)';
-
-  @override
   String get settingsAbout =>
       'TrendCoach 는 경기 분석 정보 서비스예요. 예측은 참고용이며 결과를 보장하지 않아요. 도박 문제로 도움이 필요하면 한국도박문제예방치유원 1336에 연락할 수 있어요.';
 
