@@ -27,6 +27,14 @@ scripts/naver-auto-poster/error_*.png
 scripts/naver-auto-poster/debug_*.png
 scripts/naver-auto-poster/debug_source.html
 scripts/naver-auto-poster/publish_fail_*.png
+scripts/naver-auto-poster/queue/
+scripts/naver-auto-poster/publish/__pycache__/
+scripts/naver-auto-poster/publish/screens/
+scripts/naver-auto-poster/publish/log.jsonl
+scripts/naver-auto-poster/publish/status.json
+scripts/naver-auto-poster/publish/dashboard.html
+scripts/naver-auto-poster/publish/.lock
+scripts/naver-auto-poster/publish/run_queue.out.txt
 
 *.before-renewal-*
 
