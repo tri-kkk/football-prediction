@@ -39,6 +39,8 @@ def build(md_path, pid, title, category, reserve_at, kickoff_at, outdir):
         if mode in("quote","heading","subheading"):
             blocks.append({"type":mode,"text":text}); mode=None; continue
         mode=None
+        if text.startswith("(이 글에는") or text.startswith("스포라이브는 ㈜스포피드"):
+            blocks.append({"type":"note","text":text}); continue
         blocks.append({"type":"paragraph","text":text,"bold":bold})
     pkg={"id":pid,"title":title,"category":category,"visibility":"public","reserve_at":reserve_at,"kickoff_at":kickoff_at,"hashtags":tags,"blocks":blocks,"source":os.path.basename(md_path)}
     d=os.path.join(outdir,pid); os.makedirs(d,exist_ok=True)
