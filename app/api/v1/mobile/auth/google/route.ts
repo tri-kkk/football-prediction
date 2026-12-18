@@ -14,7 +14,7 @@
  *
  * TrendCoach 앱(google_sign_in 7)은 accessToken 대신 idToken을 보낸다.
  *  - body.idToken이 있으면 Google tokeninfo로 서명·만료를 확인하고,
- *    aud(발급 대상 OAuth 클라이언트)가 GOOGLE_MOBILE_CLIENT_IDS(쉼표 구분)에 있어야 통과.
+ *    aud(발급 대상 OAuth 클라이언트)가 GOOGLE_CLIENT_ID(웹과 같은 값) 또는 GOOGLE_MOBILE_CLIENT_IDS(쉼표 구분)에 있어야 통과.
  *  - 환경변수가 비어 있으면 idToken 로그인은 막는다(다른 앱이 받은 토큰 재사용 방지).
  *  - accessToken 흐름(메인 앱)은 그대로.
  */
@@ -59,8 +59,10 @@ async function verifyGoogleToken(accessToken: string): Promise<GoogleProfile | n
 }
 
 const GOOGLE_ISS = ['accounts.google.com', 'https://accounts.google.com']
-const GOOGLE_ALLOWED_AUD = (process.env.GOOGLE_MOBILE_CLIENT_IDS || '')
-  .split(',')
+// 기본으로 웹 로그인(NextAuth)과 같은 GOOGLE_CLIENT_ID 를 허용한다(앱이 serverClientId 로 그 값을 쓴다).
+// iOS 클라이언트 ID 등은 GOOGLE_MOBILE_CLIENT_IDS 에 쉼표로 더한다.
+const GOOGLE_ALLOWED_AUD = [process.env.GOOGLE_CLIENT_ID || '', ...(process.env.GOOGLE_MOBILE_CLIENT_IDS || '')
+  .split(',')]
   .map((s) => s.trim())
   .filter(Boolean)
 
@@ -118,7 +120,7 @@ export async function POST(request: NextRequest) {
       return errorResponse(400, ErrorCode.VALIDATION_ERROR, 'accessToken or idToken is required')
     }
     if (hasIdToken && GOOGLE_ALLOWED_AUD.length === 0) {
-      console.error('[Google] GOOGLE_MOBILE_CLIENT_IDS is not set — idToken login disabled')
+      console.error('[Google] GOOGLE_CLIENT_ID/GOOGLE_MOBILE_CLIENT_IDS not set — idToken login disabled')
       return errorResponse(503, ErrorCode.INTERNAL_ERROR, 'Google sign-in is not configured')
     }
 
