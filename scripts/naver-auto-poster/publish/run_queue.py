@@ -5,6 +5,7 @@
   python run_queue.py --reserve       # 예약 발행
   python run_queue.py --fetch         # 먼저 GitHub blog-queue 브랜치에서 새 패키지를 받아 온 뒤 실행
   python run_queue.py --fetch --only-fetch
+  python run_queue.py --check-connect # Chrome 연결·로그인만 확인(받기·발행 안 함, 창이 꺼져 있으면 다시 띄움)
 
 결과에 따라 옮기는 곳:
   성공 → queue/done/<id>/   점검 실패·오류 → queue/failed/<id>/
@@ -100,8 +101,11 @@ def main():
     ap.add_argument("--reserve", action="store_true")
     ap.add_argument("--fetch", action="store_true")
     ap.add_argument("--only-fetch", action="store_true")
+    ap.add_argument("--check-connect", action="store_true", help="연결·로그인만 확인하고 끝냄")
     ap.add_argument("--max", type=int, default=6, help="한 번에 올릴 최대 편수")
     a = ap.parse_args()
+    if a.check_connect:
+        return P.check_connect()
     mode = "reserve" if a.reserve else "draft"
     os.makedirs(QUEUE, exist_ok=True)
 

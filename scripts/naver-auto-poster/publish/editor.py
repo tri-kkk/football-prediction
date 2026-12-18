@@ -11,7 +11,9 @@
 - 태그 = input#tag-input + Enter
 """
 import json
+import os
 import re
+import subprocess
 import time
 import urllib.request
 
@@ -42,9 +44,47 @@ def chrome_alive():
         return None
 
 
+def find_chrome():
+    for base in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+        p = os.path.join(os.environ.get(base, ""), "Google", "Chrome", "Application", "chrome.exe")
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def launch_chrome(timeout=30):
+    """꺼져 있는 ChromeDebug 창을 같은 프로필로 다시 띄우고 9222 포트가 열릴 때까지 기다린다."""
+    exe = find_chrome()
+    if not exe:
+        raise StopError("chrome_down", "chrome.exe를 찾지 못함")
+    profile = os.path.join(os.environ["USERPROFILE"], "ChromeDebug")
+    if not os.path.isdir(profile):
+        raise StopError("chrome_down", "ChromeDebug 프로필 폴더가 없음")
+    # 옵션은 open_chrome.bat 과 같게 둔다
+    args = [exe, "--remote-debugging-port=9222", f"--user-data-dir={profile}",
+            "--disable-blink-features=AutomationControlled", "--lang=ko-KR", "--start-maximized",
+            f"https://blog.naver.com/{BLOG_ID}"]
+    std = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    group = subprocess.CREATE_NEW_PROCESS_GROUP
+    try:
+        # 작업 스케줄러 작업이 끝나도 창이 같이 닫히지 않게 작업 묶음(job)에서 떼어 낸다
+        subprocess.Popen(args, creationflags=group | subprocess.CREATE_BREAKAWAY_FROM_JOB, **std)
+    except OSError:
+        subprocess.Popen(args, creationflags=group, **std)
+    end = time.time() + timeout
+    while time.time() < end:
+        if chrome_alive():
+            time.sleep(3)  # 첫 탭이 열릴 시간
+            return
+        time.sleep(1)
+    raise StopError("chrome_down", f"ChromeDebug 창을 다시 띄웠지만 {timeout}초 안에 9222 포트가 열리지 않음")
+
+
 def connect():
     if not chrome_alive():
-        raise StopError("chrome_down", "디버그 Chrome(9222)이 떠 있지 않음")
+        print("[Chrome] 9222 창이 꺼져 있어 다시 띄웁니다")
+        launch_chrome()
+        print("[Chrome] 다시 띄움")
     o = webdriver.ChromeOptions()
     o.add_experimental_option("debuggerAddress", "127.0.0.1:9222")
     d = webdriver.Chrome(service=Service(), options=o)
@@ -53,7 +93,9 @@ def connect():
 
 
 def logged_in(d):
-    return any(c["name"] in ("NID_AUT", "NID_SES") for c in d.get_cookies())
+    # 지금 열린 탭이 네이버가 아니어도(창을 막 띄웠을 때 등) 네이버 쿠키를 본다. 값은 쓰지 않는다
+    r = d.execute_cdp_cmd("Network.getCookies", {"urls": ["https://blog.naver.com/"]})
+    return any(c["name"] in ("NID_AUT", "NID_SES") for c in r.get("cookies", []))
 
 
 def frame(d):

@@ -70,6 +70,34 @@ def alert(msg):
             pass
 
 
+ALERTS = {
+    "login_required": "네이버 로그인이 풀렸어요. ChromeDebug 창에서 로그인한 뒤 다시 실행해 주세요.",
+    "captcha": "네이버가 보안 확인(캡차)을 요구해요. ChromeDebug 창을 확인해 주세요.",
+    "chrome_down": "ChromeDebug(9222) 창을 자동으로 띄우지 못했어요. open_chrome으로 다시 띄워 주세요.",
+}
+
+
+def check_connect(interactive_alert=True):
+    """연결만 확인한다(글쓰기 화면을 열지 않음). 창이 꺼져 있으면 다시 띄우고 로그인 상태를 본다."""
+    if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 1800:
+        print("[중단] 다른 발행이 진행 중(.lock)")
+        return 2
+    import editor as E
+    try:
+        d = E.connect()
+        E.ensure_window_visible(d)
+        if not E.logged_in(d):
+            raise E.StopError("login_required", "네이버 로그인이 풀려 있음")
+    except E.StopError as e:
+        write_status(e.code, str(e))
+        print(f"[중단:{e.code}] {e}")
+        if interactive_alert:
+            alert(ALERTS.get(e.code, f"자동 발행이 멈췄어요: {e}"))
+        return 3
+    print("[연결 확인] 창 보임, 네이버 로그인 유지")
+    return 0
+
+
 def load_package(pkg):
     with open(os.path.join(pkg, "post.json"), encoding="utf-8") as f:
         return json.load(f)
@@ -218,10 +246,7 @@ def run(pkg, mode, check_reserve_ui=False, check_only=False, interactive_alert=T
         write_status(code or "error", emsg, pid)
         print(f"[중단:{code or 'error'}] {emsg}")
         if code and interactive_alert:
-            msg = {"login_required": "네이버 로그인이 풀렸어요. ChromeDebug 창에서 로그인한 뒤 다시 실행해 주세요.",
-                   "captcha": "네이버가 보안 확인(캡차)을 요구해요. ChromeDebug 창을 확인해 주세요.",
-                   "chrome_down": "ChromeDebug(9222) 창이 꺼져 있어요. open_chrome으로 다시 띄워 주세요."}.get(code, f"자동 발행이 멈췄어요: {emsg}")
-            alert(msg)
+            alert(ALERTS.get(code, f"자동 발행이 멈췄어요: {emsg}"))
         return 3 if code else 2
     finally:
         try:

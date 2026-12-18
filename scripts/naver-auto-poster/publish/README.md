@@ -52,4 +52,5 @@ python run_queue.py [--fetch] [--reserve]           # 큐 전체
 
 ## 작업 스케줄러
 `setup_task.ps1`을 오스카님이 실행하면 매일 10:30, 16:30에 `run_queue_reserve.bat`(받기 + 예약 발행)이 돈다.
-PC가 켜져 있고 ChromeDebug 창이 로그인 상태여야 한다.
+PC가 켜져 있고 윈도우에 로그인돼 있어야 한다. ChromeDebug 창이 꺼져 있으면 스크립트가 같은 프로필로 다시 띄운다(최대 30초 대기).
+네이버 로그인이 풀려 있으면 끝 코드 3 + 알림 창으로 멈춘다. 연결만 확인: `python run_queue.py --check-connect`.
