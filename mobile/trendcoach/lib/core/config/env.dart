@@ -10,9 +10,15 @@ abstract final class Env {
     defaultValue: 'https://www.trendsoccer.com',
   );
 
-  /// 소셜 로그인 붙이기 전까지 쓰는 개발용 모바일 JWT.
-  /// 설정 화면에서 붙여넣어도 된다(그 값이 우선).
+  /// 개발용 모바일 JWT. 디버그 빌드의 설정 화면에서 붙여넣어도 된다(그 값이 우선).
   static const devToken = String.fromEnvironment('DEV_TOKEN');
+
+  /// Google 로그인. Google Cloud 콘솔의 OAuth 클라이언트 ID.
+  ///  - 서버용(웹 애플리케이션 유형) ID: Android는 이 값이 있어야 idToken을 준다. idToken의 aud가 된다.
+  ///  - iOS 유형 ID: iOS 로그인 창에 쓴다. Info.plist에 거꾸로 쓴 ID(URL scheme)도 넣어야 한다.
+  /// 서버 환경변수 GOOGLE_MOBILE_CLIENT_IDS 에 서버용 ID(와 iOS ID)를 넣어야 로그인이 통과한다.
+  static const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+  static const googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
 
   /// true면 채팅이 서버(/api/coach/chat) 대신 앱 안의 미리보기 응답기를 쓴다.
   /// 서버 없이 화면만 볼 때 --dart-define=FAKE_CHAT=true.

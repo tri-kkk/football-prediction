@@ -105,7 +105,6 @@
       }
     }
   },
-  "settingsSocialLater": "Social sign-in (Google, Naver, Apple) is coming next. For now, test with a developer mobile JWT.",
   "settingsTokenHint": "Paste developer token",
   "settingsSaveToken": "Save token",
   "settingsSignOut": "Sign out",
@@ -796,5 +795,42 @@
   "loadingRecord2": "Matching recent results",
   "loadingDetail1": "Reading form and head-to-head",
   "loadingPicks1": "Opening your picks",
-  "loadingAlmost": "Almost there"
+  "loadingAlmost": "Almost there",
+  "settingsSignedInAs": "Signed in as {email}",
+  "@settingsSignedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSignIn": "Sign in",
+  "settingsDevToken": "Developer token (debug builds only)",
+  "loginTitle": "Sign in to TrendCoach",
+  "loginSubtitle": "Your TrendSoccer account works here too.",
+  "loginWithApple": "Continue with Apple",
+  "loginWithGoogle": "Continue with Google",
+  "loginUnavailable": "Sign-in isn't set up in this build yet.",
+  "loginFailed": "Couldn't sign in. Please try again.",
+  "loginCooldown": "This account was deleted recently. You can sign up again 7 days after deletion.",
+  "loginEmailRequired": "We couldn't get an email address from this account. Please try another account.",
+  "loginTerms": "Terms of Service",
+  "loginPrivacy": "Privacy Policy",
+  "consentTitle": "One last step",
+  "consentSubtitle": "Agree to the terms to create your account.",
+  "consentSignedInAs": "Account: {email}",
+  "@consentSignedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "consentAll": "Agree to all",
+  "consentTerms": "Terms of Service (required)",
+  "consentPrivacy": "Collection and use of personal information (required)",
+  "consentMarketing": "News and offers (optional)",
+  "consentView": "View",
+  "consentContinue": "Agree and continue",
+  "consentBack": "Use another account"
 }

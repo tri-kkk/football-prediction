@@ -16,8 +16,12 @@ class ApiClient {
   Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) =>
       _send(() => _dio.get<dynamic>(path, queryParameters: query));
 
-  Future<Map<String, dynamic>> post(String path, Object? body) =>
-      _send(() => _dio.post<dynamic>(path, data: body));
+  /// [bearer]를 주면 저장된 토큰 대신 그 토큰을 쓴다(약관 동의 전 임시 토큰).
+  Future<Map<String, dynamic>> post(String path, Object? body, {String? bearer}) => _send(() => _dio.post<dynamic>(
+        path,
+        data: body,
+        options: bearer == null ? null : Options(headers: {'Authorization': 'Bearer $bearer'}),
+      ));
 
   Future<Map<String, dynamic>> put(String path, Object? body) =>
       _send(() => _dio.put<dynamic>(path, data: body));
@@ -44,7 +48,7 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(InterceptorsWrapper(
     onRequest: (options, handler) {
       final token = ref.read(authProvider).value;
-      if (token != null && token.isNotEmpty) {
+      if (token != null && token.isNotEmpty && !options.headers.containsKey('Authorization')) {
         options.headers['Authorization'] = 'Bearer $token';
       }
       // 서버(lib/coachLang.ts)가 팀명·채팅 답변·오류 문구를 이 언어로 내려준다. 헤더가 없으면 서버는 한국어(웹 호환).
