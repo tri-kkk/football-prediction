@@ -178,10 +178,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsSocialLater =>
-      'Social sign-in (Google, Naver, Apple) is coming next. For now, test with a developer mobile JWT.';
-
-  @override
   String get settingsTokenHint => 'Paste developer token';
 
   @override
@@ -1043,4 +1039,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loadingAlmost => 'Almost there';
+
+  @override
+  String settingsSignedInAs(String email) {
+    return 'Signed in as $email';
+  }
+
+  @override
+  String get settingsSignIn => 'Sign in';
+
+  @override
+  String get settingsDevToken => 'Developer token (debug builds only)';
+
+  @override
+  String get loginTitle => 'Sign in to TrendCoach';
+
+  @override
+  String get loginSubtitle => 'Your TrendSoccer account works here too.';
+
+  @override
+  String get loginWithApple => 'Continue with Apple';
+
+  @override
+  String get loginWithGoogle => 'Continue with Google';
+
+  @override
+  String get loginUnavailable => 'Sign-in isn\'t set up in this build yet.';
+
+  @override
+  String get loginFailed => 'Couldn\'t sign in. Please try again.';
+
+  @override
+  String get loginCooldown =>
+      'This account was deleted recently. You can sign up again 7 days after deletion.';
+
+  @override
+  String get loginEmailRequired =>
+      'We couldn\'t get an email address from this account. Please try another account.';
+
+  @override
+  String get loginTerms => 'Terms of Service';
+
+  @override
+  String get loginPrivacy => 'Privacy Policy';
+
+  @override
+  String get consentTitle => 'One last step';
+
+  @override
+  String get consentSubtitle => 'Agree to the terms to create your account.';
+
+  @override
+  String consentSignedInAs(String email) {
+    return 'Account: $email';
+  }
+
+  @override
+  String get consentAll => 'Agree to all';
+
+  @override
+  String get consentTerms => 'Terms of Service (required)';
+
+  @override
+  String get consentPrivacy =>
+      'Collection and use of personal information (required)';
+
+  @override
+  String get consentMarketing => 'News and offers (optional)';
+
+  @override
+  String get consentView => 'View';
+
+  @override
+  String get consentContinue => 'Agree and continue';
+
+  @override
+  String get consentBack => 'Use another account';
 }

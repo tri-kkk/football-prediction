@@ -12,7 +12,8 @@
  * 참고:
  *  - 로그인 검증엔 .p8 비밀키 불필요 (Apple 공개키로만 검증).
  *  - 계정 연동은 이메일 기준(정책 ⓐ). "이메일 숨기기" 사용 시 relay 주소로 별도 계정.
- *  - aud 허용값: iOS = com.trendsoccer.app, Android(Services ID) = com.trendsoccer.app.signin
+ *  - aud 허용값: iOS = com.trendsoccer.app, Android(Services ID) = com.trendsoccer.app.signin,
+ *    TrendCoach iOS = com.trendsoccer.coach
  *  - name은 최초 로그인 시에만 body.fullName으로 전달됨 (identityToken엔 이름 없음).
  *  - .p8 수령 후: 회원탈퇴 revoke용으로 발급 client_id(aud) 저장 로직 추가 예정 (Phase B).
  */
@@ -28,7 +29,7 @@ import { appleSigninConfigured, exchangeAuthorizationCode } from '@/lib/apple-au
 const APPLE_ISS = 'https://appleid.apple.com'
 const APPLE_KEYS_URL = 'https://appleid.apple.com/auth/keys'
 const ALLOWED_AUD = (
-  process.env.APPLE_ALLOWED_AUD || 'com.trendsoccer.app,com.trendsoccer.app.signin'
+  process.env.APPLE_ALLOWED_AUD || 'com.trendsoccer.app,com.trendsoccer.app.signin,com.trendsoccer.coach'
 )
   .split(',')
   .map((s) => s.trim())
