@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
 import { sendTelegram } from '@/lib/telegram'
-import { signMobileJWT, resolveCurrentTier, TOKEN_MAX_AGE_SEC } from '@/lib/mobile-auth'
+import { signMobileJWT, resolveCurrentTier, TOKEN_MAX_AGE_SEC, getMobileSession } from '@/lib/mobile-auth'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -41,6 +41,23 @@ async function buildMobileSession(
   }
 }
 
+/**
+ * 보안(2026-12-18): 새 토큰은 요청에 붙은 모바일 JWT(Authorization: Bearer)의 이메일이
+ * 요청 email 과 같을 때만 준다. 이전에는 이메일만 알면 그 계정의 토큰을 받을 수 있었다.
+ * 동의 처리 자체는 그대로 하고, 조건이 안 맞으면 응답에서 session 만 뺀다
+ * (메인 앱은 session 이 없으면 기존 토큰을 계속 쓴다 — 외주팀 확인, 웹은 session 을 쓰지 않는다).
+ */
+async function issueSession(
+  canIssue: boolean,
+  userId: string,
+  email: string,
+  name: string | null,
+  avatarUrl: string | null,
+) {
+  if (!canIssue) return undefined
+  return buildMobileSession(userId, email, name, avatarUrl)
+}
+
 export async function POST(request: NextRequest) {
   let body: any = {}
   
@@ -70,6 +87,8 @@ export async function POST(request: NextRequest) {
     }
 
     const emailLower = email.toLowerCase()
+    const caller = await getMobileSession(request)
+    const canIssue = !!caller?.email && caller.email.toLowerCase() === emailLower
 
     // ✅ users 테이블 확인
     const { data: existingUser, error: existingError } = await supabase
@@ -91,7 +110,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           success: true,
           alreadyAgreed: true,
-          session: await buildMobileSession(existingUser.id, emailLower, null, null),
+          session: await issueSession(canIssue, existingUser.id, emailLower, null, null),
         })
       }
       
@@ -115,7 +134,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         message: '약관 동의가 완료되었습니다.',
-        session: await buildMobileSession(existingUser.id, emailLower, null, null),
+        session: await issueSession(canIssue, existingUser.id, emailLower, null, null),
       })
     }
 
@@ -294,7 +313,8 @@ export async function POST(request: NextRequest) {
         : trialUsed
           ? '🎁 48시간 프리미엄 체험이 시작되었습니다!'
           : '✅ 회원가입이 완료되었습니다.',
-      session: await buildMobileSession(
+      session: await issueSession(
+        canIssue,
         newUser.id,
         emailLower,
         pendingUser.name ?? null,
