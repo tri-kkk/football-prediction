@@ -166,10 +166,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get settingsSocialLater =>
-      '소셜 로그인(Google·Naver·Apple)은 다음 단계에서 붙여요. 지금은 개발용 모바일 JWT를 넣어 테스트해요.';
-
-  @override
   String get settingsTokenHint => '개발용 토큰 붙여넣기';
 
   @override
@@ -976,4 +972,77 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get loadingAlmost => '거의 다 됐어요';
+
+  @override
+  String settingsSignedInAs(String email) {
+    return '$email 계정으로 로그인했어요';
+  }
+
+  @override
+  String get settingsSignIn => '로그인';
+
+  @override
+  String get settingsDevToken => '개발용 토큰 (디버그 빌드에서만 보여요)';
+
+  @override
+  String get loginTitle => 'TrendCoach 로그인';
+
+  @override
+  String get loginSubtitle => '트렌드사커 계정을 그대로 쓸 수 있어요.';
+
+  @override
+  String get loginWithApple => 'Apple로 계속하기';
+
+  @override
+  String get loginWithGoogle => 'Google로 계속하기';
+
+  @override
+  String get loginUnavailable => '이 빌드에는 아직 로그인 설정이 없어요.';
+
+  @override
+  String get loginFailed => '로그인하지 못했어요. 다시 시도해 주세요.';
+
+  @override
+  String get loginCooldown => '최근에 탈퇴한 계정이에요. 탈퇴 후 7일이 지나면 다시 가입할 수 있어요.';
+
+  @override
+  String get loginEmailRequired => '이 계정에서 이메일을 받지 못했어요. 다른 계정으로 시도해 주세요.';
+
+  @override
+  String get loginTerms => '이용약관';
+
+  @override
+  String get loginPrivacy => '개인정보 처리방침';
+
+  @override
+  String get consentTitle => '마지막 단계예요';
+
+  @override
+  String get consentSubtitle => '계정을 만들려면 약관에 동의해 주세요.';
+
+  @override
+  String consentSignedInAs(String email) {
+    return '계정: $email';
+  }
+
+  @override
+  String get consentAll => '전체 동의';
+
+  @override
+  String get consentTerms => '이용약관 동의 (필수)';
+
+  @override
+  String get consentPrivacy => '개인정보 수집·이용 동의 (필수)';
+
+  @override
+  String get consentMarketing => '소식·혜택 알림 받기 (선택)';
+
+  @override
+  String get consentView => '보기';
+
+  @override
+  String get consentContinue => '동의하고 시작하기';
+
+  @override
+  String get consentBack => '다른 계정으로 로그인';
 }

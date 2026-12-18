@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/auth/presentation/login_screen.dart';
 import '../features/chat/presentation/chat_screen.dart';
 import '../features/intro/application/intro_gate.dart';
 import '../features/intro/presentation/intro_screen.dart';
@@ -14,7 +15,7 @@ import '../features/settings/presentation/settings_screen.dart';
 import 'home_shell.dart';
 
 /// 탭 4개(코치·경기·내 픽·성적표) + 설정. 금액·배당 기록(기록·리포트)은 픽 전용 전환으로 없앴다.
-/// 로그인 화면은 소셜 로그인 작업 때 '/login'으로 추가하고 redirect를 건다.
+/// 로그인은 전체 화면 '/login'(인트로·설정에서 연다). 로그인 없이도 성적표·코치는 볼 수 있어 redirect는 걸지 않는다.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/chat',
@@ -49,6 +50,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(
+        path: '/login',
+        pageBuilder: (context, state) => CustomTransitionPage(
+          fullscreenDialog: true,
+          transitionDuration: const Duration(milliseconds: 360),
+          transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOutCubic), child: child),
+          child: LoginScreen(onDone: () => context.canPop() ? context.pop() : context.go('/chat')),
+        ),
+      ),
       // 첫 실행 인트로(?mode=full) · 비회원 재방문/잠긴 곳 탭 시 멤버십 장만(?mode=paywall)
       GoRoute(
         path: '/intro',
@@ -60,7 +70,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             mode: state.uri.queryParameters['mode'] == 'paywall' ? IntroMode.paywall : IntroMode.full,
             onClose: () => context.canPop() ? context.pop() : context.go('/chat'),
             onRecord: () => context.go('/record'),
-            onLogin: () => context.push('/settings'),
+            onLogin: () => context.push('/login'),
           ),
         ),
       ),

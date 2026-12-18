@@ -5,7 +5,7 @@ import '../../l10n/app_localizations.dart';
 /// 서버 메시지가 없을 때 앱이 보여 줄 오류 종류(문구는 l10n).
 enum ApiErrorKind { timeout, offline, badResponse, unknown }
 
-/// 코치 API 오류. 서버는 { error, code? } 형태로 내려준다.
+/// 코치 API 오류. 서버는 { error, code? } 또는 { error: { code, message } } 형태로 내려준다.
 ///
 /// [message]는 서버가 준 문구(서버가 요청 언어로 내려줌). 없으면 화면에서 [kind]로 문구를 고른다:
 /// `e.describe(context.l10n)`.
@@ -26,8 +26,15 @@ class ApiException implements Exception {
     String? message;
     String? code;
     if (data is Map) {
-      message = data['error']?.toString();
-      code = data['code']?.toString();
+      final error = data['error'];
+      if (error is Map) {
+        // 모바일 API 형식: { success:false, error: { code, message } }
+        message = error['message']?.toString();
+        code = error['code']?.toString();
+      } else {
+        message = error?.toString();
+        code = data['code']?.toString();
+      }
     }
     final kind = switch (e.type) {
       DioExceptionType.connectionTimeout || DioExceptionType.sendTimeout || DioExceptionType.receiveTimeout =>

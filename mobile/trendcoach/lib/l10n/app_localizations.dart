@@ -371,12 +371,6 @@ abstract class AppLocalizations {
   /// **'Using token (…{suffix})'**
   String settingsTokenInUse(String suffix);
 
-  /// No description provided for @settingsSocialLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Social sign-in (Google, Naver, Apple) is coming next. For now, test with a developer mobile JWT.'**
-  String get settingsSocialLater;
-
   /// No description provided for @settingsTokenHint.
   ///
   /// In en, this message translates to:
@@ -1768,6 +1762,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Almost there'**
   String get loadingAlmost;
+
+  /// No description provided for @settingsSignedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {email}'**
+  String settingsSignedInAs(String email);
+
+  /// No description provided for @settingsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get settingsSignIn;
+
+  /// No description provided for @settingsDevToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer token (debug builds only)'**
+  String get settingsDevToken;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to TrendCoach'**
+  String get loginTitle;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your TrendSoccer account works here too.'**
+  String get loginSubtitle;
+
+  /// No description provided for @loginWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get loginWithApple;
+
+  /// No description provided for @loginWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get loginWithGoogle;
+
+  /// No description provided for @loginUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in isn\'t set up in this build yet.'**
+  String get loginUnavailable;
+
+  /// No description provided for @loginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in. Please try again.'**
+  String get loginFailed;
+
+  /// No description provided for @loginCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'This account was deleted recently. You can sign up again 7 days after deletion.'**
+  String get loginCooldown;
+
+  /// No description provided for @loginEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t get an email address from this account. Please try another account.'**
+  String get loginEmailRequired;
+
+  /// No description provided for @loginTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get loginTerms;
+
+  /// No description provided for @loginPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get loginPrivacy;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One last step'**
+  String get consentTitle;
+
+  /// No description provided for @consentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree to the terms to create your account.'**
+  String get consentSubtitle;
+
+  /// No description provided for @consentSignedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Account: {email}'**
+  String consentSignedInAs(String email);
+
+  /// No description provided for @consentAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree to all'**
+  String get consentAll;
+
+  /// No description provided for @consentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service (required)'**
+  String get consentTerms;
+
+  /// No description provided for @consentPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection and use of personal information (required)'**
+  String get consentPrivacy;
+
+  /// No description provided for @consentMarketing.
+  ///
+  /// In en, this message translates to:
+  /// **'News and offers (optional)'**
+  String get consentMarketing;
+
+  /// No description provided for @consentView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get consentView;
+
+  /// No description provided for @consentContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and continue'**
+  String get consentContinue;
+
+  /// No description provided for @consentBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another account'**
+  String get consentBack;
 }
 
 class _AppLocalizationsDelegate
