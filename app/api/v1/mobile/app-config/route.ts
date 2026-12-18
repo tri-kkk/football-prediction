@@ -95,6 +95,9 @@ export async function GET(request: NextRequest) {
         'https://trendsoccer.com/privacy'
       ),
       termsUrl: readEnvStr('MOBILE_TERMS_URL', 'https://trendsoccer.com/terms'),
+      // TrendCoach 앱 Google 로그인용 서버(웹) OAuth 클라이언트 ID. 공개 값(로그인 URL에 늘 노출됨).
+      // 앱이 빌드 값 없이 이것을 serverClientId 로 쓴다 → idToken aud 가 이 값이 된다.
+      googleServerClientId: process.env.GOOGLE_CLIENT_ID || null,
     })
   } catch (error) {
     console.error('[Mobile /app-config] error:', error)

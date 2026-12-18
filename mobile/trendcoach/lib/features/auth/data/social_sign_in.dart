@@ -4,6 +4,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/util/json.dart';
 
 /// 로그인 수단. 순서는 화면 버튼 순서와 같다.
 enum SocialProvider { apple, google }
@@ -47,22 +49,36 @@ abstract interface class SocialSignIn {
 }
 
 class PlatformSocialSignIn implements SocialSignIn {
+  PlatformSocialSignIn({required this.serverClientId});
+
+  /// 서버용(웹) OAuth 클라이언트 ID. 빌드 값이 없으면 서버 app-config 에서 받는다(웹 로그인과 같은 값).
+  final Future<String?> Function() serverClientId;
   Future<void>? _googleInit;
 
   bool get _isIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// Android 는 서버용 클라이언트 ID 가 있어야 idToken 이 나온다. iOS 는 iOS 클라이언트 ID 가 필요하다.
-  bool get _googleConfigured => (_isAndroid && Env.googleServerClientId.isNotEmpty) || (_isIos && Env.googleIosClientId.isNotEmpty);
+  /// Android 는 서버용 클라이언트 ID(서버에서 받는다)로 충분하다. iOS 는 빌드 때 iOS 클라이언트 ID 가 필요하다.
+  bool get _googleConfigured => _isAndroid || (_isIos && Env.googleIosClientId.isNotEmpty);
 
   /// Apple 은 iOS 만(Android 는 웹 흐름이라 이번 범위에서 뺐다). App Store 는 다른 소셜 로그인이 있으면 Apple 을 요구한다.
   @override
   List<SocialProvider> get available => [if (_isIos) SocialProvider.apple, if (_googleConfigured) SocialProvider.google];
 
-  Future<void> _ensureGoogle() => _googleInit ??= GoogleSignIn.instance.initialize(
-    clientId: _isIos && Env.googleIosClientId.isNotEmpty ? Env.googleIosClientId : null,
-    serverClientId: Env.googleServerClientId.isEmpty ? null : Env.googleServerClientId,
-  );
+  Future<void> _ensureGoogle() => _googleInit ??= _initGoogle();
+
+  Future<void> _initGoogle() async {
+    try {
+      final server = Env.googleServerClientId.isNotEmpty ? Env.googleServerClientId : await serverClientId();
+      await GoogleSignIn.instance.initialize(
+        clientId: _isIos && Env.googleIosClientId.isNotEmpty ? Env.googleIosClientId : null,
+        serverClientId: server == null || server.isEmpty ? null : server,
+      );
+    } catch (_) {
+      _googleInit = null; // 다음 시도에서 다시 받는다
+      rethrow;
+    }
+  }
 
   @override
   Future<SocialCredential> signIn(SocialProvider provider) async {
@@ -110,4 +126,11 @@ class PlatformSocialSignIn implements SocialSignIn {
   }
 }
 
-final socialSignInProvider = Provider<SocialSignIn>((ref) => PlatformSocialSignIn());
+final socialSignInProvider = Provider<SocialSignIn>(
+  (ref) => PlatformSocialSignIn(
+    serverClientId: () async {
+      final res = await ref.read(apiClientProvider).get('/api/v1/mobile/app-config');
+      return asString(asMap(res['data'])['googleServerClientId']);
+    },
+  ),
+);
