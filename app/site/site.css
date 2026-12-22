@@ -403,3 +403,9 @@ html[data-theme=dark] .ts .chips :is([aria-pressed=true],[aria-current=true]){ba
 /* 오늘의 픽 */
 .ts .tdy{margin-bottom:clamp(40px,5vw,72px)}.ts .tdy>.sub{margin-top:18px}.ts .tdn a{flex:none;display:inline-flex;align-items:center;min-height:44px}.ts .pg.home .tdy,.ts .pg.home .tdn{margin-bottom:0}
 @media(max-width:820px){.ts .tdn strong{flex:1 0 100%}.ts .tdn span{flex:1 1 auto}}
+/* 스크립트가 돌기 전에도 위쪽 바탕이 본문을 덮지 않게, 화면 종류마다 처음 높이를 정한다 */
+.ts{--view:var(--nav)}.ts:has(>.pg.inner){--view:clamp(260px,38svh,380px)}.ts:has(>.pg.read){--view:clamp(420px,66svh,640px)}.ts:has(>.pg.match){--view:max(76svh,480px)}.ts:has(>.pg.open){--view:max(82svh,560px)}.ts:has(>.pg.gate){--view:max(80svh,560px)}
+@media(max-width:820px){.ts:has(>.pg.open){--view:max(74svh,520px)}}
+/* 첫 화면 순위: 마지막 칸이 다음 경기가 아니라 득실이다 */
+@media(max-width:820px){.ts .pt.rk th:last-child,.ts .pt.rk td:last-child{display:table-cell}}
+.ts .pt.rk th:last-child,.ts .pt.rk td:last-child{text-align:right;padding-left:0}

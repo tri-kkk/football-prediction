@@ -5,6 +5,7 @@ import { ClipCard, RecordLine } from './parts'
 import { Card, Done, NewsList, Page, Plug, Thumb, Lem, wear } from './ui'
 import { GREY, LEAGUES, josa, lgRank, when, type Match } from './core'
 import AdSlot from './AdSlot'
+import Ranks from './Ranks'
 import Today from './Today'
 
 /** 볼 만한 세 경기를 데이터로 고르고, 왜 볼 만한지 한 줄로 적는다 */
@@ -24,12 +25,14 @@ async function stories(L: Match[]) {
 export default async function Home() {
   const [L, R, C, B, N, D] = await Promise.all([upcoming(), record().catch(() => null), clips(new Date(Date.now() - 6 * 864e5).toISOString(), new Date().toISOString()).catch(() => []), reports(3).catch(() => []), news('soccer', 5), today().catch(() => null)])
   const top = featured(L), S = await stories(L), m = top[0]
+  const K = (await Promise.all(['PL', 'PD', 'SA', 'BL1', 'FL1'].map((l) => table(l).then((x) => ({ l, rows: x.rows.slice(0, 6) })).catch(() => ({ l, rows: [] }))))).filter((x) => x.rows.length)
   const V = C.filter((c) => c.m).sort((a, b) => lgRank(a.l) - lgRank(b.l) || (a.t < b.t ? 1 : -1)).slice(0, 4)
   return (
     <Page kind="home" ground={m ? wear(m) : { a: GREY, b: GREY }} stage={<Hero list={L} top={top.map((x) => x.id)} />}>
       <section className="b"><Today first={D} last={R?.last[0]} home /></section>
       {S.length === 3 && <section className="b"><div className="head"><h2>이번 주에 볼 세 경기</h2><Link className="more" href="/matches">전체 일정 보기</Link></div>
         <div className="st">{S.map(({ m, h, p }) => { const w = when(m.t); return <Link key={m.id} href={`/matches/${m.id}`}><Thumb h={m.h} a={m.a}><Lem l={m.l} /></Thumb><div><h3>{h}</h3><p>{p}</p><p className="when">{w.day} {w.h}, {m.h.n} 대 {m.a.n}</p></div></Link> })}</div></section>}
+      {K.length > 0 && <section className="b"><Ranks list={K} /></section>}
       {R && R.n > 0 && <section className="b"><div className="head"><h2>픽 성적</h2><Link className="more" href="/premium">전체 성적</Link></div><RecordLine r={R} /><div className="rows">{R.last.slice(0, 4).map((x) => <Done key={x.id} m={x} day />)}</div></section>}
       {V.length > 0 && <section className="b"><div className="head"><h2>하이라이트</h2><Link className="more" href="/highlights">전체 보기</Link></div><div className="hg">{V.map((c) => <ClipCard key={c.id} c={c} />)}</div></section>}
       <AdSlot wide />

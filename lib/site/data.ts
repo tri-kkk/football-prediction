@@ -36,8 +36,8 @@ const toMatch = (r: any, k?: Set<string>): Match => ({
 /** 픽이 나온 경기 번호만. 픽 내용은 여기서 읽지 않는다 */
 const pickIds = async () => new Set((await rest(`pick_recommendations?select=match_id&commence_time=gte.${iso(0).slice(0, 13)}:00:00Z&limit=500`, 300).catch(() => [])).map((r) => String(r.match_id)))
 
-/** 앞으로 할 경기, 시간순 */
-export async function upcoming(days = 14): Promise<Match[]> {
+/** 앞으로 할 경기, 시간순. 21일은 배당 수집 기간과 같다(겨울 휴식기 리그의 재개 경기까지 보이게) */
+export async function upcoming(days = 21): Promise<Match[]> {
   const from = iso(0).slice(0, 15) + '0:00Z'
   const [L, k] = await Promise.all([rest(`match_odds_latest?select=${ODDS}&commence_time=gte.${from}&commence_time=lte.${iso(days).slice(0, 10)}T23:59:59Z&order=commence_time.asc,id.asc&limit=1000`, 120), pickIds()])
   const seen = new Set<string>()
