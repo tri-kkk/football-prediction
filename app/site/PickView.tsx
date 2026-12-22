@@ -11,11 +11,12 @@ const v = (o: Record<string, string | number>) => o as CSSProperties
 const stamp = (t: number | string) => { const w = when(t); return `${w.m}월 ${w.d}일 ${w.h}` }
 const word = (n: number) => ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'][Math.max(1, Math.min(9, Math.round(n / 10))) - 1]
 
-export default function PickView({ m, kind, pick, record, more }: { m: Match; kind: 'pick' | 'ai'; pick?: Pick; record: ReactNode; more?: ReactNode }) {
-  const [d, set] = useState<R | null>(pick ? { tier: 'guest', kind, pick } : null), [err, setErr] = useState(false), [shown, setShown] = useState(!!pick)
+export default function PickView({ m, kind: was, pick, record, more }: { m: Match; kind: 'pick' | 'ai'; pick?: Pick; record: ReactNode; more?: ReactNode }) {
+  const [d, set] = useState<R | null>(pick ? { tier: 'guest', kind: was, pick } : null), [err, setErr] = useState(false), [shown, setShown] = useState(!!pick)
   const load = useCallback(() => { setErr(false); fetch(`/api/site/pick/${m.id}`).then((r) => (r.ok ? r.json() : Promise.reject())).then(set).catch(() => setErr(true)) }, [m.id])
   useEffect(() => { if (!pick) load() }, [load, pick])
-  const p = d?.pick, H = m.h.n, A = m.a.n
+  // 화면을 만든 뒤에 픽으로 뽑힌 경기일 수 있어, 서버가 알려 준 종류를 먼저 쓴다
+  const kind = d?.kind ?? was, p = d?.pick, H = m.h.n, A = m.a.n
   // 가운데에 있던 경계가 픽 쪽으로 밀려난다
   useEffect(() => { if (p) { const i = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(i) } }, [p])
   const side = p ? (p.g === 'home' ? 0 : p.g === 'away' ? 2 : 1) : 1, T = side === 2 ? A : H, s = p && shown ? (side === 2 ? 26 : side === 0 ? 74 : 50) : 50

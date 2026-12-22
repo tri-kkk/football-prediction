@@ -75,7 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/blog', changeFrequency: 'daily', priority: 0.9 },
     { path: '/news', changeFrequency: 'hourly', priority: 0.9 },
     { path: '/stocks', changeFrequency: 'daily', priority: 0.8 },
-    { path: '/live', changeFrequency: 'always', priority: 0.8 },
+    { path: '/live', changeFrequency: 'hourly', priority: 0.8 },
     { path: '/highlights', changeFrequency: 'daily', priority: 0.7 },
     { path: '/magazine', changeFrequency: 'weekly', priority: 0.7 },
     { path: '/advertise', changeFrequency: 'monthly', priority: 0.4 },

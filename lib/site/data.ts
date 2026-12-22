@@ -268,11 +268,19 @@ export async function premiumPick(id: number): Promise<{ m: Match; pick: Pick; r
   const o: Pick['o'] = r.home_odds ? [Number(r.home_odds), Number(r.draw_odds), Number(r.away_odds)] : null, pick = toPick(r.prediction, o, r.generated_at || r.created_at), done = /WIN|LOSE/.test(r.result || '')
   return pick && { pick, result: done ? r.result : null, m: { id, l: lgOf(r.league_code), h: team(r.home_team_id, r.home_team), a: team(r.away_team_id, r.away_team), t: utc(r.commence_time), ...(done ? { r: [r.actual_home_score, r.actual_away_score] as [number, number], g: pick.g } : {}) } }
 }
-/** 오늘 나온 프리미엄 픽의 경기만(내용 없이). 아직 시작하지 않은 것 */
-export async function openPicks(): Promise<Match[]> {
-  if (!SERVICE) return []
-  const L = await rest(`premium_picks?select=match_id,league_code,home_team,away_team,home_team_id,away_team_id,commence_time&commence_time=gte.${iso(0).slice(0, 15)}0:00Z&order=commence_time.asc,id.asc&limit=30`, 120, SERVICE)
-  return L.map((r) => ({ id: Number(r.match_id), l: lgOf(r.league_code), h: team(r.home_team_id, r.home_team), a: team(r.away_team_id, r.away_team), t: utc(r.commence_time), k: 1 as const }))
+/**
+ * 오늘의 픽 자리에 보여 줄 것. 픽은 매일 18시(한국 시각)에 한 번 나온다. 경기만 담고 고른 쪽은 담지 않는다.
+ * wait 아직 18시 전, pick 고르는 중, open 결과를 기다리는 픽이 있음, done 오늘 픽이 모두 끝남, none 오늘은 픽이 없음
+ */
+export type Today = { state: 'wait' | 'pick' | 'open' | 'done' | 'none'; list: Match[]; n: number }
+export async function today(now = Date.now()): Promise<Today> {
+  if (!SERVICE) return { state: 'wait', list: [], n: 0 }
+  const six = Math.floor((now + 324e5) / 864e5) * 864e5 - 324e5 + 18 * 36e5, after = now >= six, from = after ? six : six - 864e5
+  const L = (await rest(`premium_picks?select=match_id,league_code,home_team,away_team,home_team_id,away_team_id,commence_time,result,created_at&created_at=gte.${new Date(from - 864e5).toISOString().slice(0, 19)}&order=commence_time.asc,id.asc&limit=60`, 30, SERVICE)) as any[]
+  // 연기된 경기가 계속 남지 않게, 시작하고 6시간이 지나면 결과가 없어도 내린다
+  const wait = L.filter((r) => !/WIN|LOSE|VOID|CANC/i.test(r.result || '') && now - +new Date(utc(r.commence_time)) < 6 * 36e5), n = L.filter((r) => +new Date(utc(r.created_at)) >= from).length
+  const list = wait.map((r) => ({ id: Number(r.match_id), l: lgOf(r.league_code), h: team(r.home_team_id, r.home_team), a: team(r.away_team_id, r.away_team), t: utc(r.commence_time) }))
+  return { state: list.length ? 'open' : !after ? 'wait' : n ? 'done' : now < six + 5 * 6e4 ? 'pick' : 'none', list, n }
 }
 const LID: Record<string, number> = { CL: 2, EL: 3, UECL: 848, PL: 39, ELC: 40, PD: 140, SD: 141, BL1: 78, BL2: 79, SA: 135, SB: 136, FL1: 61, FL2: 62, PPL: 94, DED: 88, SPL: 179, TSL: 203, JPL: 144, SSL: 207, ABL: 218, GSL: 197, DSL: 119, KL1: 292, KL2: 293, J1: 98, J2: 99, CSL: 169, SAL: 307, ALG: 188, EGY: 233, MAR: 200, RSA: 288, MLS: 253, LMX: 262, BSA: 71, ARG: 128 }
 /** 경기별 AI 분석. 10분 동안 같은 결과를 나눠 쓴다. 경기 번호를 보내지 않아 추천 표에 저장되지 않는다 */

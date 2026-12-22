@@ -1,17 +1,17 @@
 import { Link } from '@/i18n/navigation'
-import { openPicks, record, upcoming } from '@/lib/site/data'
+import { record, today, upcoming } from '@/lib/site/data'
 import { GREY, LEAGUES } from './core'
 import { RecordLine, pct } from './parts'
 import TelegramBand from './Telegram'
+import Today from './Today'
 import { Done, Lem, Page, Plug, Rows, Title, wear } from './ui'
 
 export default async function Picks() {
-  const [P, O, U] = await Promise.all([record(), openPicks().catch(() => []), upcoming(5).catch(() => [])]), K = U.filter((m) => m.k).slice(0, 12), top = O[0] ?? P.last[0]
+  const [P, O, U] = await Promise.all([record(), today().catch(() => null), upcoming(5).catch(() => [])]), K = U.filter((m) => m.k).slice(0, 12), top = O?.list[0] ?? P.last[0]
   return (
     <Page kind="inner" ground={top ? wear(top) : { a: GREY, b: GREY }} stage={<Title m={top}>픽</Title>}>
       <section className="b">
-        {O.length ? O.map((m) => <Link key={m.id} className="now" style={{ marginBottom: O.length > 1 ? 0 : undefined }} href={`/premium/${m.id}`}><span>오늘의 픽</span><strong>{m.h.n} 대 {m.a.n}</strong><b>픽 보기</b></Link>) : P.last[0] && <Link className="now" href={`/premium/${P.last[0].id}`}><span>가장 최근 픽</span><strong>{P.last[0].h.n} 대 {P.last[0].a.n}</strong><b>픽 보기</b></Link>}
-        {O.length > 1 && <div style={{ height: 'clamp(40px,5vw,72px)' }} />}
+        <Today first={O} last={P.last[0]} />
         <RecordLine r={P} />
         <div className="dots" role="img" aria-label={`최근 픽 ${P.dots.length}개 가운데 ${P.dots.filter(Boolean).length}개 적중`}>{P.dots.map((x, i) => <i key={i} className={x ? 'w' : ''} />)}</div>
         <p className="sub">최근 픽 {P.dots.length}개입니다. 채운 칸이 적중, 오른쪽이 최신입니다.</p>

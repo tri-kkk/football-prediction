@@ -400,3 +400,6 @@ html[data-theme=dark] .ts .chips :is([aria-pressed=true],[aria-current=true]){ba
 .ts .art h3{font-weight:800;font-size:21px;margin:36px 0 8px;letter-spacing:-.02em}.ts .art ul,.ts .art ol{margin:0 0 22px;padding-left:1.2em}.ts .art ul{list-style:disc}.ts .art ol{list-style:decimal}.ts .art .res,.ts .art .weave{line-height:1.4}.ts .art pre{white-space:pre-wrap;font:inherit;margin:0 0 22px}
 .ts .art .free{margin:32px 0}.ts .pgr{display:flex;gap:28px;align-items:center;margin-top:48px}.ts .pgr .sub{margin-left:auto}
 @media(max-width:820px){.ts .plb{padding-inline:20px;width:100%}}
+/* 오늘의 픽 */
+.ts .tdy{margin-bottom:clamp(40px,5vw,72px)}.ts .tdy>.sub{margin-top:18px}.ts .tdn a{flex:none;display:inline-flex;align-items:center;min-height:44px}.ts .pg.home .tdy,.ts .pg.home .tdn{margin-bottom:0}
+@media(max-width:820px){.ts .tdn strong{flex:1 0 100%}.ts .tdn span{flex:1 1 auto}}
