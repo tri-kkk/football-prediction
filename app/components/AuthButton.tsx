@@ -328,9 +328,7 @@ function SubscriptionModal({
         console.log('🔍 구독 정보 조회:', userEmail)
         
         // ✅ API 호출
-        const response = await fetch(
-          `/api/subscription?email=${encodeURIComponent(userEmail)}`
-        )
+        const response = await fetch('/api/subscription')
         
         const data = await response.json()
         

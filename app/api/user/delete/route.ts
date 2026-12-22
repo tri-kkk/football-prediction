@@ -4,6 +4,7 @@
 import { NextResponse, NextRequest } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
+import { getRequesterEmail } from '@/lib/requester'
 import { appleSigninConfigured, revokeToken, DEFAULT_APPLE_CLIENT_ID } from '@/lib/apple-auth'
 
 const supabase = createClient(
@@ -17,13 +18,16 @@ function hashEmail(email: string): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { email } = body
+    // 1️⃣ 본인 확인: 로그인한 본인 계정만 지운다 (웹 세션 또는 앱 JWT)
+    const email = await getRequesterEmail(request)
+    if (!email) {
+      return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 })
+    }
 
-    console.log('🔍 탈퇴 요청:', email)
-
-    if (!email || typeof email !== 'string') {
-      return NextResponse.json({ error: '이메일이 필요합니다.' }, { status: 400 })
+    // 본문의 email은 예전 호출과의 호환용. 본인과 다르면 지우지 않는다
+    const body = await request.json().catch(() => null)
+    if (typeof body?.email === 'string' && body.email.toLowerCase() !== email) {
+      return NextResponse.json({ error: '본인 계정만 탈퇴할 수 있습니다.' }, { status: 403 })
     }
 
     // 2️⃣ 유저 존재 확인 + 프리미엄 관련 정보 전체 조회

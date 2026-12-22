@@ -3,14 +3,14 @@
  * 파일 위치: app/api/subscription/route.ts
  * 
  * 기능:
- * - 쿼리 파라미터의 email로 구독 정보 조회 ✅
+ * - 로그인한 본인의 구독 정보만 조회 (웹 세션 또는 앱 JWT)
  * - 실제 DB 데이터 반환
  * - 남은 일수 계산
- * - 세션 인증 없이 동작 (클라이언트 요청 지원)
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { getRequesterEmail } from '@/lib/requester'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -19,15 +19,11 @@ const supabase = createClient(
 
 export async function GET(request: NextRequest) {
   try {
-    // ✅ 쿼리 파라미터에서 email 받기
-    const email = request.nextUrl.searchParams.get('email')
-    
+    // 본인 확인: 주소의 email 값은 쓰지 않는다
+    const email = await getRequesterEmail(request)
+
     if (!email) {
-      console.warn('⚠️ Email 파라미터 없음')
-      return NextResponse.json(
-        { error: 'Email parameter required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     console.log('🔍 구독 정보 조회 시작:', email)
