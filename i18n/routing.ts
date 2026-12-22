@@ -7,14 +7,14 @@ import { defineRouting } from 'next-intl/routing'
  * - 영어: `/en` prefix (예: `/en`, `/en/blog/foo`)
  *
  * localePrefix: 'as-needed' → 기본 언어(ko)는 prefix 생략, 그 외 언어만 prefix 부여
- * localeDetection: true → 첫 방문 시 Accept-Language 헤더 기준 자동 리다이렉트
- *   이후 NEXT_LOCALE 쿠키에 저장되어 같은 사용자는 다시 자동 리다이렉트 안 됨
+ * localeDetection: false → 주소가 곧 언어다. 브라우저 언어나 지난 방문 쿠키로 /en 에 보내지 않는다
+ *   (크롬이 영어인 한국 사용자가 한국어 주소를 열어도 /en 으로 넘어가던 문제)
  */
 export const routing = defineRouting({
   locales: ['ko', 'en'],
   defaultLocale: 'ko',
   localePrefix: 'as-needed',
-  localeDetection: true,
+  localeDetection: false,
 })
 
 export type Locale = (typeof routing.locales)[number]
