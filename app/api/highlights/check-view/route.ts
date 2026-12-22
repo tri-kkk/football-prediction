@@ -60,8 +60,8 @@ export async function POST(request: Request) {
     }
 
     // 4. 무료회원 → 오늘 시청 횟수 체크
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    // 한국 시각 자정부터 센다
+    const today = new Date(Math.floor((Date.now() + 324e5) / 864e5) * 864e5 - 324e5)
 
     const { data: todayViews } = await supabase
       .from('highlight_views')
@@ -141,8 +141,8 @@ export async function GET() {
     }
 
     // 오늘 시청 횟수
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    // 한국 시각 자정부터 센다
+    const today = new Date(Math.floor((Date.now() + 324e5) / 864e5) * 864e5 - 324e5)
 
     const { data: todayViews } = await supabase
       .from('highlight_views')

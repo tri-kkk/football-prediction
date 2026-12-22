@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
+import { SEEDPAY_ENABLED, SEEDPAY_OFF_MESSAGE } from '@/lib/seedpay'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -9,6 +10,10 @@ const supabase = createClient(
 )
 
 export async function POST(request: NextRequest) {
+  if (!SEEDPAY_ENABLED) {
+    return NextResponse.json({ error: SEEDPAY_OFF_MESSAGE, code: 'PAYMENT_DISABLED' }, { status: 503 })
+  }
+
   try {
     // 1. 유저 인증 확인
     const session = await getServerSession()

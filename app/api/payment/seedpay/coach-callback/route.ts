@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { grantCoachMembership } from '@/lib/coachSubscription';
+import { SEEDPAY_ENABLED, COACH_OFF_MESSAGE } from '@/lib/seedpay';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -28,6 +29,9 @@ export async function POST(request: NextRequest) {
     status: 303,
     headers: { Location: `${baseUrl}/coach/pricing/result?status=failed&message=${encodeURIComponent(msg)}` },
   });
+
+  // 결제를 멈춘 동안에는 "성공" 값이 들어와도 멤버십을 주지 않는다
+  if (!SEEDPAY_ENABLED) return fail(COACH_OFF_MESSAGE);
 
   try {
     const formData = await request.formData();

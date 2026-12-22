@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
+import { SEEDPAY_ENABLED, COACH_OFF_MESSAGE } from '@/lib/seedpay';
 import { checkPremium } from '@/lib/checkPremium';
 import { coachPlan } from '@/lib/coachSubscription';
 
@@ -13,6 +14,10 @@ const supabase = createClient(
 );
 
 export async function POST(request: NextRequest) {
+  if (!SEEDPAY_ENABLED) {
+    return NextResponse.json({ error: COACH_OFF_MESSAGE, code: 'PAYMENT_DISABLED' }, { status: 503 });
+  }
+
   try {
     const session = await getServerSession();
     if (!session?.user?.email) {

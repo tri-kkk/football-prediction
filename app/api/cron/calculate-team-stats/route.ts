@@ -406,6 +406,7 @@ async function fetchAllMatches(
       .from('fg_match_history')
       .select('*')
       .order('match_date', { ascending: true })
+      .order('id', { ascending: true }) // 같은 날 경기가 1,000건 경계에서 겹치거나 빠지지 않게
       .range(offset, offset + pageSize - 1)
     
     if (leagueId) query = query.eq('league_id', leagueId)

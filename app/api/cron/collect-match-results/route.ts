@@ -864,21 +864,17 @@ function checkPrediction(
   actual: { home: number; away: number },
   predicted: { home: number; away: number; winner: 'home' | 'away' | 'draw' }
 ) {
-  // 1. 정확한 스코어 맞춤
-  if (actual.home === predicted.home && actual.away === predicted.away) {
-    return { isCorrect: true, predictionType: 'exact' as const }
-  }
-
-  // 2. 승자만 맞춤
+  // 승무패 예상이 맞아야 적중이다. 예상 스코어(반올림한 값)만 같고 승무패가 다르면 적중으로 세지 않는다
   const actualWinner = 
     actual.home > actual.away ? 'home' :
     actual.away > actual.home ? 'away' : 'draw'
 
   if (actualWinner === predicted.winner) {
-    return { isCorrect: true, predictionType: 'winner_only' as const }
+    const exact = actual.home === predicted.home && actual.away === predicted.away
+    return { isCorrect: true, predictionType: exact ? ('exact' as const) : ('winner_only' as const) }
   }
 
-  // 3. 틀림
+  // 틀림
   return { isCorrect: false, predictionType: 'wrong' as const }
 }
 

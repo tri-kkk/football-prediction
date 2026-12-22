@@ -74,7 +74,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/results', changeFrequency: 'daily', priority: 0.9 },
     { path: '/blog', changeFrequency: 'daily', priority: 0.9 },
     { path: '/news', changeFrequency: 'hourly', priority: 0.9 },
-    { path: '/football', changeFrequency: 'daily', priority: 0.9 },
+    { path: '/stocks', changeFrequency: 'daily', priority: 0.8 },
+    { path: '/live', changeFrequency: 'always', priority: 0.8 },
     { path: '/highlights', changeFrequency: 'daily', priority: 0.7 },
     { path: '/magazine', changeFrequency: 'weekly', priority: 0.7 },
     { path: '/advertise', changeFrequency: 'monthly', priority: 0.4 },
@@ -122,6 +123,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select('slug, updated_at, published_at, published, published_en')
         .eq('published', true)
         .order('published_at', { ascending: false })
+        .order('id', { ascending: false })
         .range(from, from + PAGE - 1)
 
       if (pageError) {
@@ -180,5 +182,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Sitemap: 블로그 글 가져오기 실패:', error)
   }
 
-  return [...staticPages, ...blogPages]
+  // 한국어에만 있는 화면
+  const koOnly: MetadataRoute.Sitemap = ['/matches', '/premium/pricing'].map((p) => ({ url: `${BASE_URL}${p}`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 }))
+
+  return [...staticPages, ...koOnly, ...blogPages]
 }

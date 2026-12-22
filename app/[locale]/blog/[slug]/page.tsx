@@ -5,6 +5,7 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import BlogPostClient from './BlogPostClient'
+import Report from '../../../site/Report'
 import { getServerSession } from 'next-auth'
 
 // Supabase 서버사이드 클라이언트
@@ -132,9 +133,9 @@ export async function generateMetadata(
 // 페이지 서버 컴포넌트
 // ============================================
 export default async function BlogPostPage(
-  { params }: { params: Promise<{ slug: string }> }
+  { params }: { params: Promise<{ locale: string; slug: string }> }
 ) {
-  const { slug } = await params
+  const { slug, locale } = await params
   const post = await getPost(slug)
 
   if (!post) {
@@ -227,10 +228,10 @@ export default async function BlogPostPage(
       {/* JSON-LD 구조화 데이터 */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       {/* 클라이언트 컴포넌트에 서버에서 가져온 데이터 전달 */}
-      <BlogPostClient initialPost={clientPost} />
+      {locale === 'ko' ? <Report post={clientPost} cut={'is_truncated' in clientPost} /> : <BlogPostClient initialPost={clientPost} />}
     </>
   )
 }

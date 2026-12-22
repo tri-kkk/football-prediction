@@ -12,9 +12,11 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey)
 export async function GET() {
   try {
     // 전체 히스토리 조회 (기간 제한 없음 — 적중률 표본 최대화)
+    // 인증 없는 공개 API 라서 결과가 나온 픽만 내려준다(진행 전 프리미엄 픽 노출 방지)
     const { data: picks, error } = await supabase
       .from('premium_picks')
       .select('*')
+      .in('result', ['WIN', 'LOSE'])
       .order('commence_time', { ascending: false })
     
     if (error) {

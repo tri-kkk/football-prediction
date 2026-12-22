@@ -421,6 +421,7 @@ async function calculatePatterns(
       .eq('status', 'FINISHED')
       .not('result', 'is', null)
       .order('match_date', { ascending: true })
+      .order('id', { ascending: true }) // 같은 날 경기가 1,000건 경계에서 겹치거나 빠지지 않게
       .range(offset, offset + PAGE_SIZE - 1)
 
     if (leagueId) {

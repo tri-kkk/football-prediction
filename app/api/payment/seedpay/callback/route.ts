@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
+import { SEEDPAY_ENABLED, SEEDPAY_OFF_MESSAGE } from '@/lib/seedpay'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -29,6 +30,16 @@ async function sendTelegramNotification(message: string) {
 }
 
 export async function POST(request: NextRequest) {
+  // 결제를 멈춘 동안에는 "성공" 값이 들어와도 이용권을 주지 않는다
+  if (!SEEDPAY_ENABLED) {
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.trendsoccer.com'
+    console.warn('[seedpay] 중지 상태에서 콜백 수신')
+    return new NextResponse(null, {
+      status: 303,
+      headers: { Location: `${baseUrl}/premium/pricing/result?status=failed&message=${encodeURIComponent(SEEDPAY_OFF_MESSAGE)}` },
+    })
+  }
+
   try {
     // 1️⃣ Form Data 파싱
     const formData = await request.formData()

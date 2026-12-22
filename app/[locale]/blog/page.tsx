@@ -1,89 +1,24 @@
-﻿// app/blog/page.tsx
-// SSR 서버 컴포넌트 - 블로그 목록 초기 데이터 프리페치
+import { reportTabs, reports } from '@/lib/site/data'
+import { Link } from '@/i18n/navigation'
+import AdSlot from '../../site/AdSlot'
+import { GREY, LEAGUES, tint } from '../../site/core'
+import { Card, Chips, Em, Page as Frame, Title } from '../../site/ui'
+import Old from './Old'
 
-import { createClient } from '@supabase/supabase-js'
-import BlogListClient from './BlogListClient'
-
-// 🔄 5분 ISR 캐시 — 새 blog 발행 후 최대 5분 안에 반영
-// (기본 캐시가 무기한이라 K리그 신규 preview가 안 보이던 문제 해결)
-export const revalidate = 300
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
-
-// 초기 포스트 12개를 서버에서 프리페치 (구글봇이 HTML에서 바로 볼 수 있게)
-async function getInitialPosts() {
-  try {
-    const { data: posts, error, count } = await supabase
-      .from('blog_posts')
-      .select('id, slug, title, title_kr, excerpt, excerpt_en, content_en, cover_image, category, published_at, published, published_en, tags', { count: 'exact' })
-      .eq('published', true)
-      .order('published_at', { ascending: false })
-      .limit(12)
-
-    if (error) {
-      console.error('Blog list prefetch error:', error)
-      return { posts: [], count: 0 }
-    }
-
-    return { posts: posts || [], count: count || 0 }
-  } catch (e) {
-    console.error('Blog list prefetch failed:', e)
-    return { posts: [], count: 0 }
-  }
-}
-
-// CollectionPage JSON-LD for blog list
-function BlogListJsonLd(postCount: number) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: 'TrendSoccer Blog - Football Analysis & Match Previews',
-    description: '축구 경기 분석, 프리뷰, 전술 인사이트. In-depth football analysis, match previews, and tactical insights.',
-    url: 'https://www.trendsoccer.com/blog',
-    mainEntity: {
-      '@type': 'Blog',
-      name: 'TrendSoccer Blog',
-      description: 'Football match analysis and predictions',
-      blogPost: [], // 개별 포스트는 상세 페이지에서 처리
-    },
-    numberOfItems: postCount,
-    breadcrumb: {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Home',
-          item: 'https://www.trendsoccer.com',
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Blog',
-          item: 'https://www.trendsoccer.com/blog',
-        },
-      ],
-    },
-  }
-}
-
-export default async function BlogPage() {
-  const { posts, count } = await getInitialPosts()
-
-  const jsonLd = BlogListJsonLd(count)
-
+const N = 24
+type P = { params: Promise<{ locale: string }>; searchParams: Promise<{ league?: string; page?: string }> }
+export default async function Page({ params, searchParams }: P) {
+  if ((await params).locale !== 'ko') return <Old />
+  const q = await searchParams, set = await reportTabs(), on = q.league && set.includes(q.league) ? q.league : 'ALL', p = Math.max(1, Math.min(200, Number(q.page) || 1))
+  const all = await reports(N + 1, (p - 1) * N, on), L = all.slice(0, N), f = L.find((r) => r.h.id && r.a.id), url = (l: string, k: number) => { const s = new URLSearchParams({ ...(l === 'ALL' ? {} : { league: l }), ...(k > 1 ? { page: String(k) } : {}) }).toString(); return `/blog${s ? `?${s}` : ''}` }
+  const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '축구 경기 리포트', url: 'https://www.trendsoccer.com/blog', mainEntity: { '@type': 'ItemList', itemListElement: L.map((r, i) => ({ '@type': 'ListItem', position: (p - 1) * N + i + 1, url: `https://www.trendsoccer.com/blog/${r.slug}`, name: r.title })) } }
   return (
-    <>
-      {/* JSON-LD 구조화 데이터 */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      {/* 클라이언트 컴포넌트에 초기 데이터 전달 */}
-      <BlogListClient initialPosts={posts} initialCount={count} />
-    </>
+    <Frame kind="inner" ground={f ? { a: tint(f.h), b: tint(f.a) } : { a: GREY, b: GREY }} stage={<><Title>리포트</Title>{f && <span className="duo" aria-hidden="true"><Em t={f.h} c="l" eager /><Em t={f.a} c="r" eager /></span>}</>}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <section className="b"><Chips on={on} set={set} href={(l) => url(l, 1)} />
+        {L.length ? <><div className="rp">{L.slice(0, 12).map((r) => <Card key={r.slug} r={r} />)}</div>{L.length > 6 && <AdSlot />}{L.length > 12 && <div className="rp">{L.slice(12).map((r) => <Card key={r.slug} r={r} />)}</div>}</> : <p className="lead sm">{on === 'ALL' ? '리포트' : LEAGUES[on]} 글이 아직 없습니다.</p>}
+        {(p > 1 || all.length > N) && <nav className="pgr" aria-label="쪽 넘기기">{p > 1 && <Link className="btn out" href={url(on, p - 1)}>이전</Link>}{all.length > N && <Link className="btn k" href={url(on, p + 1)}>다음</Link>}<span className="sub">{p}쪽</span></nav>}
+      </section>
+    </Frame>
   )
 }

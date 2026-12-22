@@ -1,70 +1,8 @@
 'use client';
-// app/coach/pricing/page.tsx — 코치 멤버십 결제(SeedPay). 웹 pricing 페이지의 SendPay 흐름을 미러.
-// coach-init → SendPay(form) → 메시지 콜백 → coach-callback 폼 전송.
-import { useEffect, useState } from 'react';
-import { useSession } from 'next-auth/react';
-import { mainLoginUrl } from '@/lib/coachApi';
-
-declare global {
-  interface Window { SendPay?: (form: HTMLFormElement, mode?: string) => void }
-}
+// app/coach/pricing/page.tsx — 코치 멤버십 안내.
+// 웹 카드 결제(SeedPay)는 중지 상태(lib/seedpay.ts). 다시 열 때는 git 이력의 SendPay 흐름을 참고.
 
 export default function CoachPricing() {
-  const { data: session, status } = useSession();
-  const [loading, setLoading] = useState(false);
-
-  // SeedPay pgAsistant.js 로드
-  useEffect(() => {
-    const script = document.createElement('script');
-    script.src = 'https://pay.seedpayments.co.kr/js/pgAsistant.js';
-    script.async = true;
-    document.head.appendChild(script);
-  }, []);
-
-  // 결제창 → 부모창 메시지: 성공 시 coach-callback으로 폼 전송
-  useEffect(() => {
-    const handler = (event: MessageEvent) => {
-      const pd = Array.isArray(event.data) ? event.data[1] : null;
-      if (!pd || pd.resultCd === undefined) return;
-      if (pd.resultCd === '0000') {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = '/api/payment/seedpay/coach-callback';
-        form.style.display = 'none';
-        Object.entries(pd).forEach(([k, v]) => {
-          const i = document.createElement('input');
-          i.type = 'hidden'; i.name = k; i.value = String(v); form.appendChild(i);
-        });
-        document.body.appendChild(form); form.submit();
-      } else {
-        window.location.href = `/coach/pricing/result?status=failed&message=${encodeURIComponent(pd.resultMsg || '결제 실패')}`;
-      }
-    };
-    window.addEventListener('message', handler);
-    return () => window.removeEventListener('message', handler);
-  }, []);
-
-  const subscribe = async () => {
-    if (status !== 'authenticated') { window.location.href = mainLoginUrl(); return; }
-    setLoading(true);
-    try {
-      const res = await fetch('/api/payment/seedpay/coach-init', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
-      const data = await res.json();
-      if (!data.success) throw new Error(data.error || '결제 초기화 실패');
-      const form = document.createElement('form');
-      form.name = 'payInit'; form.method = 'POST'; form.action = '';
-      Object.entries(data.formData).forEach(([k, v]) => {
-        const i = document.createElement('input');
-        i.type = 'hidden'; i.name = k; i.value = String(v); form.appendChild(i);
-      });
-      document.body.appendChild(form);
-      if (typeof window.SendPay === 'undefined') throw new Error('결제 모듈 로딩 중입니다. 잠시 후 다시 시도해주세요.');
-      window.SendPay(form);
-    } catch (e: any) {
-      alert(e.message || '결제 오류'); setLoading(false);
-    }
-  };
-
   const ic = {
     signal: <path d="M3 12h4l3-8 4 16 3-8h4" />,
     clv: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /></>,
@@ -111,9 +49,9 @@ export default function CoachPricing() {
             </div>
           </div>
 
-          <button onClick={subscribe} disabled={loading} className="tc-press" style={{ width: '100%', marginTop: 16, border: 0, background: 'linear-gradient(180deg,#4491ea,#2f74d0)', color: '#fff', fontWeight: 800, fontSize: 14.5, padding: 14, borderRadius: 12, cursor: 'pointer', opacity: loading ? .6 : 1, boxShadow: '0 8px 20px rgba(41,120,220,.36)' }}>
-            {loading ? '결제창 여는 중…' : status === 'authenticated' ? '멤버십 시작하기' : '로그인하고 시작하기'}
-          </button>
+          <div role="status" style={{ marginTop: 16, padding: '14px 12px', borderRadius: 13, textAlign: 'center', fontSize: 14, fontWeight: 800, color: '#c8d6e6', background: 'rgba(255,255,255,.08)' }}>
+            멤버십 결제를 준비하고 있어요
+          </div>
         </div>
       </div>
       <p style={{ fontSize: 11, color: '#6b6a64', textAlign: 'center', lineHeight: 1.5 }}>베팅 서비스가 아닌 경기 분석 정보 구독이에요. 예측은 참고용이며 결과를 보장하지 않아요.</p>

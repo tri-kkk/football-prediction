@@ -10,7 +10,16 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
+// 수정·삭제는 내부 호출만 허용한다. CRON_SECRET 이 없으면 막는다(열어 두지 않는다).
+function denyUnlessInternal(request: NextRequest) {
+  const secret = process.env.CRON_SECRET
+  if (secret && request.headers.get('authorization') === `Bearer ${secret}`) return null
+  return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+}
+
 // GET: PICK 데이터 조회
+// 인증 없는 공개 API 이므로 이미 시작한 경기의 픽만 내려준다.
+// 시작 전 픽(예상·확률·근거)은 유료 선공개 대상이라 여기서 절대 내보내지 않는다.
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
@@ -53,6 +62,7 @@ export async function GET(request: NextRequest) {
     let query = supabase
       .from('pick_recommendations')
       .select('*')
+      .lte('commence_time', new Date().toISOString())
       .order('commence_time', { ascending: false })
     
     // 날짜 필터
@@ -149,6 +159,9 @@ export async function GET(request: NextRequest) {
 
 // POST: PICK 결과 업데이트 (경기 종료 후)
 export async function POST(request: NextRequest) {
+  const denied = denyUnlessInternal(request)
+  if (denied) return denied
+
   try {
     const body = await request.json()
     const { action } = body
@@ -287,6 +300,9 @@ export async function POST(request: NextRequest) {
 
 // DELETE: PICK 삭제 (옵션)
 export async function DELETE(request: NextRequest) {
+  const denied = denyUnlessInternal(request)
+  if (denied) return denied
+
   try {
     const { searchParams } = new URL(request.url)
     const match_id = searchParams.get('match_id')

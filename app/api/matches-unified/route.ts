@@ -116,6 +116,8 @@ export async function GET(request: NextRequest) {
       .select('*')
       .gte('commence_time', utcStart)
       .lte('commence_time', utcEnd)
+      // 공개 API: 시작 전 경기의 픽은 내보내지 않는다(유료 선공개)
+      .lte('commence_time', new Date().toISOString())
     
     if (pickData) {
       pickData.forEach(pick => {

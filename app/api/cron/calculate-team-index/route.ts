@@ -45,6 +45,7 @@ async function fetchAll(leagueId: number) {
       .select('season,match_date,home_team,away_team,home_team_id,away_team_id,home_score,away_score,result')
       .eq('league_id', leagueId)
       .order('match_date', { ascending: true })
+      .order('id', { ascending: true }) // 같은 날 경기가 1,000건 경계에서 겹치거나 빠지지 않게
       .range(off, off + 999)
     if (error) throw new Error(error.message)
     if (!data || data.length === 0) break

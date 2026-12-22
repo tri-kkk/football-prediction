@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { notFound } from 'next/navigation'
@@ -20,6 +19,8 @@ import InstallBanner from '../components/InstallBanner'
 import AdSenseLoader from '../components/AdSenseLoader'
 import TermsGuard from '../components/TermsGuard'
 import Footer from '../components/Footer'
+import Chrome from '../site/Chrome'
+import '../site/site.css'
 
 import { routing } from '@/i18n/routing'
 
@@ -254,6 +255,7 @@ export default async function LocaleLayout({
 
         {/* PWA 메타 태그 */}
         <link rel="manifest" href="/manifest.json" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta
@@ -380,29 +382,15 @@ export default async function LocaleLayout({
                 {/* ✅ 프리미엄 사용자 제외 - 조건부 AdSense 로더 */}
                 <AdSenseLoader />
 
-                {/* 🔥 통합 GNB - NavMenu */}
-                <Suspense fallback={null}>
-                  <SplashScreen />
-                  <NavMenu />
-                </Suspense>
-
-                {/* ✅ TermsGuard로 감싸서 약관 미동의 시 리다이렉트 */}
+                {/* 새 디자인 주소는 새 틀, 나머지는 예전 메뉴와 푸터 */}
                 <TermsGuard>
-                  <main className="overflow-visible">{children}</main>
+                  <Chrome
+                    top={<><SplashScreen /><NavMenu /></>}
+                    bottom={<><Footer /><ScrollTopOnNav /><PullToRefresh /><BottomNavigation /><InstallBanner /><IOSInstallGuide /></>}
+                  >
+                    {children}
+                  </Chrome>
                 </TermsGuard>
-
-                <Footer />
-
-                {/* 모바일 하단 네비게이션 */}
-                <ScrollTopOnNav />
-                <PullToRefresh />
-                <BottomNavigation />
-
-                {/* 첫 방문 앱 설치 배너 */}
-                <InstallBanner />
-
-                {/* iOS PWA 설치 안내 모달 */}
-                <IOSInstallGuide />
               </LanguageProvider>
             </PWAInstallProvider>
           </Providers>

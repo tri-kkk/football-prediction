@@ -23,7 +23,7 @@ async function translate(titles: string[]): Promise<string[]> {
     const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
     const prompt = `Translate each football news headline to natural Korean. Use commonly-used Korean spellings for team and player names. Return ONLY a JSON array of strings, same length and order.\n\nINPUT:\n${JSON.stringify(titles)}`
     const res = await anthropic.messages.create({
-      model: 'claude-3-5-haiku-latest', max_tokens: 1024,
+      model: 'claude-haiku-4-5-20251001', max_tokens: 1024,
       messages: [{ role: 'user', content: prompt }],
     })
     const text = res.content.map((c: any) => (c.type === 'text' ? c.text : '')).join('')

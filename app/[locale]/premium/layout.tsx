@@ -15,11 +15,11 @@ export async function generateMetadata({
   const url = isKo ? `${BASE_URL}/premium` : `${BASE_URL}/${locale}/premium`
 
   const title = isKo
-    ? '프리미엄 경기 분석 - TrendSoccer | Premium Match Analysis'
+    ? '축구 픽과 AI 분석 | 트렌드사커'
     : 'Premium Match Analysis - TrendSoccer'
 
   const description = isKo
-    ? '6대 리그, 최근 4시즌 데이터 기반 데이터 분석. AI 기반 경기 분석 리포트.'
+    ? '매일 오후 6시에 나오는 축구 픽과 지난 픽의 결과, 리그별 적중률을 봅니다. 통계는 참고 자료이며 결과를 보장하지 않습니다.'
     : 'AI-powered match analysis based on 4 seasons of data from the top 6 football leagues (Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League).'
 
   const keywords = isKo
@@ -47,14 +47,17 @@ export async function generateMetadata({
   }
 }
 
-export default function PremiumLayout({
+export default async function PremiumLayout({
   children,
+  params,
 }: {
   children: React.ReactNode
+  params: Promise<{ locale: string }>
 }) {
+  const { locale } = await params
   return (
     <>
-      <TelegramPromoBanner />
+      {locale !== 'ko' && <TelegramPromoBanner />}
       {children}
     </>
   )

@@ -340,7 +340,8 @@ export async function GET(request: NextRequest) {
       count: allMatches.length,
       matches: allMatches,
       timestamp: new Date().toISOString()
-    })
+      // 보는 사람마다 API-Football 을 부르지 않게 10초 동안 나눠 쓴다
+    }, { headers: { 'Cache-Control': 'public, s-maxage=10, stale-while-revalidate=10' } })
 
   } catch (error: any) {
     console.error('❌ 라이브 경기 조회 실패:', error)
