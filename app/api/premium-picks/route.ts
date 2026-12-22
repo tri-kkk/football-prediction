@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { canSeePicks } from '@/lib/pickAccess'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 // anon 키 대신 service_role 키 사용 (RLS 우회)
@@ -7,8 +8,14 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
 const supabase = createClient(supabaseUrl, supabaseKey)
 
-export async function GET() {
+export const dynamic = 'force-dynamic'
+const PRIVATE = { headers: { 'Cache-Control': 'private, no-store' } }
+
+// 볼 수 없는 사람에게는 picks 를 비우고 locked: true 와 경기 정보(lockedPicks)만 준다.
+// 어느 쪽인지, 확률, 이유는 응답에 넣지 않는다.
+export async function GET(request: NextRequest) {
   try {
+    const allowed = await canSeePicks(request)
     const now = new Date()
 
     // KST 현재 시간
@@ -142,13 +149,23 @@ export async function GET() {
       })
     }
 
+    if (!allowed) {
+      const lockedPicks = enrichedPicks.map((p: any) => ({
+        match_id: p.match_id, league_code: p.league_code, commence_time: p.commence_time,
+        home_team: p.home_team, away_team: p.away_team, home_team_id: p.home_team_id, away_team_id: p.away_team_id,
+        homeTeamKo: p.homeTeamKo, awayTeamKo: p.awayTeamKo, homeTeamLogo: p.homeTeamLogo, awayTeamLogo: p.awayTeamLogo,
+      }))
+      return NextResponse.json({ success: true, validDate: todayKST, picks: [], count: 0, analyzed: analyzedCount || 0, locked: true, lockedCount: lockedPicks.length, lockedPicks }, PRIVATE)
+    }
+
     return NextResponse.json({
       success: true,
       validDate: todayKST,
       picks: enrichedPicks,
       count: enrichedPicks.length,
       analyzed: analyzedCount || 0,
-    })
+      locked: false,
+    }, PRIVATE)
 
   } catch (error) {
     console.error('Premium picks API error:', error)

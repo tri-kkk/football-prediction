@@ -12,6 +12,7 @@
 // 픽 없는 날: 발송 안 함 (빈 알림 방지)
 
 import { NextResponse } from 'next/server'
+import { internalPickHeaders } from '@/lib/pickAccess'
 import { createClient } from '@supabase/supabase-js'
 import { sendTelegram } from '../../../lib/telegram'
 import { TEAM_NAME_KR } from '../../../teamLogos'
@@ -68,7 +69,7 @@ function kstDateLabel(): string {
 // ── 축구 리포트 ────────────────────────────────────────────
 async function buildFootball(): Promise<string | null> {
   const [picksRes, accRes] = await Promise.all([
-    fetch(`${BASE}/api/premium-picks`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+    fetch(`${BASE}/api/premium-picks`, { cache: 'no-store', headers: internalPickHeaders() }).then((r) => r.json()).catch(() => null),
     fetch(`${BASE}/api/pick-accuracy`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
   ])
 
