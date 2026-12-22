@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { canSeePicks } from '@/lib/pickAccess'
+import { pickAccess } from '@/lib/pickAccess'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 // anon 키 대신 service_role 키 사용 (RLS 우회)
@@ -15,7 +15,8 @@ const PRIVATE = { headers: { 'Cache-Control': 'private, no-store' } }
 // 어느 쪽인지, 확률, 이유는 응답에 넣지 않는다.
 export async function GET(request: NextRequest) {
   try {
-    const allowed = await canSeePicks(request)
+    const access = await pickAccess(request)
+    if (access === 'expired') return NextResponse.json({ success: false, code: 'UNAUTHORIZED', error: '로그인이 만료됐습니다. 다시 로그인해 주세요.' }, { status: 401, ...PRIVATE })
     const now = new Date()
 
     // KST 현재 시간
@@ -149,7 +150,7 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    if (!allowed) {
+    if (access === 'locked') {
       const lockedPicks = enrichedPicks.map((p: any) => ({
         match_id: p.match_id, league_code: p.league_code, commence_time: p.commence_time,
         home_team: p.home_team, away_team: p.away_team, home_team_id: p.home_team_id, away_team_id: p.away_team_id,
